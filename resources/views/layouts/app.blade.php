@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
-
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'ARCManagement') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo1.png') }}">
 
