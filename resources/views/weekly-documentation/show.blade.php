@@ -14,7 +14,7 @@
             <div role="alert" class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
 
-        <form method="POST" action="{{ route('weekly-documentation.photos.update', $weekly) }}" enctype="multipart/form-data" class="space-y-5">
+        <form method="POST" action="{{ route('weekly-documentation.photos.update', $weekly) }}" enctype="multipart/form-data" class="space-y-5" data-submit-lock>
             @csrf
             <div class="grid gap-4 md:grid-cols-2">
                 @foreach ($weekly->photos->where('is_mandatory', true) as $photo)
@@ -52,7 +52,7 @@
                                     <label class="block text-xs font-semibold text-[#43546A]">Periode dokumentasi<select name="weekly_documentation_id" class="mt-1 w-full rounded-lg border-[#D7E0EA] text-sm">@foreach($availableWeeklies as $availableWeekly)<option value="{{ $availableWeekly->id }}" @selected($availableWeekly->id === $photo->weekly_documentation_id)>{{ $availableWeekly->proyek?->nama_proyek }} · Minggu {{ $availableWeekly->week_number }}</option>@endforeach</select></label>
                                     <label class="block text-xs font-semibold text-[#43546A]">Tanggal dokumentasi<input type="date" name="documentation_date" value="{{ $photo->created_at?->format('Y-m-d') }}" class="mt-1 w-full rounded-lg border-[#D7E0EA] text-sm"></label>
                                     <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
-                                    <button class="rounded-lg bg-[#0A2342] px-3 py-2 text-xs font-semibold text-white">Simpan metadata</button>
+                                    <button type="submit" class="rounded-lg bg-[#0A2342] px-3 py-2 text-xs font-semibold text-white" data-submit-button>Simpan metadata</button>
                                 </form>
                             </details>
                             <form method="POST" action="{{ route('weekly-documentation.photos.destroy', $photo) }}" onsubmit="return confirm('Hapus foto ini?');" class="mt-3">@csrf @method('DELETE')<button class="text-xs font-semibold text-red-600">Hapus foto</button></form>

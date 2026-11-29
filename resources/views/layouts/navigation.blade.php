@@ -2,7 +2,7 @@
     $currentRole = Auth::user()?->role?->name;
     $roleCanView = static function (string $label) use ($currentRole): bool {
         return match ($label) {
-            'Team', 'Project Assignments' => in_array($currentRole, ['Admin', 'Direktur'], true),
+            'Team & Project Assignment' => in_array($currentRole, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true),
             'Contracts' => in_array($currentRole, ['Admin', 'Direktur', 'Staff Administrasi'], true),
             'Laporan Pengawasan' => in_array($currentRole, ['Admin', 'Direktur', 'Pengawas Lapangan'], true),
             'Clients', 'Jenis Pekerjaan' => in_array($currentRole, ['Admin', 'Direktur', 'Staff Administrasi'], true),
@@ -19,7 +19,6 @@
                 ['label' => 'Storage', 'route' => 'dokumen-proyek.index', 'active' => 'dokumen-proyek.*', 'icon' => 'M6 3h8l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h4'],
                 ['label' => 'Progress', 'route' => 'progress-proyek.index', 'active' => 'progress-proyek.*', 'icon' => 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
                 ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
-                ['label' => 'Team', 'route' => 'project-assignment.index', 'active' => 'project-assignment.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11h4 M19 9v4'],
                 ['label' => 'Foto Dokumentasi', 'route' => 'weekly-documentation.index', 'active' => 'weekly-documentation.*', 'icon' => 'M4 5h16v14H4z M8 14l2-2 2 2 3-4 3 4 M8 9h.01'],
                 ['label' => 'Laporan Pengawasan', 'route' => 'laporan-pengawasan.index', 'active' => 'laporan-pengawasan.*', 'icon' => 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5'],
                 ['label' => 'Settings', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.5v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.5v-2.5h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V4h2.5v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v2.5h-.2a1.7 1.7 0 0 0-1.5 1z'],
@@ -33,15 +32,24 @@
             ],
         ],
         [
+            'label' => 'Team & Project Assignment',
+            'items' => [
+                ['label' => 'Team & Project Assignment', 'route' => 'project-assignment.index', 'active' => 'project-assignment.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11h4 M19 9v4'],
+                ['label' => 'Project Tasks', 'route' => 'project-task.index', 'active' => 'project-task.*', 'icon' => 'M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01'],
+            ],
+        ],
+        [
             'label' => 'Project Operations',
             'items' => [
                 ['label' => 'Contracts', 'route' => 'contract.index', 'active' => 'contract.*', 'icon' => 'M6 3h9l3 3v15H6z M15 3v4h4 M9 12h6 M9 16h6'],
-                ['label' => 'Project Assignments', 'route' => 'project-assignment.index', 'active' => 'project-assignment.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11h4 M19 9v4'],
             ],
         ],
         [
             'label' => 'Document Management',
-            'items' => [],
+            'items' => [
+                ['label' => 'Laporan Arsip Dokumen', 'route' => 'laporan-arsip-dokumen.index', 'active' => 'laporan-arsip-dokumen.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
+                ['label' => 'Laporan Dokumentasi', 'route' => 'laporan-dokumentasi.index', 'active' => 'laporan-dokumentasi.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
+            ],
         ],
     ];
 

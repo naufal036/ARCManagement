@@ -1,13 +1,17 @@
 <?php
 
+use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\ContractAddendumController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumenProyekController;
+use App\Http\Controllers\DokumenWorkflowController;
 use App\Http\Controllers\JenisPekerjaanController;
 use App\Http\Controllers\KategoriDokumenController;
 use App\Http\Controllers\KlienController;
+use App\Http\Controllers\LaporanArsipDokumenController;
 use App\Http\Controllers\LaporanDokumentasiController;
+use App\Http\Controllers\LaporanPengawasanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressProyekController;
 use App\Http\Controllers\ProjectAssignmentController;
@@ -15,12 +19,10 @@ use App\Http\Controllers\ProjectTaskController;
 use App\Http\Controllers\ProyekController;
 use App\Http\Controllers\SystemConfigController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\VersiDokumenController;
-use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\UserReportController;
+use App\Http\Controllers\VersiDokumenController;
 use App\Http\Controllers\WeeklyDocumentationController;
 use App\Http\Controllers\WeeklyDocumentationPhotoController;
-use App\Http\Controllers\LaporanPengawasanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -32,64 +34,31 @@ Route::get('/dashboard', DashboardController::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    // Profil Pengguna
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Administrasi (Khusus Admin)
-    Route::middleware(['role:Admin'])->group(function () {
+    Route::middleware('role:Admin')->group(function () {
         Route::resource('users', UserController::class);
     });
 
-    Route::middleware(['role:Admin,Direktur'])->group(function () {
+    Route::middleware('role:Admin,Direktur')->group(function () {
         Route::get('/settings', [SystemConfigController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SystemConfigController::class, 'update'])->name('settings.update');
     });
 
-    // Data Master & Operasional Proyek
     Route::resource('klien', KlienController::class);
-    Route::resource('jenis-pekerjaan', JenisPekerjaanController::class);
+    Route::resource('jenis-pekerjaan', JenisPekerjaanController::class)
+        ->parameters(['jenis-pekerjaan' => 'jenisPekerjaan']);
     Route::post('jenis-pekerjaan/{jenisPekerjaan}/toggle', [JenisPekerjaanController::class, 'toggle'])
         ->name('jenis-pekerjaan.toggle');
+
     Route::resource('proyek', ProyekController::class);
     Route::delete('proyek/{proyek}/cover', [ProyekController::class, 'removeCover'])
         ->name('proyek.cover.destroy');
+
     Route::resource('contract', ContractController::class);
-    Route::resource('project-assignment', ProjectAssignmentController::class);
-
-    // Document Management
-    Route::get('/laporan-dokumentasi', [LaporanDokumentasiController::class, 'index'])
-        ->name('laporan-dokumentasi.index');
-    Route::resource('laporan-pengawasan', LaporanPengawasanController::class)
-        ->parameters(['laporan-pengawasan' => 'laporanPengawasan']);
-    Route::get('laporan-pengawasan/{laporanPengawasan}/photos/{photo}/view', [LaporanPengawasanController::class, 'viewPhoto'])
-        ->name('laporan-pengawasan.photos.view');
-    Route::resource('kategori-dokumen', KategoriDokumenController::class)
-        ->except(['show'])
-        ->parameters(['kategori-dokumen' => 'kategoriDokumen']);
-    Route::resource('dokumen-proyek', DokumenProyekController::class)
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
-        ->parameters(['dokumen-proyek' => 'dokumenProyek']);
-    Route::post('dokumen-proyek/{dokumenProyek}/versi', [VersiDokumenController::class, 'store'])
-        ->name('dokumen-proyek.versi.store');
-    Route::get('versi-dokumen/{versiDokumen}/view', [VersiDokumenController::class, 'view'])
-        ->name('versi-dokumen.view');
-    Route::get('versi-dokumen/{versiDokumen}/download', [VersiDokumenController::class, 'download'])
-        ->name('versi-dokumen.download');
-
-    // Progress Reporting & Dokumentasi Lapangan
-    Route::post('progress-proyek/{progress_proyek}/dokumentasi', [ProgressProyekController::class, 'storeDocumentation'])
-        ->name('progress-proyek.dokumentasi.store');
-    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/view', [ProgressProyekController::class, 'viewDocumentation'])
-        ->name('progress-proyek.dokumentasi.view');
-    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/download', [ProgressProyekController::class, 'downloadDocumentation'])
-        ->name('progress-proyek.dokumentasi.download');
-    Route::resource('progress-proyek', ProgressProyekController::class)
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
-
-    // ===== Kontrak & Assignment =====
     Route::get('contract/{contract}/file', [ContractController::class, 'download'])
         ->name('contract.file.download');
     Route::post('contract/{contract}/addendums', [ContractAddendumController::class, 'store'])
@@ -100,7 +69,11 @@ Route::middleware('auth')->group(function () {
         ->name('contract.addendums.destroy');
     Route::get('contract/{contract}/addendums/{contractAddendum}/file', [ContractAddendumController::class, 'download'])
         ->name('contract.addendums.file.download');
-    Route::resource('project-task', ProjectTaskController::class);
+
+    Route::resource('project-assignment', ProjectAssignmentController::class)
+        ->parameters(['project-assignment' => 'projectAssignment']);
+    Route::resource('project-task', ProjectTaskController::class)
+        ->parameters(['project-task' => 'projectTask']);
     Route::patch('project-task/{projectTask}/complete', [ProjectTaskController::class, 'complete'])
         ->name('project-task.complete');
     Route::patch('project-task/{projectTask}/cancel', [ProjectTaskController::class, 'cancel'])
@@ -116,15 +89,67 @@ Route::middleware('auth')->group(function () {
     Route::put('/proyek/{proyek}/checklist/{checklist}', [ChecklistItemController::class, 'update'])->name('checklist.update');
     Route::delete('/proyek/{proyek}/checklist/{checklist}', [ChecklistItemController::class, 'destroy'])->name('checklist.destroy');
 
-    Route::get('/weekly-documentation', [WeeklyDocumentationController::class, 'index'])->name('weekly-documentation.index');
-    Route::post('/proyek/{proyek}/weekly-documentation', [WeeklyDocumentationController::class, 'store'])->name('weekly-documentation.store');
-    Route::get('/weekly-documentation/{weeklyDocumentation}', [WeeklyDocumentationController::class, 'show'])->name('weekly-documentation.show');
-    Route::post('/weekly-documentation/{weeklyDocumentation}/photos', [WeeklyDocumentationPhotoController::class, 'update'])->name('weekly-documentation.photos.update');
-    Route::post('/weekly-documentation/photos', [WeeklyDocumentationPhotoController::class, 'store'])->name('weekly-documentation.photos.store');
-    Route::get('/weekly-documentation/photos/{photo}/view', [WeeklyDocumentationPhotoController::class, 'view'])->name('weekly-documentation.photos.view');
-    Route::get('/weekly-documentation/photos/{photo}/download', [WeeklyDocumentationPhotoController::class, 'download'])->name('weekly-documentation.photos.download');
-    Route::patch('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'updateSingle'])->name('weekly-documentation.photos.update-single');
-    Route::delete('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'destroy'])->name('weekly-documentation.photos.destroy');
+    Route::get('/laporan-dokumentasi', [LaporanDokumentasiController::class, 'index'])
+        ->name('laporan-dokumentasi.index');
+
+    Route::resource('laporan-pengawasan', LaporanPengawasanController::class)
+        ->parameters(['laporan-pengawasan' => 'laporanPengawasan']);
+    Route::get('laporan-pengawasan/{laporanPengawasan}/photos/{photo}/view', [LaporanPengawasanController::class, 'viewPhoto'])
+        ->name('laporan-pengawasan.photos.view');
+
+    Route::resource('kategori-dokumen', KategoriDokumenController::class)
+        ->except(['show'])
+        ->parameters(['kategori-dokumen' => 'kategoriDokumen']);
+    Route::resource('dokumen-proyek', DokumenProyekController::class)
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
+        ->parameters(['dokumen-proyek' => 'dokumenProyek']);
+    Route::post('dokumen-proyek/{dokumenProyek}/workflow/submit', [DokumenWorkflowController::class, 'submit'])
+        ->name('dokumen-proyek.workflow.submit');
+    Route::post('dokumen-proyek/{dokumenProyek}/workflow/review', [DokumenWorkflowController::class, 'review'])
+        ->name('dokumen-proyek.workflow.review');
+    Route::post('dokumen-proyek/{dokumenProyek}/workflow/finalize', [DokumenWorkflowController::class, 'finalize'])
+        ->name('dokumen-proyek.workflow.finalize');
+    Route::post('dokumen-proyek/{dokumenProyek}/versi', [VersiDokumenController::class, 'store'])
+        ->name('dokumen-proyek.versi.store');
+    Route::get('versi-dokumen/{versiDokumen}/view', [VersiDokumenController::class, 'view'])
+        ->name('versi-dokumen.view');
+    Route::get('versi-dokumen/{versiDokumen}/download', [VersiDokumenController::class, 'download'])
+        ->name('versi-dokumen.download');
+    Route::get('laporan-arsip-dokumen', [LaporanArsipDokumenController::class, 'index'])
+        ->name('laporan-arsip-dokumen.index');
+    Route::get('laporan-arsip-dokumen/export/excel', [LaporanArsipDokumenController::class, 'exportExcel'])
+        ->name('laporan-arsip-dokumen.export.xlsx');
+    Route::get('laporan-arsip-dokumen/export/pdf', [LaporanArsipDokumenController::class, 'exportPdf'])
+        ->name('laporan-arsip-dokumen.export.pdf');
+
+    Route::post('progress-proyek/{progress_proyek}/dokumentasi', [ProgressProyekController::class, 'storeDocumentation'])
+        ->name('progress-proyek.dokumentasi.store');
+    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/view', [ProgressProyekController::class, 'viewDocumentation'])
+        ->name('progress-proyek.dokumentasi.view');
+    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/download', [ProgressProyekController::class, 'downloadDocumentation'])
+        ->name('progress-proyek.dokumentasi.download');
+    Route::resource('progress-proyek', ProgressProyekController::class)
+        ->parameters(['progress-proyek' => 'progressProyek'])
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+
+    Route::get('/weekly-documentation', [WeeklyDocumentationController::class, 'index'])
+        ->name('weekly-documentation.index');
+    Route::post('/proyek/{proyek}/weekly-documentation', [WeeklyDocumentationController::class, 'store'])
+        ->name('weekly-documentation.store');
+    Route::get('/weekly-documentation/{weeklyDocumentation}', [WeeklyDocumentationController::class, 'show'])
+        ->name('weekly-documentation.show');
+    Route::post('/weekly-documentation/{weeklyDocumentation}/photos', [WeeklyDocumentationPhotoController::class, 'update'])
+        ->name('weekly-documentation.photos.update');
+    Route::post('/weekly-documentation/photos', [WeeklyDocumentationPhotoController::class, 'store'])
+        ->name('weekly-documentation.photos.store');
+    Route::get('/weekly-documentation/photos/{photo}/view', [WeeklyDocumentationPhotoController::class, 'view'])
+        ->name('weekly-documentation.photos.view');
+    Route::get('/weekly-documentation/photos/{photo}/download', [WeeklyDocumentationPhotoController::class, 'download'])
+        ->name('weekly-documentation.photos.download');
+    Route::patch('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'updateSingle'])
+        ->name('weekly-documentation.photos.update-single');
+    Route::delete('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'destroy'])
+        ->name('weekly-documentation.photos.destroy');
 });
 
 require __DIR__.'/auth.php';

@@ -110,7 +110,7 @@
                     <h3 id="add-photo-title" class="text-lg font-bold text-[#0A2342]">Tambah Foto Dokumentasi</h3>
                     <button type="button" onclick="document.getElementById('add-photo-modal').classList.add('hidden')" class="text-2xl text-[#64748B]" aria-label="Tutup">&times;</button>
                 </div>
-                <form method="POST" action="{{ route('weekly-documentation.photos.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
+                <form method="POST" action="{{ route('weekly-documentation.photos.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4" data-submit-lock>
                     @csrf
                     <select name="weekly_documentation_id" required class="w-full rounded-xl border-[#D7E0EA]">
                         <option value="">Pilih minggu</option>
@@ -152,6 +152,18 @@
                     preview.removeAttribute('src');
                     preview.classList.add('hidden');
                 }
+            });
+
+            document.querySelectorAll('form[data-submit-lock]').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    const button = form.querySelector('button[type="submit"]');
+                    if (!button) return;
+                    button.disabled = true;
+                    button.setAttribute('aria-busy', 'true');
+                    button.classList.add('cursor-wait', 'opacity-60');
+                    button.dataset.originalLabel = button.textContent;
+                    button.textContent = 'Menyimpan...';
+                }, { once: true });
             });
         </script>
     @endif

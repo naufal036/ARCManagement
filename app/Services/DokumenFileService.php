@@ -150,7 +150,7 @@ class DokumenFileService
 
             $actualChecksum = hash_final($context);
 
-            if (! hash_equals((string) $version->checksum_sha256, $actualChecksum)) {
+            if ($version->checksum_sha256 !== null && ! hash_equals($version->checksum_sha256, $actualChecksum)) {
                 Log::warning('Checksum file dokumen tidak cocok.', [
                     'version_id' => $version->getKey(),
                     'path' => $version->path_file,

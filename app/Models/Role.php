@@ -4,33 +4,39 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Role extends Model
 {
     protected $fillable = [
         'name',
-        'description',
         'nama_role',
+        'description',
     ];
+
+    public function getNameAttribute(?string $value): ?string
+    {
+        return $value ?? ($this->attributes['nama_role'] ?? null);
+    }
 
     public function setNameAttribute(?string $value): void
     {
-        $this->attributes['nama_role'] = $value;
+        $this->attributes[$this->roleNameColumn()] = $value;
     }
 
-    public function setNamaRoleAttribute(?string $value): void
+    private function roleNameColumn(): string
     {
-        $this->attributes['nama_role'] = $value;
-    }
-
-    public function getNameAttribute(): ?string
-    {
-        return $this->attributes['nama_role'] ?? null;
+        return Schema::hasColumn($this->getTable(), 'name') ? 'name' : 'nama_role';
     }
 
     public function getNamaRoleAttribute(): ?string
     {
-        return $this->attributes['nama_role'] ?? null;
+        return $this->attributes['nama_role'] ?? $this->attributes['name'] ?? null;
+    }
+
+    public function setNamaRoleAttribute(?string $value): void
+    {
+        $this->attributes[$this->roleNameColumn()] = $value;
     }
 
     public function users(): HasMany
