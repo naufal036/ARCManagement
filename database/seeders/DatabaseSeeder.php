@@ -2,69 +2,50 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // 1. Buat role Admin utama
-        $adminRoleId = DB::table('roles')->insertGetId([
-            'name' => 'Admin',
-            'description' => 'Administrator Sistem',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $roles = [
+            ['name' => 'Admin', 'description' => 'Administrator Sistem'],
+            ['name' => 'Manajer', 'description' => 'Manajer Proyek'],
+            ['name' => 'Karyawan', 'description' => 'Staf Proyek'],
+            ['name' => 'Direktur', 'description' => 'Direktur perusahaan'],
+            ['name' => 'Staff Administrasi', 'description' => 'Staf administrasi'],
+            ['name' => 'Pengawas Lapangan', 'description' => 'Pengawas lapangan'],
+        ];
 
-        // 2. Buat role lainnya agar langsung tersedia di dropdown
-        DB::table('roles')->insert([
-            [
-                'name' => 'Manajer',
-                'description' => 'Manajer Proyek',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'name' => 'Karyawan',
-                'description' => 'Staf Proyek',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'name' => 'Direktur',
-                'description' => 'Direktur perusahaan',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'name' => 'Staff Administrasi',
-                'description' => 'Staf administrasi',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'name' => 'Pengawas Lapangan',
-                'description' => 'Pengawas lapangan',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+        foreach ($roles as $role) {
+            Role::query()->updateOrCreate(
+                ['nama_role' => $role['name']],
+            );
+        }
 
-        // 3. Buat akun Admin utama
-        User::create([
+        $adminRole = Role::query()->where('nama_role', 'Admin')->firstOrFail();
+
+        $userAttributes = [
             'name' => 'Administrator',
-            'email' => 'admin@gmail.com',
             'password' => Hash::make('admin123'),
-            'role_id' => $adminRoleId,
-            'phone' => '081234567890',
-            'status' => 'active',
+            'role_id' => $adminRole->getKey(),
             'email_verified_at' => now(),
-        ]);
+        ];
+        if (User::databaseHasColumn('phone')) {
+            $userAttributes['phone'] = '081234567890';
+        }
+        if (User::databaseHasColumn('status')) {
+            $userAttributes['status'] = 'active';
+        }
+
+        User::query()->firstOrCreate(
+            ['email' => 'admin@gmail.com'],
+            $userAttributes,
+        );
+
+        $this->call(TestingAccountsSeeder::class);
     }
 }

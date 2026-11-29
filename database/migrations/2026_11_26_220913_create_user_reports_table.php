@@ -11,19 +11,21 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('user_reports', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('proyek_id')->nullable()->constrained('proyek')->nullOnDelete();
-            $table->string('title');
-            $table->string('status')->default('In Progress');
-            $table->string('priority')->default('Prioritas II');
-            $table->date('due_date')->nullable();
-            $table->text('notes')->nullable();
-            $table->boolean('is_completed')->default(false);
-            $table->timestamps();
-            $table->index(['user_id', 'status', 'due_date']);
-        });
+        if (! Schema::hasTable('user_reports')) {
+            Schema::create('user_reports', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->foreignId('proyek_id')->nullable()->constrained('proyek')->nullOnDelete();
+                $table->string('title');
+                $table->string('status')->default('In Progress');
+                $table->string('priority')->default('Prioritas II');
+                $table->date('due_date')->nullable();
+                $table->text('notes')->nullable();
+                $table->boolean('is_completed')->default(false);
+                $table->timestamps();
+                $table->index(['user_id', 'status', 'due_date']);
+            });
+        }
     }
 
     /**

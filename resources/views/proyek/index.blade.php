@@ -23,6 +23,9 @@
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
         @endif
+        @if (session('warning'))
+            <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ session('warning') }}</div>
+        @endif
 
         <section aria-label="Statistik proyek" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <article class="flex min-h-36 items-start justify-between gap-4 rounded-2xl border border-[#E3E8EF] border-l-4 border-l-[#0A2342] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,27,45,0.09)]">
@@ -66,6 +69,11 @@
                 </span>
             </article>
         </section>
+        @if (! $projectTypeAvailable)
+            <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Klasifikasi Perencanaan/Pengawasan belum tersedia pada schema proyek. Statistik klasifikasi ditampilkan 0 sampai kolom project_type tersedia.
+            </p>
+        @endif
 
         <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]">
             <form method="GET" action="{{ route('proyek.index') }}" class="grid gap-3 border-b border-[#E3E8EF] p-4 sm:grid-cols-2 xl:grid-cols-6 sm:p-5">

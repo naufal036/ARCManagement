@@ -5,11 +5,18 @@
                 <p class="text-sm font-medium text-[#2563EB]">Workspace pribadi</p>
                 <h2 class="text-2xl font-bold text-[#0A2342]">My Reports</h2>
             </div>
-            <button type="button" onclick="document.getElementById('report-form').classList.toggle('hidden')" class="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white">+ Report</button>
+            @if ($reportingAvailable)
+                <button type="button" onclick="document.getElementById('report-form').classList.toggle('hidden')" class="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white">+ Report</button>
+            @endif
         </div>
     </x-slot>
 
     <div class="space-y-6">
+        @if (! $reportingAvailable)
+            <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
+                Laporan pengguna belum tersedia karena tabel database belum siap. Hubungi administrator untuk menyiapkan modul laporan.
+            </div>
+        @endif
         @if (session('success'))
             <div class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
         @endif

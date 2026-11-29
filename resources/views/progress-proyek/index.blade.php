@@ -18,6 +18,9 @@
         @if (session('error'))
             <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
         @endif
+        @if (session('warning'))
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ session('warning') }}</div>
+        @endif
 
         <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-6">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -42,8 +45,8 @@
                 @foreach ([
                     ['label' => 'Minggu berjalan', 'value' => $sCurve['currentWeek'] > 0 ? 'Minggu '.$sCurve['currentWeek'] : 'Belum mulai', 'tone' => 'bg-[#E8EEF5] text-[#0A2342]'],
                     ['label' => 'Progress aktual', 'value' => number_format($sCurve['actualProgress'], 2).'%', 'tone' => 'bg-[#E6F4F3] text-[#0F766E]'],
-                    ['label' => 'Deviasi rencana', 'value' => ($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%', 'tone' => $sCurve['deviation'] >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'],
-                    ['label' => 'Laporan belum masuk', 'value' => number_format($sCurve['pendingReports']), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
+                    ['label' => 'Deviasi rencana', 'value' => $sCurve['deviation'] === null ? 'Baseline belum ada' : (($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%'), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
+                    ['label' => 'Laporan belum masuk', 'value' => $sCurve['pendingReports'] === null ? 'Belum dapat dihitung' : number_format($sCurve['pendingReports']), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
                 ] as $summary)
                     <div class="rounded-xl border border-[#E3E8EF] bg-[#F8FAFC] p-4">
                         <p class="text-xs font-medium text-[#5B6B80]">{{ $summary['label'] }}</p>
@@ -152,7 +155,7 @@
                         maintainAspectRatio: false,
                         interaction: { mode: 'index', intersect: false },
                         plugins: {
-                            legend: { display: false },
+                            legend: { display: true, position: 'top' },
                             tooltip: {
                                 callbacks: {
                                     label: (context) => context.dataset.label + ': ' + Number(context.parsed.y).toFixed(2) + '%',

@@ -12,6 +12,7 @@ class WeeklyDocumentation extends Model
     protected $fillable = ['proyek_id', 'created_by', 'week_number'];
     public function proyek(): BelongsTo { return $this->belongsTo(Proyek::class, 'proyek_id'); }
     public function photos(): HasMany { return $this->hasMany(WeeklyDocumentationPhoto::class); }
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
     public function completeness(): int
     {
         $uploadedMandatoryPhotos = $this->photos

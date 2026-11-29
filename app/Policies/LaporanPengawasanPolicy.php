@@ -18,7 +18,7 @@ class LaporanPengawasanPolicy
 
     private function hasProjectAccess(User $user, ?Proyek $proyek): bool
     {
-        return $proyek?->project_type === 'Pengawasan'
+        return $proyek !== null
             && ProjectAssignment::query()->where('project_id', $proyek->id)->where('user_id', $user->id)->exists();
     }
 

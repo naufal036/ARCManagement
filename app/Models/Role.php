@@ -13,14 +13,24 @@ class Role extends Model
         'nama_role',
     ];
 
+    public function setNameAttribute(?string $value): void
+    {
+        $this->attributes['nama_role'] = $value;
+    }
+
     public function setNamaRoleAttribute(?string $value): void
     {
-        $this->attributes['name'] = $value;
+        $this->attributes['nama_role'] = $value;
+    }
+
+    public function getNameAttribute(): ?string
+    {
+        return $this->attributes['nama_role'] ?? null;
     }
 
     public function getNamaRoleAttribute(): ?string
     {
-        return $this->attributes['name'] ?? null;
+        return $this->attributes['nama_role'] ?? null;
     }
 
     public function users(): HasMany

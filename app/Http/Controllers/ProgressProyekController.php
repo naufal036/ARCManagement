@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -40,37 +41,45 @@ class ProgressProyekController extends Controller
 
     private function buildSCurve(?Proyek $project): array
     {
-        if ($project === null || $project->tanggal_mulai === null) {
+        if ($project === null || $project->tanggal_mulai === null || $project->tanggal_selesai === null) {
             return [
                 'labels' => [],
                 'planned' => [],
                 'actual' => [],
                 'currentWeek' => 0,
-                'plannedProgress' => 0,
+                'plannedProgress' => null,
                 'actualProgress' => 0,
-                'deviation' => 0,
-                'pendingReports' => 0,
-                'baselineLabel' => 'Baseline estimasi belum tersedia',
+                'deviation' => null,
+                'pendingReports' => null,
+                'baselineLabel' => 'Estimasi linear belum dapat dihitung karena tanggal mulai dan tanggal selesai proyek belum lengkap.',
             ];
         }
 
         $start = Carbon::parse($project->tanggal_mulai)->startOfDay();
-        $end = $project->tanggal_selesai
-            ? Carbon::parse($project->tanggal_selesai)->startOfDay()
-            : $start->copy()->addWeeks(12);
+        $end = Carbon::parse($project->tanggal_selesai)->startOfDay();
 
         if ($end->lessThan($start)) {
-            $end = $start->copy();
+            return [
+                'labels' => [],
+                'planned' => [],
+                'actual' => [],
+                'currentWeek' => 0,
+                'plannedProgress' => null,
+                'actualProgress' => 0,
+                'deviation' => null,
+                'pendingReports' => null,
+                'baselineLabel' => 'Estimasi linear tidak dapat dihitung karena tanggal selesai mendahului tanggal mulai.',
+            ];
         }
 
-        $totalWeeks = max(1, (int) $start->diffInWeeks($end) + 1);
+        $totalWeeks = max(2, (int) floor($start->diffInDays($end) / 7) + 1);
         $today = Carbon::today();
+        $currentDate = $today->greaterThan($end) ? $end : $today;
         $currentWeek = $today->lt($start)
             ? 0
-            : min($totalWeeks, (int) $start->diffInWeeks($today->greaterThan($end) ? $end : $today) + 1);
+            : min($totalWeeks, (int) floor($start->diffInDays($currentDate) / 7) + 1);
 
         $reports = $project->progressProyek()
-            ->whereBetween('tanggal_laporan', [$start->toDateString(), $end->toDateString()])
             ->orderBy('tanggal_laporan')
             ->get(['tanggal_laporan', 'persentase_progress']);
 
@@ -79,12 +88,9 @@ class ProgressProyekController extends Controller
 
         foreach ($reports as $report) {
             $reportDate = Carbon::parse($report->tanggal_laporan);
-            $week = min($totalWeeks - 1, (int) $start->diffInWeeks($reportDate));
-            $weeklyActual[$week] = (float) $report->persentase_progress;
-
-            if ($week < $currentWeek) {
-                $reportedWeeks[$week] = true;
-            }
+            $week = min($totalWeeks - 1, max(0, (int) floor($start->diffInDays($reportDate) / 7)));
+            $weeklyActual[$week] = max(0, min(100, (float) $report->persentase_progress));
+            $reportedWeeks[$week] = true;
         }
 
         $labels = [];
@@ -94,7 +100,7 @@ class ProgressProyekController extends Controller
 
         for ($week = 0; $week < $totalWeeks; $week++) {
             $labels[] = 'Minggu '.($week + 1);
-            $planned[] = round(min(100, (($week + 1) / $totalWeeks) * 100), 2);
+            $planned[] = round(($week / ($totalWeeks - 1)) * 100, 2);
 
             if ($weeklyActual[$week] !== null) {
                 $latestActual = $weeklyActual[$week];
@@ -103,7 +109,7 @@ class ProgressProyekController extends Controller
             $actual[] = round($latestActual, 2);
         }
 
-        $currentIndex = max(0, $currentWeek - 1);
+        $currentIndex = $currentWeek > 0 ? $currentWeek - 1 : 0;
         $plannedProgress = $currentWeek > 0 ? $planned[$currentIndex] : 0;
         $actualProgress = $currentWeek > 0 ? $actual[$currentIndex] : 0;
 
@@ -112,11 +118,15 @@ class ProgressProyekController extends Controller
             'planned' => $planned,
             'actual' => $actual,
             'currentWeek' => $currentWeek,
-            'plannedProgress' => $plannedProgress,
-            'actualProgress' => $actualProgress,
+            'plannedProgress' => round($plannedProgress, 2),
+            'actualProgress' => round($actualProgress, 2),
             'deviation' => round($actualProgress - $plannedProgress, 2),
-            'pendingReports' => max(0, $currentWeek - count($reportedWeeks)),
-            'baselineLabel' => 'Baseline estimasi linear dari tanggal mulai sampai selesai; target mingguan belum tersedia.',
+            'pendingReports' => $currentWeek > 0 ? max(0, $currentWeek - count(array_filter(
+                $reportedWeeks,
+                fn (int $week): bool => $week < $currentWeek,
+                ARRAY_FILTER_USE_KEY,
+            ))) : 0,
+            'baselineLabel' => 'Estimasi Linear dari tanggal mulai sampai selesai (bukan baseline kontrak resmi).',
         ];
     }
 
@@ -125,13 +135,15 @@ class ProgressProyekController extends Controller
     {
         return view('progress-proyek.create', [
             'proyeks' => $this->accessibleProjects(),
+            'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
         ]);
     }
 
     // Menyimpan laporan progress proyek baru ke database
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
+        $rules = [
             'proyek_id' => 'required|exists:proyek,id',
             'tanggal_laporan' => 'required|date',
             'persentase_progress' => 'required|numeric|min:0|max:100',
@@ -140,17 +152,28 @@ class ProgressProyekController extends Controller
             'solusi' => 'nullable|string',
             'catatan' => 'nullable|string',
             'rencana_selanjutnya' => 'nullable|string',
-            'drive_url' => ['nullable', 'url', 'max:2048'],
-        ]);
+        ];
+        if ($driveUrlAvailable) {
+            $rules['drive_url'] = ['nullable', 'url', 'max:2048'];
+        }
+        $validated = $request->validate($rules);
 
         $this->authorizeProject((int) $validated['proyek_id']);
         $validated['user_id'] = auth()->id();
 
+        if (! $driveUrlAvailable) {
+            unset($validated['drive_url']);
+        }
         $progress = ProgressProyek::create($validated);
 
-        return redirect()
+        $redirect = redirect()
             ->route('progress-proyek.show', $progress->id)
             ->with('success', 'Laporan progress berhasil disimpan.');
+        if (! $driveUrlAvailable) {
+            $redirect->with('warning', 'Link Google Drive belum disimpan karena kolom drive_url belum tersedia pada schema database.');
+        }
+
+        return $redirect;
     }
 
     // Menampilkan detail laporan progress proyek tertentu
@@ -163,7 +186,10 @@ class ProgressProyekController extends Controller
             'dokumentasi' => fn ($query) => $query->latest(),
         ]);
 
-        return view('progress-proyek.show', compact('progress'));
+        return view('progress-proyek.show', [
+            'progress' => $progress,
+            'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
+        ]);
     }
 
     public function edit(ProgressProyek $progressProyek)
@@ -171,12 +197,14 @@ class ProgressProyekController extends Controller
         $this->authorizeProgress($progressProyek);
         return view('progress-proyek.edit', [
             'progress' => $progressProyek->load(['user', 'proyek']),
+            'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
         ]);
     }
 
     public function update(Request $request, ProgressProyek $progressProyek): RedirectResponse
     {
-        $validated = $request->validate([
+        $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
+        $rules = [
             'tanggal_laporan' => ['required', 'date'],
             'persentase_progress' => ['required', 'numeric', 'min:0', 'max:100'],
             'uraian_pekerjaan' => ['required', 'string'],
@@ -184,15 +212,27 @@ class ProgressProyekController extends Controller
             'solusi' => ['nullable', 'string'],
             'catatan' => ['nullable', 'string'],
             'rencana_selanjutnya' => ['nullable', 'string'],
-            'drive_url' => ['nullable', 'url', 'max:2048'],
-        ]);
+        ];
+        if ($driveUrlAvailable) {
+            $rules['drive_url'] = ['nullable', 'url', 'max:2048'];
+        }
+        $validated = $request->validate($rules);
 
         $this->authorizeProgress($progressProyek);
+        unset($validated['drive_url']);
+        if ($driveUrlAvailable) {
+            $validated['drive_url'] = $request->input('drive_url');
+        }
         $progressProyek->update($validated);
 
-        return redirect()
+        $redirect = redirect()
             ->route('progress-proyek.show', $progressProyek)
             ->with('success', 'Laporan progress berhasil diperbarui.');
+        if (! $driveUrlAvailable) {
+            $redirect->with('warning', 'Link Google Drive belum disimpan karena kolom drive_url belum tersedia pada schema database.');
+        }
+
+        return $redirect;
     }
 
     public function destroy(ProgressProyek $progressProyek): RedirectResponse

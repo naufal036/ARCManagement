@@ -21,16 +21,18 @@
                         </select>
                         <select name="status" class="rounded border-gray-300">
                             <option value="">Semua status</option>
-                            @foreach (['pending', 'in_progress', 'completed', 'cancelled'] as $status)
+                            @foreach (['pending', 'in_progress', 'overdue', 'completed', 'cancelled'] as $status)
                                 <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ str_replace('_', ' ', ucfirst($status)) }}</option>
                             @endforeach
                         </select>
-                        <select name="priority" class="rounded border-gray-300">
-                            <option value="">Semua prioritas</option>
-                            @foreach (['low', 'medium', 'high'] as $priority)
-                                <option value="{{ $priority }}" @selected(($filters['priority'] ?? '') === $priority)>{{ ucfirst($priority) }}</option>
-                            @endforeach
-                        </select>
+                        @if ($priorityAvailable)
+                            <select name="priority" class="rounded border-gray-300">
+                                <option value="">Semua prioritas</option>
+                                @foreach (['low', 'medium', 'high'] as $priority)
+                                    <option value="{{ $priority }}" @selected(($filters['priority'] ?? '') === $priority)>{{ ucfirst($priority) }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                         <button class="rounded bg-slate-700 px-4 py-2 text-white">Filter</button>
                         <a href="{{ route('project-task.index') }}" class="px-3 py-2 text-gray-600 hover:underline">Reset</a>
                     </form>
@@ -56,9 +58,9 @@
                                     <td class="px-4 py-3">{{ $task->task_name }}</td>
                                     <td class="px-4 py-3">{{ $task->projectAssignment?->proyek?->nama_proyek ?? '-' }}</td>
                                     <td class="px-4 py-3">{{ $task->projectAssignment?->user?->name ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $task->due_date->format('d-m-Y') }}</td>
-                                    <td class="px-4 py-3">{{ ucfirst($task->priority) }}</td>
-                                    <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($task->status)) }}</td>
+                                    <td class="px-4 py-3">{{ $task->due_date?->format('d-m-Y') ?? '-' }}</td>
+                                    <td class="px-4 py-3">{{ $priorityAvailable ? ucfirst($task->priority ?? '-') : 'Belum tersedia' }}</td>
+                                    <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($task->display_status)) }}</td>
                                     <td class="px-4 py-3 text-center">
                                         <a href="{{ route('project-task.show', $task) }}" class="text-blue-700 hover:underline">Detail</a>
                                         <a href="{{ route('project-task.edit', $task) }}" class="ml-2 text-indigo-700 hover:underline">Edit</a>
@@ -68,6 +70,13 @@
                                             @method('DELETE')
                                             <button class="text-red-700 hover:underline">Hapus</button>
                                         </form>
+                                        @if ($task->display_status !== 'completed' && $task->display_status !== 'cancelled' && $task->projectAssignment?->user_id === auth()->id())
+                                            <form action="{{ route('project-task.complete', $task) }}" method="POST" class="ml-2 inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="text-emerald-700 hover:underline">Selesaikan</button>
+                                            </form>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty

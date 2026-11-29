@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\ProjectTask;
+use App\Models\User;
+
+class ProjectTaskPolicy
+{
+    public function before(User $user): ?bool
+    {
+        return $user->role?->name === 'Admin' ? true : null;
+    }
+
+    public function viewAny(User $user): bool
+    {
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
+    }
+
+    public function view(User $user, ProjectTask $task): bool
+    {
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true)
+            || $task->projectAssignment?->user_id === $user->getKey();
+    }
+
+    public function create(User $user): bool
+    {
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
+    }
+
+    public function update(User $user, ProjectTask $task): bool
+    {
+        return $this->create($user) || $task->projectAssignment?->user_id === $user->getKey();
+    }
+
+    public function delete(User $user, ProjectTask $task): bool
+    {
+        return $this->create($user);
+    }
+
+    public function complete(User $user, ProjectTask $task): bool
+    {
+        return $task->projectAssignment?->user_id === $user->getKey();
+    }
+
+    public function cancel(User $user, ProjectTask $task): bool
+    {
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
+    }
+}

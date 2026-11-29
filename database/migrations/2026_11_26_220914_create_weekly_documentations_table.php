@@ -11,14 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('weekly_documentations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('proyek_id')->constrained('proyek')->cascadeOnDelete();
-            $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
-            $table->unsignedInteger('week_number');
-            $table->timestamps();
-            $table->unique(['proyek_id', 'week_number']);
-        });
+        if (! Schema::hasTable('weekly_documentations')) {
+            Schema::create('weekly_documentations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('proyek_id')->constrained('proyek')->cascadeOnDelete();
+                $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
+                $table->unsignedInteger('week_number');
+                $table->timestamps();
+                $table->unique(['proyek_id', 'week_number']);
+            });
+        }
     }
 
     /**

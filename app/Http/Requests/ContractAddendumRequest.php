@@ -11,7 +11,9 @@ class ContractAddendumRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $contract = $this->route('contract');
+
+        return $this->user()?->can('update', $contract) ?? false;
     }
 
     protected function prepareForValidation(): void

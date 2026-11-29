@@ -24,7 +24,11 @@ return new class extends Migration
         ];
 
         foreach ($uniqueNames as $tableName => [$columnName, $indexName]) {
-            if (Schema::hasIndex($tableName, $indexName)) {
+            $hasUniqueNameIndex = collect(Schema::getIndexes($tableName))
+                ->contains(fn (array $index): bool => $index['unique']
+                    && $index['columns'] === [$columnName]);
+
+            if ($hasUniqueNameIndex) {
                 continue;
             }
 

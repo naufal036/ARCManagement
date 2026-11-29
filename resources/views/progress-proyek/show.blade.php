@@ -110,10 +110,12 @@
 
                     <div>
                         <p class="text-sm text-gray-500">Link Google Drive</p>
-                        @if ($progress->drive_url)
+                        @if ($driveUrlAvailable && $progress->drive_url)
                             <a href="{{ $progress->drive_url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">Buka folder Drive</a>
-                        @else
+                        @elseif ($driveUrlAvailable)
                             <p>-</p>
+                        @else
+                            <p class="text-amber-700">Belum tersedia pada schema database.</p>
                         @endif
                     </div>
 

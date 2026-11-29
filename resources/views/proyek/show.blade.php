@@ -15,7 +15,7 @@
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div class="flex flex-wrap gap-3">
             <a href="{{ route('checklist.index', $proyek) }}" class="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white">Checklist Saya</a>
-            @if ($proyek->project_type === 'Pengawasan')
+            @if (! $projectTypeAvailable || $proyek->project_type === 'Pengawasan')
                 <a href="{{ route('weekly-documentation.index', ['project_id' => $proyek->id]) }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#0A2342]">Foto Dokumentasi</a>
                 <a href="{{ route('laporan-pengawasan.index', ['project_id' => $proyek->id]) }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#0A2342]">Laporan Pengawasan</a>
             @endif
@@ -107,7 +107,7 @@
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Target Penyelesaian</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->tanggal_selesai?->format('d M Y') ?? 'Belum ditentukan' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Anggaran</dt><dd class="mt-1 font-semibold text-[#0A2342]">{{ $proyek->anggaran !== null ? 'Rp '.number_format((float) $proyek->anggaran, 0, ',', '.') : 'Belum diisi' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Status</dt><dd class="mt-1 text-sm font-semibold text-[#0F766E]">{{ $proyek->status }}</dd></div>
-                    <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Jenis Pekerjaan</dt><dd class="mt-1 text-sm font-semibold text-[#0A2342]">{{ $proyek->project_type ?: 'Belum diatur' }}</dd></div>
+                    <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Jenis Pekerjaan</dt><dd class="mt-1 text-sm font-semibold text-[#0A2342]">{{ $proyek->jenisPekerjaan?->nama_pekerjaan ?: 'Belum diatur' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Nama Kegiatan</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->nama_kegiatan ?: 'Belum diisi' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Durasi</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->tanggal_mulai && $proyek->tanggal_selesai ? ($proyek->tanggal_mulai->diffInDays($proyek->tanggal_selesai) + 1).' hari' : ($proyek->waktu_pengerjaan ? $proyek->waktu_pengerjaan.' hari' : 'Belum ditentukan') }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Kontrak</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->nama_kontrak ?: 'Belum diisi' }}{{ $proyek->nilai_kontrak !== null ? ' · Rp '.number_format((float) $proyek->nilai_kontrak, 0, ',', '.') : '' }}</dd></div>

@@ -35,6 +35,7 @@ Route::middleware('auth')->group(function () {
     // Profil Pengguna
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Administrasi (Khusus Admin)
@@ -42,7 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', UserController::class);
     });
 
-    Route::middleware(['role:Admin,Direktur,Staff Administrasi,Pengawas Lapangan,Manajer,Karyawan'])->group(function () {
+    Route::middleware(['role:Admin,Direktur'])->group(function () {
         Route::get('/settings', [SystemConfigController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SystemConfigController::class, 'update'])->name('settings.update');
     });
@@ -63,6 +64,8 @@ Route::middleware('auth')->group(function () {
         ->name('laporan-dokumentasi.index');
     Route::resource('laporan-pengawasan', LaporanPengawasanController::class)
         ->parameters(['laporan-pengawasan' => 'laporanPengawasan']);
+    Route::get('laporan-pengawasan/{laporanPengawasan}/photos/{photo}/view', [LaporanPengawasanController::class, 'viewPhoto'])
+        ->name('laporan-pengawasan.photos.view');
     Route::resource('kategori-dokumen', KategoriDokumenController::class)
         ->except(['show'])
         ->parameters(['kategori-dokumen' => 'kategoriDokumen']);
@@ -98,6 +101,10 @@ Route::middleware('auth')->group(function () {
     Route::get('contract/{contract}/addendums/{contractAddendum}/file', [ContractAddendumController::class, 'download'])
         ->name('contract.addendums.file.download');
     Route::resource('project-task', ProjectTaskController::class);
+    Route::patch('project-task/{projectTask}/complete', [ProjectTaskController::class, 'complete'])
+        ->name('project-task.complete');
+    Route::patch('project-task/{projectTask}/cancel', [ProjectTaskController::class, 'cancel'])
+        ->name('project-task.cancel');
 
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');
     Route::post('/reports', [UserReportController::class, 'store'])->name('reports.store');
@@ -115,6 +122,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/weekly-documentation/{weeklyDocumentation}/photos', [WeeklyDocumentationPhotoController::class, 'update'])->name('weekly-documentation.photos.update');
     Route::post('/weekly-documentation/photos', [WeeklyDocumentationPhotoController::class, 'store'])->name('weekly-documentation.photos.store');
     Route::get('/weekly-documentation/photos/{photo}/view', [WeeklyDocumentationPhotoController::class, 'view'])->name('weekly-documentation.photos.view');
+    Route::get('/weekly-documentation/photos/{photo}/download', [WeeklyDocumentationPhotoController::class, 'download'])->name('weekly-documentation.photos.download');
     Route::patch('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'updateSingle'])->name('weekly-documentation.photos.update-single');
     Route::delete('/weekly-documentation/photos/{photo}', [WeeklyDocumentationPhotoController::class, 'destroy'])->name('weekly-documentation.photos.destroy');
 });

@@ -10,7 +10,12 @@ class ContractRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $contract = $this->route('contract');
+
+        return $this->user()?->can(
+            $contract instanceof Contract ? 'update' : 'create',
+            $contract instanceof Contract ? $contract : Contract::class,
+        ) ?? false;
     }
 
     protected function prepareForValidation(): void

@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('progress_proyek', function (Blueprint $table): void {
-            $table->string('drive_url', 2048)->nullable()->after('rencana_selanjutnya');
-        });
+        if (! Schema::hasColumn('progress_proyek', 'drive_url')) {
+            Schema::table('progress_proyek', function (Blueprint $table): void {
+                $table->string('drive_url', 2048)->nullable()->after('rencana_selanjutnya');
+            });
+        }
     }
 
     /**

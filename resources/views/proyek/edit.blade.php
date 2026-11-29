@@ -19,7 +19,9 @@
                         <div><x-input-label for="nama_kegiatan" value="Nama Kegiatan" /><x-text-input id="nama_kegiatan" name="nama_kegiatan" class="mt-1 block w-full" value="{{ old('nama_kegiatan', $proyek->nama_kegiatan) }}" /></div>
                         <div><x-input-label for="instansi" value="Instansi" /><x-text-input id="instansi" name="instansi" class="mt-1 block w-full" value="{{ old('instansi', $proyek->instansi) }}" /></div>
                         <div><x-input-label for="lokasi" value="Lokasi" /><x-text-input id="lokasi" name="lokasi" class="mt-1 block w-full" value="{{ old('lokasi', $proyek->lokasi) }}" /></div>
-                        <div><x-input-label for="project_type" value="Jenis Pekerjaan" /><select id="project_type" name="project_type" required class="mt-1 block w-full rounded-xl border-[#D7DFE8]"><option value="Perencanaan" @selected(old('project_type', $proyek->project_type) === 'Perencanaan')>Perencanaan</option><option value="Pengawasan" @selected(old('project_type', $proyek->project_type) === 'Pengawasan')>Pengawasan</option></select></div>
+                        @if ($projectTypeAvailable)
+                            <div><x-input-label for="project_type" value="Klasifikasi Proyek" /><select id="project_type" name="project_type" required class="mt-1 block w-full rounded-xl border-[#D7DFE8]"><option value="Perencanaan" @selected(old('project_type', $proyek->project_type) === 'Perencanaan')>Perencanaan</option><option value="Pengawasan" @selected(old('project_type', $proyek->project_type) === 'Pengawasan')>Pengawasan</option></select></div>
+                        @endif
                         <div><x-input-label for="waktu_pengerjaan" value="Waktu Pengerjaan (hari)" /><x-text-input id="waktu_pengerjaan" name="waktu_pengerjaan" type="number" min="1" class="mt-1 block w-full" value="{{ old('waktu_pengerjaan', $proyek->waktu_pengerjaan) }}" /></div>
                         <div><x-input-label for="nama_kontrak" value="Nama Kontrak" /><x-text-input id="nama_kontrak" name="nama_kontrak" class="mt-1 block w-full" value="{{ old('nama_kontrak', $proyek->nama_kontrak) }}" /></div>
                     <div>

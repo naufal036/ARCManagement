@@ -48,7 +48,7 @@ class DokumenProyekController extends Controller
 
         $visibleDocuments = $this->visibleDocuments($user);
         $query = (clone $visibleDocuments)
-            ->with(['proyek', 'kategoriDokumen', 'versiTerbaru.pengunggah'])
+            ->with(['proyek', 'kategoriDokumen', 'versiTerbaru.pengunggah', 'versiDokumen'])
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('nama_dokumen', 'like', '%'.$search.'%'))
             ->when($filters['proyek_id'] ?? null, fn (Builder $query, int $projectId) => $query->where('proyek_id', $projectId))
             ->when($filters['client_id'] ?? null, fn (Builder $query, int $clientId) => $query->whereHas('proyek', fn (Builder $projectQuery) => $projectQuery->where('klien_id', $clientId)))
@@ -99,6 +99,8 @@ class DokumenProyekController extends Controller
         $validated = $request->validate([
             'nomor_dokumen' => ['required', 'string', 'max:100', 'unique:dokumen_proyek,nomor_dokumen'],
             'proyek_id' => ['required', 'exists:proyek,id'],
+            'kategori_dokumen_id' => ['nullable', 'exists:kategori_dokumen,id'],
+            'progress_proyek_id' => ['nullable', 'exists:progress_proyek,id'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
             'drive_url' => ['nullable', 'url', 'max:2048'],
@@ -108,6 +110,7 @@ class DokumenProyekController extends Controller
 
         $project = Proyek::findOrFail($validated['proyek_id']);
         Gate::authorize('create', [DokumenProyek::class, $project]);
+        $this->ensureProgressBelongsToProject($validated['progress_proyek_id'] ?? null, $project->getKey());
         $files = $request->file('files', []);
         unset($validated['files']);
 
@@ -152,11 +155,13 @@ class DokumenProyekController extends Controller
         Gate::authorize('update', $dokumenProyek);
 
         $validated = $request->validate([
+            'nomor_dokumen' => ['required', 'string', 'max:100', 'unique:dokumen_proyek,nomor_dokumen,'.$dokumenProyek->getKey()],
             'proyek_id' => ['required', 'exists:proyek,id'],
             'kategori_dokumen_id' => ['nullable', 'exists:kategori_dokumen,id'],
             'progress_proyek_id' => ['nullable', 'exists:progress_proyek,id'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
+            'drive_url' => ['nullable', 'url', 'max:2048'],
         ]);
 
         $project = Proyek::findOrFail($validated['proyek_id']);
@@ -193,7 +198,7 @@ class DokumenProyekController extends Controller
                 ->select('project_id'));
         }
 
-        return $query->get();
+        return $query->with('klien')->get();
     }
 
     private function visibleDocuments(User $user): Builder
