@@ -9,7 +9,9 @@ use App\Models\Proyek;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -133,6 +135,8 @@ class ProgressProyekController extends Controller
     // Menampilkan form untuk membuat laporan progress proyek baru
     public function create()
     {
+        Gate::authorize('create', ProgressProyek::class);
+
         return view('progress-proyek.create', [
             'proyeks' => $this->accessibleProjects(),
             'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
@@ -142,6 +146,8 @@ class ProgressProyekController extends Controller
     // Menyimpan laporan progress proyek baru ke database
     public function store(Request $request)
     {
+        Gate::authorize('create', ProgressProyek::class);
+
         $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
         $rules = [
             'proyek_id' => 'required|exists:proyek,id',
@@ -159,7 +165,7 @@ class ProgressProyekController extends Controller
         $validated = $request->validate($rules);
 
         $this->authorizeProject((int) $validated['proyek_id']);
-        $validated['user_id'] = auth()->id();
+        $validated['user_id'] = Auth::id();
 
         if (! $driveUrlAvailable) {
             unset($validated['drive_url']);
@@ -194,6 +200,7 @@ class ProgressProyekController extends Controller
 
     public function edit(ProgressProyek $progressProyek)
     {
+        Gate::authorize('update', $progressProyek);
         $this->authorizeProgress($progressProyek);
 
         return view('progress-proyek.edit', [
@@ -204,10 +211,12 @@ class ProgressProyekController extends Controller
 
     public function update(Request $request, ProgressProyek $progressProyek): RedirectResponse
     {
+        Gate::authorize('update', $progressProyek);
+
         $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
         $rules = [
             'tanggal_laporan' => ['required', 'date'],
-            'persentase_progress' => ['required', 'numeric', 'min:0', 'max:100'],
+            'persentase_progress' => ['required', 'numeric', 'min:0|max:100'],
             'uraian_pekerjaan' => ['required', 'string'],
             'kendala' => ['nullable', 'string'],
             'solusi' => ['nullable', 'string'],
@@ -238,6 +247,7 @@ class ProgressProyekController extends Controller
 
     public function destroy(ProgressProyek $progressProyek): RedirectResponse
     {
+        Gate::authorize('delete', $progressProyek);
         $this->authorizeProgress($progressProyek);
         $disk = Storage::disk('local');
         $directory = 'progress-dokumentasi/'.$progressProyek->getKey().'/';
@@ -269,7 +279,9 @@ class ProgressProyekController extends Controller
 
     public function storeDocumentation(Request $request, ProgressProyek $progressProyek)
     {
+        Gate::authorize('uploadDocumentation', $progressProyek);
         $this->authorizeProgress($progressProyek);
+
         $validated = $request->validate([
             'dokumentasi_file' => [
                 'required',
@@ -354,12 +366,12 @@ class ProgressProyekController extends Controller
 
     private function accessibleProjects()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $role = $user?->role?->name;
 
         return Proyek::query()
             ->when(
-                ! in_array($role, ['Admin', 'Direktur'], true),
+                ! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi'], true),
                 fn ($query) => $query->whereIn(
                     'id',
                     ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')

@@ -26,16 +26,16 @@ class ContractPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
     }
 
     public function update(User $user, Contract $contract): bool
     {
-        return $this->create($user);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
     }
 
     public function delete(User $user, Contract $contract): bool
     {
-        return $this->create($user);
+        return $user->role?->name === 'Staff Administrasi';
     }
 }

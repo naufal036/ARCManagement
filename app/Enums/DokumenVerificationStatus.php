@@ -13,7 +13,7 @@ enum DokumenVerificationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
+            self::Draft => 'Draf',
             self::PendingReview => 'Menunggu Pemeriksaan',
             self::Approved => 'Disetujui',
             self::Rejected => 'Ditolak',

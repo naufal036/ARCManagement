@@ -14,21 +14,21 @@ class KategoriDokumenPolicy
 
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function create(User $user): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function update(User $user, KategoriDokumen $kategoriDokumen): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function delete(User $user, KategoriDokumen $kategoriDokumen): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 }

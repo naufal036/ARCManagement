@@ -12,40 +12,40 @@
 
     $navigationGroups = [
         [
-            'label' => 'Workspace',
+            'label' => 'RUANG KERJA',
             'items' => [
-                ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'],
-                ['label' => 'Projects', 'route' => 'proyek.index', 'active' => 'proyek.*', 'icon' => 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
-                ['label' => 'Storage', 'route' => 'dokumen-proyek.index', 'active' => 'dokumen-proyek.*', 'icon' => 'M6 3h8l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h4'],
-                ['label' => 'Progress', 'route' => 'progress-proyek.index', 'active' => 'progress-proyek.*', 'icon' => 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
-                ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
+                ['label' => 'Beranda', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z'],
+                ['label' => 'Proyek', 'route' => 'proyek.index', 'active' => 'proyek.*', 'icon' => 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+                ['label' => 'Penyimpanan', 'route' => 'dokumen-proyek.index', 'active' => 'dokumen-proyek.*', 'icon' => 'M6 3h8l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h4'],
+                ['label' => 'Progres', 'route' => 'progress-proyek.index', 'active' => 'progress-proyek.*', 'icon' => 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
+                ['label' => 'Laporan', 'route' => 'reports.index', 'active' => 'reports.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
                 ['label' => 'Foto Dokumentasi', 'route' => 'weekly-documentation.index', 'active' => 'weekly-documentation.*', 'icon' => 'M4 5h16v14H4z M8 14l2-2 2 2 3-4 3 4 M8 9h.01'],
                 ['label' => 'Laporan Pengawasan', 'route' => 'laporan-pengawasan.index', 'active' => 'laporan-pengawasan.*', 'icon' => 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5'],
-                ['label' => 'Settings', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.5v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.5v-2.5h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V4h2.5v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v2.5h-.2a1.7 1.7 0 0 0-1.5 1z'],
+                ['label' => 'Pengaturan', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.5v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.5v-2.5h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V4h2.5v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v2.5h-.2a1.7 1.7 0 0 0-1.5 1z'],
             ],
         ],
         [
-            'label' => 'Administration',
+            'label' => 'ADMINISTRASI DATA',
             'items' => [
-                ['label' => 'Clients', 'route' => 'klien.index', 'active' => 'klien.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M23 11h-6'],
+                ['label' => 'Klien', 'route' => 'klien.index', 'active' => 'klien.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M23 11h-6'],
                 ['label' => 'Jenis Pekerjaan', 'route' => 'jenis-pekerjaan.index', 'active' => 'jenis-pekerjaan.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5'],
             ],
         ],
         [
-            'label' => 'Team & Project Assignment',
+            'label' => 'TIM & PENUGASAN PROYEK',
             'items' => [
-                ['label' => 'Team & Project Assignment', 'route' => 'project-assignment.index', 'active' => 'project-assignment.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11h4 M19 9v4'],
-                ['label' => 'Project Tasks', 'route' => 'project-task.index', 'active' => 'project-task.*', 'icon' => 'M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01'],
+                ['label' => 'Penugasan Tim', 'route' => 'project-assignment.index', 'active' => 'project-assignment.*', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11h4 M19 9v4'],
+                ['label' => 'Tugas Proyek', 'route' => 'project-task.index', 'active' => 'project-task.*', 'icon' => 'M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01'],
             ],
         ],
         [
-            'label' => 'Project Operations',
+            'label' => 'Operasi Proyek',
             'items' => [
-                ['label' => 'Contracts', 'route' => 'contract.index', 'active' => 'contract.*', 'icon' => 'M6 3h9l3 3v15H6z M15 3v4h4 M9 12h6 M9 16h6'],
+                ['label' => 'Kontrak', 'route' => 'contract.index', 'active' => 'contract.*', 'icon' => 'M6 3h9l3 3v15H6z M15 3v4h4 M9 12h6 M9 16h6'],
             ],
         ],
         [
-            'label' => 'Document Management',
+            'label' => 'MANAJEMEN DOKUMEN',
             'items' => [
                 ['label' => 'Laporan Arsip Dokumen', 'route' => 'laporan-arsip-dokumen.index', 'active' => 'laporan-arsip-dokumen.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
                 ['label' => 'Laporan Dokumentasi', 'route' => 'laporan-dokumentasi.index', 'active' => 'laporan-dokumentasi.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8'],
@@ -56,7 +56,7 @@
     // Menambahkan Kategori Dokumen ke dalam grup Document Management (untuk Admin & Manajer)
     if (
         Auth::user()?->role &&
-        in_array(Auth::user()->role->name, ['Admin', 'Manajer'], true) &&
+        in_array(Auth::user()->role->name, ['Admin', 'Direktur', 'Staff Administrasi'], true) &&
         \Illuminate\Support\Facades\Route::has('kategori-dokumen.index')
     ) {
         $navigationGroups[array_key_last($navigationGroups)]['items'][] = [
@@ -107,12 +107,16 @@
 >
     <div class="flex h-[80px] shrink-0 items-center justify-between border-b border-white/10 px-5">
         <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3" aria-label="ARC Management Dashboard">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-xs font-bold tracking-wide text-white">ARC</span>
+            @if (file_exists(public_path('images/logo1.png')))
+                <img src="{{ asset('images/logo1.png') }}" alt="Logo ARC Management" class="h-10 w-10 shrink-0 rounded-xl object-contain">
+            @else
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-xs font-bold tracking-wide text-white">ARC</span>
+            @endif
             <span x-show="!sidebarCollapsed" x-cloak class="min-w-0">
                 <span class="block truncate text-sm font-bold tracking-wide">
                     {{ \App\Models\SystemConfig::where('config_key', 'app_name')->value('config_value') ?? 'ARC MANAGEMENT' }}
                 </span>
-                <span class="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-slate-300">Project &amp; Document</span>
+                <span class="mt-0.5 block truncate text-[10px] uppercase tracking-[0.12em] text-slate-300">PROYEK &amp; DOKUMEN</span>
             </span>
         </a>
         <button type="button" @click="mobileNavOpen = false"
@@ -199,10 +203,14 @@
                 <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
         </button>
-        <a href="{{ route('dashboard') }}" class="hidden items-center gap-2 lg:flex"
+        <a href="{{ route('dashboard') }}" class="hidden items-center gap-2.5 lg:flex"
             aria-label="ARCManagement Dashboard">
-            <span
-                class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0A2342] text-xs font-bold text-white">ARC</span>
+            @if (file_exists(public_path('images/logo1.png')))
+                <img src="{{ asset('images/logo1.png') }}" alt="Logo ARCManagement" class="h-9 w-9 shrink-0 rounded-lg object-contain">
+            @else
+                <span
+                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0A2342] text-xs font-bold text-white">ARC</span>
+            @endif
             <span class="text-sm font-bold tracking-wide text-[#0A2342]">ARCManagement</span>
         </a>
         <span class="hidden h-6 w-px bg-[#E3E8EF] lg:block"></span>
@@ -210,13 +218,6 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-        <button type="button" disabled title="Notifikasi belum tersedia" aria-label="Notifikasi belum tersedia"
-            class="relative inline-flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-xl text-[#5B6B80] opacity-70">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-            </svg>
-        </button>
         <x-dropdown align="right" width="48" contentClasses="py-1 bg-white ring-1 ring-[#E3E8EF] shadow-xl">
             <x-slot name="trigger">
                 <button type="button"

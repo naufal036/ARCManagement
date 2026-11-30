@@ -7,8 +7,12 @@ use App\Models\User;
 
 class ProjectTaskPolicy
 {
-    public function before(User $user): ?bool
+    public function before(User $user, string $ability): ?bool
     {
+        if ($ability === 'complete') {
+            return null;
+        }
+
         return $user->role?->name === 'Admin' ? true : null;
     }
 
@@ -19,18 +23,18 @@ class ProjectTaskPolicy
 
     public function view(User $user, ProjectTask $task): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true)
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
             || $task->projectAssignment?->user_id === $user->getKey();
     }
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
     }
 
     public function update(User $user, ProjectTask $task): bool
     {
-        return $this->create($user) || $task->projectAssignment?->user_id === $user->getKey();
+        return $this->create($user);
     }
 
     public function delete(User $user, ProjectTask $task): bool
@@ -45,6 +49,6 @@ class ProjectTaskPolicy
 
     public function cancel(User $user, ProjectTask $task): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 }

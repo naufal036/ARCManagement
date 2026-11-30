@@ -27,8 +27,10 @@
                 <h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">Laporan Arsip Dokumen</h2>
             </div>
             <div class="print-hidden flex flex-wrap gap-2">
-                <a href="{{ route('laporan-arsip-dokumen.export.xlsx', request()->query()) }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#0A2342]">Ekspor Excel</a>
-                <a href="{{ route('laporan-arsip-dokumen.export.pdf', request()->query()) }}" class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Ekspor PDF</a>
+                @if (in_array(auth()->user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true))
+                    <a href="{{ route('laporan-arsip-dokumen.export.xlsx', request()->query()) }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#0A2342]">Ekspor Excel</a>
+                    <a href="{{ route('laporan-arsip-dokumen.export.pdf', request()->query()) }}" class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Ekspor PDF</a>
+                @endif
                 <button type="button" onclick="window.print()" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">Cetak</button>
             </div>
         </div>
@@ -100,11 +102,59 @@
             </form>
         </section>
 
+        @php
+            $totalBytes = (int) ($arsipViewSummary->total_ukuran_byte ?? 0);
+            $formattedSize = $totalBytes >= 1048576
+                ? number_format($totalBytes / 1048576, 2, ',', '.').' MB'
+                : number_format($totalBytes / 1024, 1, ',', '.').' KB';
+        @endphp
+
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5"><p class="text-sm text-[#5B6B80]">Total dokumen sesuai filter</p><p class="mt-2 text-3xl font-bold text-[#0A2342]">{{ number_format($summary['total']) }}</p></article>
+            <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5"><p class="text-sm text-[#5B6B80]">Total Versi File Arsip</p><p class="mt-2 text-3xl font-bold text-[#2A6F97]">{{ number_format((int) ($arsipViewSummary->total_versi_file ?? 0)) }} <span class="text-sm font-normal text-[#64748B]">({{ $formattedSize }})</span></p></article>
             @foreach ($statuses as $status)
                 <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5"><p class="text-sm text-[#5B6B80]">{{ $status->label() }}</p><p class="mt-2 text-3xl font-bold text-[#0A2342]">{{ number_format($summary['statuses'][$status->value]) }}</p></article>
             @endforeach
+        </section>
+
+        <!-- Rekap Status Dokumen per Kategori (Stored Procedure `sp_rekap_dokumen_per_kategori`) -->
+        <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white">
+            <div class="border-b border-[#E3E8EF] px-5 py-4">
+                <h3 class="font-bold text-[#0A2342]">Matriks Status Dokumen per Kategori</h3>
+                <p class="mt-1 text-xs text-[#5B6B80]">Rekap sebaran tahapan verifikasi dokumen berdasarkan kategori.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-[#F8FAFC] text-xs uppercase text-[#5B6B80]">
+                        <tr>
+                            <th class="px-5 py-3">Kategori Dokumen</th>
+                            <th class="px-4 py-3 text-center">Total</th>
+                            <th class="px-4 py-3 text-center">Draf</th>
+                            <th class="px-4 py-3 text-center">Menunggu Review</th>
+                            <th class="px-4 py-3 text-center">Disetujui</th>
+                            <th class="px-5 py-3 text-center">Revisi / Ditolak</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#E3E8EF]">
+                        @forelse ($rekapKategoriProcedure as $row)
+                            <tr class="hover:bg-[#F8FAFC] transition">
+                                <td class="px-5 py-3 font-medium text-[#0F1B2D]">
+                                    {{ $row->kode_kategori ? $row->kode_kategori.' · ' : '' }}{{ $row->nama_kategori }}
+                                </td>
+                                <td class="px-4 py-3 text-center font-bold text-[#0A2342]">{{ (int) $row->total_dokumen }}</td>
+                                <td class="px-4 py-3 text-center text-[#64748B]">{{ (int) $row->jumlah_draft }}</td>
+                                <td class="px-4 py-3 text-center font-semibold text-amber-700">{{ (int) $row->jumlah_pending }}</td>
+                                <td class="px-4 py-3 text-center font-semibold text-emerald-700">{{ (int) $row->jumlah_approved }}</td>
+                                <td class="px-5 py-3 text-center font-semibold text-rose-700">{{ (int) $row->jumlah_revisi_ditolak }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-5 py-6 text-center text-[#5B6B80]">Belum ada data kategori dokumen.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <section class="grid gap-6 xl:grid-cols-2">
@@ -146,7 +196,7 @@
             <div class="border-b border-[#E3E8EF] px-5 py-4"><h3 class="font-bold text-[#0A2342]">Aktivitas audit dokumen</h3><p class="mt-1 text-sm text-[#5B6B80]">Riwayat terstruktur untuk dokumen yang sesuai kewenangan dan filter.</p></div>
             <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-[#F8FAFC] text-xs uppercase text-[#5B6B80]"><tr><th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Pengguna</th><th class="px-5 py-3">Aktivitas</th><th class="px-5 py-3">Rincian</th></tr></thead><tbody class="divide-y divide-[#E3E8EF]">
                 @forelse ($activities as $activity)
-                    <tr><td class="whitespace-nowrap px-5 py-4">{{ $activity->created_at?->format('d M Y H:i:s') }}</td><td class="px-5 py-4">{{ $activity->user?->name ?? 'Pengguna dihapus' }}</td><td class="px-5 py-4">{{ str_replace('_', ' ', $activity->activity) }}</td><td class="px-5 py-4">{{ $activity->description ?: '-' }}</td></tr>
+                    <tr><td class="whitespace-nowrap px-5 py-4">{{ $activity->created_at?->format('d M Y H:i:s') }}</td><td class="px-5 py-4">{{ $activity->user?->name ?? 'Pengguna dihapus' }}</td><td class="px-5 py-4">{{ $activity->activity_label }}</td><td class="px-5 py-4">{{ $activity->description ?: '-' }}</td></tr>
                 @empty
                     <tr><td colspan="4" class="px-5 py-12 text-center text-[#5B6B80]">Belum ada aktivitas pada filter ini.</td></tr>
                 @endforelse

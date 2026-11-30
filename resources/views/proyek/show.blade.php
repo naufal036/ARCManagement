@@ -45,7 +45,7 @@
             </div>
             <div class="grid gap-4 border-b border-[#E2E8F0] px-6 py-5 sm:grid-cols-4 sm:px-8">
                 <div>
-                    <p class="text-xs uppercase tracking-wide text-[#64748B]">Client / Instansi</p>
+                    <p class="text-xs uppercase tracking-wide text-[#64748B]">Klien / Instansi</p>
                     <p class="mt-1 text-sm font-semibold text-[#172B4D]">{{ $proyek->klien?->nama_klien ?? '—' }}</p>
                     <p class="mt-1 text-xs text-[#64748B]">{{ $proyek->klien?->jenis_client ?? 'Lainnya' }}{{ $proyek->klien?->npsn ? ' · NPSN '.$proyek->klien->npsn : '' }}</p>
                 </div>

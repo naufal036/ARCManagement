@@ -3,10 +3,10 @@
         <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <p class="text-sm font-medium text-[#2A6F97]">Kinerja proyek</p>
-                <h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">Progress Reporting</h2>
+                <h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">Pelaporan Kemajuan</h2>
             </div>
             <a href="{{ route('progress-proyek.create') }}" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
-                + Tambah Progress
+                Tambah Progres
             </a>
         </div>
     </x-slot>
@@ -25,8 +25,8 @@
         <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-6">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#2A6F97]">Analisis progress</p>
-                    <h3 class="mt-1 text-lg font-bold text-[#0A2342]">Kurva S Progress</h3>
+                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#2A6F97]">ANALISIS PROGRES</p>
+                    <h3 class="mt-1 text-lg font-bold text-[#0A2342]">Kurva S Progres</h3>
                     <p class="mt-1 max-w-2xl text-sm text-[#5B6B80]">{{ $sCurve['baselineLabel'] }}</p>
                 </div>
                 <form method="GET" action="{{ route('progress-proyek.index') }}" class="flex w-full gap-2 sm:w-auto">
@@ -44,8 +44,8 @@
             <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ([
                     ['label' => 'Minggu berjalan', 'value' => $sCurve['currentWeek'] > 0 ? 'Minggu '.$sCurve['currentWeek'] : 'Belum mulai', 'tone' => 'bg-[#E8EEF5] text-[#0A2342]'],
-                    ['label' => 'Progress aktual', 'value' => number_format($sCurve['actualProgress'], 2).'%', 'tone' => 'bg-[#E6F4F3] text-[#0F766E]'],
-                    ['label' => 'Deviasi rencana', 'value' => $sCurve['deviation'] === null ? 'Baseline belum ada' : (($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%'), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
+                    ['label' => 'Progres aktual', 'value' => number_format($sCurve['actualProgress'], 2).'%', 'tone' => 'bg-[#E6F4F3] text-[#0F766E]'],
+                    ['label' => 'Deviasi rencana', 'value' => $sCurve['deviation'] === null ? 'Target belum ada' : (($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%'), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
                     ['label' => 'Laporan belum masuk', 'value' => $sCurve['pendingReports'] === null ? 'Belum dapat dihitung' : number_format($sCurve['pendingReports']), 'tone' => 'bg-[#FFF5D6] text-[#A16207]'],
                 ] as $summary)
                     <div class="rounded-xl border border-[#E3E8EF] bg-[#F8FAFC] p-4">

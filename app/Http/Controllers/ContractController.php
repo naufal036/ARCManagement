@@ -7,8 +7,9 @@ use App\Models\Contract;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,9 +19,15 @@ class ContractController extends Controller
     {
         Gate::authorize('viewAny', Contract::class);
         $query = Contract::with('proyek')->latest();
+        $assignedProjectIds = null;
+
         if ($request->user()?->role?->name === 'Pengawas Lapangan') {
-            $query->whereIn('project_id', ProjectAssignment::query()->where('user_id', $request->user()->getKey())->select('project_id'));
+            $assignedProjectIds = ProjectAssignment::query()
+                ->where('user_id', $request->user()->getKey())
+                ->pluck('project_id');
+            $query->whereIn('project_id', $assignedProjectIds);
         }
+
         $search = trim((string) $request->query('search', ''));
 
         if ($search !== '') {
@@ -31,9 +38,37 @@ class ContractController extends Controller
             });
         }
 
+        $contracts = $query->paginate(10)->withQueryString();
+        $contractIds = $contracts->pluck('id')->all();
+
+        // Memanggil Database VIEW `vw_rekap_kontrak_addendum` + Stored Function `fn_hitung_nilai_kontrak_akhir()`
+        $rekapPerKontrak = $contractIds === []
+            ? collect()
+            : DB::table('vw_rekap_kontrak_addendum')
+                ->selectRaw('vw_rekap_kontrak_addendum.*, fn_hitung_nilai_kontrak_akhir(contract_id) AS nilai_akhir_fungsi')
+                ->whereIn('contract_id', $contractIds)
+                ->get()
+                ->keyBy('contract_id');
+
+        $ringkasanQuery = DB::table('vw_rekap_kontrak_addendum');
+        if ($assignedProjectIds !== null) {
+            $ringkasanQuery->whereIn('proyek_id', $assignedProjectIds);
+        }
+
+        $ringkasanKontrak = $ringkasanQuery
+            ->selectRaw('
+                COUNT(*) AS total_kontrak,
+                COALESCE(SUM(nilai_kontrak_awal), 0) AS total_awal,
+                COALESCE(SUM(total_nilai_tambahan), 0) AS total_addendum,
+                COALESCE(SUM(fn_hitung_nilai_kontrak_akhir(contract_id)), 0) AS total_akhir
+            ')
+            ->first();
+
         return view('contract.index', [
-            'contracts' => $query->paginate(10)->withQueryString(),
+            'contracts' => $contracts,
             'search' => $search,
+            'rekapPerKontrak' => $rekapPerKontrak,
+            'ringkasanKontrak' => $ringkasanKontrak,
         ]);
     }
 

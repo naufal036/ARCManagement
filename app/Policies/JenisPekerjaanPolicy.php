@@ -14,7 +14,7 @@ class JenisPekerjaanPolicy
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, JenisPekerjaan $jenisPekerjaan): bool
@@ -24,16 +24,16 @@ class JenisPekerjaanPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
     }
 
     public function update(User $user, JenisPekerjaan $jenisPekerjaan): bool
     {
-        return $this->create($user);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
     }
 
     public function delete(User $user, JenisPekerjaan $jenisPekerjaan): bool
     {
-        return $this->create($user);
+        return $user->role?->name === 'Staff Administrasi';
     }
 }

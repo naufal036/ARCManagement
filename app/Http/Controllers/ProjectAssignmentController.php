@@ -6,7 +6,10 @@ use App\Http\Requests\ProjectAssignmentRequest;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -49,7 +52,39 @@ class ProjectAssignmentController extends Controller
     public function store(ProjectAssignmentRequest $request)
     {
         Gate::authorize('create', ProjectAssignment::class);
-        $assignment = ProjectAssignment::create($request->validated());
+        $validated = $request->validated();
+        $status = $validated['status'] ?? 'active';
+
+        if ($status === 'active') {
+            try {
+                // Memanggil Stored Procedure `sp_tambah_penugasan_tim` (START TRANSACTION -> Validasi -> COMMIT/ROLLBACK)
+                DB::statement('CALL sp_tambah_penugasan_tim(?, ?, ?, ?, ?)', [
+                    (int) $validated['project_id'],
+                    (int) $validated['user_id'],
+                    $validated['role_in_project'] ?? null,
+                    $validated['assigned_date'] ?? now()->toDateString(),
+                    Auth::id(),
+                ]);
+            } catch (QueryException $exception) {
+                if (str_contains($exception->getMessage(), 'Pengguna sudah terdaftar aktif pada proyek ini')) {
+                    return back()
+                        ->withInput()
+                        ->withErrors(['user_id' => 'Pengguna sudah terdaftar aktif pada proyek ini.']);
+                }
+
+                throw $exception;
+            }
+
+            $assignment = ProjectAssignment::query()
+                ->where('project_id', $validated['project_id'])
+                ->where('user_id', $validated['user_id'])
+                ->latest('id')
+                ->firstOrFail();
+
+            return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
+        }
+
+        $assignment = ProjectAssignment::create($validated);
 
         return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
     }
@@ -62,10 +97,10 @@ class ProjectAssignmentController extends Controller
         return view('project-assignment.show', compact('projectAssignment'));
     }
 
-    public function edit(ProjectAssignment $projectAssignment): View
+    public function edit(Request $request, ProjectAssignment $projectAssignment): View
     {
         Gate::authorize('update', $projectAssignment);
-        $proyeks = $this->visibleProjects(request());
+        $proyeks = $this->visibleProjects($request);
         $users = User::orderBy('name')->get();
 
         return view('project-assignment.edit', compact('projectAssignment', 'proyeks', 'users'));

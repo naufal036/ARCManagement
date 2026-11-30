@@ -10,6 +10,7 @@ use App\Models\ProgressProyek;
 use App\Models\Proyek;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -17,9 +18,27 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        $isFullAccess = $user->role?->name !== null
+            && in_array($user->role->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
+
         $visibleProjects = Proyek::query()
-            ->when($user->role?->name !== null && ! in_array($user->role->name, ['Admin', 'Direktur'], true), fn ($query) => $query->whereHas('projectAssignments', fn ($assignmentQuery) => $assignmentQuery->where('user_id', $user->id)));
+            ->when(! $isFullAccess, fn ($query) => $query->whereHas('projectAssignments', fn ($assignmentQuery) => $assignmentQuery->where('user_id', $user->id)));
         $projectIds = (clone $visibleProjects)->pluck('id');
+
+        // Mengambil data dari Database VIEW `vw_ringkasan_proyek` + Stored Function `fn_status_kesehatan_proyek()`
+        $ringkasanProyekView = DB::table('vw_ringkasan_proyek')
+            ->selectRaw('vw_ringkasan_proyek.*, fn_status_kesehatan_proyek(proyek_id) AS indikator_jadwal')
+            ->whereIn('proyek_id', $projectIds)
+            ->orderByDesc('proyek_id')
+            ->get();
+
+        // Mengambil data dari Database VIEW `vw_kinerja_tugas_tim`
+        $kinerjaTimView = DB::table('vw_kinerja_tugas_tim')
+            ->whereIn('proyek_id', $projectIds)
+            ->when(! $isFullAccess, fn ($query) => $query->where('user_id', $user->id))
+            ->orderBy('nama_proyek')
+            ->orderBy('nama_anggota')
+            ->get();
 
         return view('dashboard', [
             'totalProyek' => $projectIds->count(),
@@ -31,7 +50,7 @@ class DashboardController extends Controller
             'proyekAktif' => (clone $visibleProjects)
                 ->whereNotIn('status', ['Selesai', 'Batal'])
                 ->count(),
-            'totalAnggota' => $user->role?->name !== null && ! in_array($user->role->name, ['Admin', 'Direktur'], true) ? 1 : User::count(),
+            'totalAnggota' => ! $isFullAccess ? 1 : User::count(),
             'jumlahProyekPerStatus' => (clone $visibleProjects)
                 ->select('status')
                 ->selectRaw('COUNT(*) as total')
@@ -48,6 +67,8 @@ class DashboardController extends Controller
                 ->latest('tanggal_laporan')
                 ->take(5)
                 ->get(),
+            'ringkasanProyekView' => $ringkasanProyekView,
+            'kinerjaTimView' => $kinerjaTimView,
         ]);
     }
 }

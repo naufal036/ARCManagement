@@ -67,7 +67,7 @@
                     <option value="without_projects" @selected($projectFilter === 'without_projects')>Belum digunakan</option>
                 </select>
                 <button class="min-h-11 rounded-xl bg-[#0A2342] px-5 text-sm font-semibold text-white transition hover:bg-[#12385E] focus:outline-none focus:ring-2 focus:ring-[#14B8A6]">Terapkan</button>
-                <a href="{{ route('jenis-pekerjaan.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Reset</a>
+                <a href="{{ route('jenis-pekerjaan.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Atur Ulang</a>
             </form>
 
             <div class="overflow-x-auto">

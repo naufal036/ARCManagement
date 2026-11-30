@@ -38,7 +38,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
                 <div>
                     <h3 class="text-lg font-bold text-[#0F1B2D]">Log Aktivitas Sistem</h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Mencatat riwayat aktivitas seluruh pengguna (Admin, Manajer, dan Karyawan).</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Mencatat riwayat aktivitas seluruh pengguna (Admin, Direktur, dan Staf).</p>
                 </div>
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#F5F8FA] text-[#0A2342] border border-[#E3E8EF]">
                     Total: {{ $logs->total() }} Aktivitas
@@ -59,11 +59,13 @@
                     <tbody class="divide-y divide-[#E3E8EF] bg-white">
                         @forelse ($logs as $log)
                             @php
-                                $badgeClass = match ($log->activity) {
-                                    'Login' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                    'Logout' => 'bg-slate-100 text-slate-700 border-slate-200',
-                                    'Tambah Pengguna' => 'bg-purple-50 text-purple-700 border-purple-200',
-                                    'Update Pengguna' => 'bg-amber-50 text-amber-700 border-amber-200',
+                                $label = $log->activity_label;
+                                $badgeClass = match (true) {
+                                    $label === 'Masuk Sistem' || str_contains($label, 'Lolos') || str_contains($label, 'Finalisasi') => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                    $label === 'Keluar Sistem' => 'bg-slate-100 text-slate-700 border-slate-200',
+                                    str_starts_with($label, 'Tambah') || str_starts_with($label, 'Unggah') || str_starts_with($label, 'Ajukan') => 'bg-purple-50 text-purple-700 border-purple-200',
+                                    str_starts_with($label, 'Perbarui') || str_contains($label, 'Revisi') => 'bg-amber-50 text-amber-700 border-amber-200',
+                                    str_starts_with($label, 'Hapus') || str_contains($label, 'Ditolak') || str_contains($label, 'Gagal') => 'bg-red-50 text-red-700 border-red-200',
                                     default => 'bg-sky-50 text-sky-700 border-sky-200',
                                 };
                             @endphp
@@ -77,7 +79,7 @@
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <span class="inline-block px-2.5 py-0.5 text-xs font-medium rounded-full border {{ $badgeClass }}">
-                                        {{ $log->activity }}
+                                        {{ $label }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-gray-700">

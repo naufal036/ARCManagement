@@ -8,9 +8,39 @@ use App\Models\User;
 
 class ProgressProyekPolicy
 {
-    public function uploadDocumentation(User $user, ProgressProyek $progressProyek): bool
+    public function before(User $user): ?bool
+    {
+        return $user->role?->name === 'Admin' ? true : null;
+    }
+
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
+    public function view(User $user, ProgressProyek $progressProyek): bool
     {
         return $this->canAccessProject($user, $progressProyek);
+    }
+
+    public function create(User $user): bool
+    {
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
+    }
+
+    public function update(User $user, ProgressProyek $progressProyek): bool
+    {
+        return $this->create($user) && $this->canAccessProject($user, $progressProyek);
+    }
+
+    public function delete(User $user, ProgressProyek $progressProyek): bool
+    {
+        return $this->create($user) && $this->canAccessProject($user, $progressProyek);
+    }
+
+    public function uploadDocumentation(User $user, ProgressProyek $progressProyek): bool
+    {
+        return $this->create($user) && $this->canAccessProject($user, $progressProyek);
     }
 
     public function viewDocumentation(User $user, ProgressProyek $progressProyek): bool
@@ -20,7 +50,7 @@ class ProgressProyekPolicy
 
     private function canAccessProject(User $user, ProgressProyek $progressProyek): bool
     {
-        if (in_array($user->role?->name, ['Admin', 'Direktur'], true)) {
+        if ($user->role?->name === 'Direktur') {
             return true;
         }
 

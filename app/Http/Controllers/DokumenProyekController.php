@@ -144,6 +144,13 @@ class DokumenProyekController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $nextSequence = (DokumenProyek::query()->lockForUpdate()->max('id') ?? 0) + 1;
+            $validated['nomor_dokumen'] = sprintf(
+                'DOC-%s-%03d',
+                $project->kode_proyek ?: $project->getKey(),
+                $nextSequence
+            );
+
             $document = DokumenProyek::create($validated);
 
             ActivityLog::record(
@@ -354,7 +361,7 @@ class DokumenProyekController extends Controller
 
     private function canManageAll(User $user): bool
     {
-        return in_array($user->role?->nama_role, ['Admin', 'Direktur'], true);
+        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
     }
 
     private function ensureProgressBelongsToProject(?int $progressId, int $projectId): void

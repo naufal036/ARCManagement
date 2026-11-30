@@ -9,6 +9,7 @@ use App\Services\DokumenArsipReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -23,28 +24,65 @@ class LaporanArsipDokumenController extends Controller
     {
         $filters = $this->validatedFilters($request);
         $user = $request->user();
+        $user?->loadMissing('role');
+
+        $isFullAccess = in_array($user?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
         $documents = $this->reportService->documents($user, $filters);
         $activities = $this->reportService->activities($user, $filters);
+        $projects = $this->reportService->projects($user)->get(['id', 'nama_proyek']);
+        $accessibleProjectIds = $projects->pluck('id');
 
         $categoryColumns = ['id', 'nama_kategori'];
         if (Schema::hasColumn('kategori_dokumen', 'kode_kategori')) {
             $categoryColumns[] = 'kode_kategori';
         }
 
+        // Mengambil rekap versi & ukuran file dari Database VIEW `vw_arsip_dokumen_lengkap`
+        $arsipViewSummary = DB::table('vw_arsip_dokumen_lengkap')
+            ->whereIn('proyek_id', $accessibleProjectIds)
+            ->when($filters['project_id'] ?? null, fn ($query, $projectId) => $query->where('proyek_id', (int) $projectId))
+            ->selectRaw('
+                COUNT(*) AS total_dokumen,
+                COALESCE(SUM(total_versi), 0) AS total_versi_file,
+                COALESCE(SUM(ukuran_file), 0) AS total_ukuran_byte
+            ')
+            ->first();
+
+        $paginatedDocuments = $documents->paginate(15)->withQueryString();
+        $paginatedActivities = $activities->paginate(10, ['*'], 'activity_page')->withQueryString();
+        $summary = $this->reportService->summary($user, $filters);
+        $categories = KategoriDokumen::query()->orderBy('nama_kategori')->get($categoryColumns);
+        $uploaders = $this->reportService->uploaders($user)->get(['id', 'name']);
+
+        // Memanggil Stored Procedure `sp_rekap_dokumen_per_kategori(proyek_id)`
+        $spProjectId = ! empty($filters['project_id'])
+            ? (int) $filters['project_id']
+            : ($isFullAccess ? 0 : (int) ($accessibleProjectIds->first() ?? 0));
+
+        $rekapKategoriProcedure = DB::select('CALL sp_rekap_dokumen_per_kategori(?)', [$spProjectId]);
+
         return view('laporan-arsip-dokumen.index', [
-            'documents' => $documents->paginate(15)->withQueryString(),
-            'activities' => $activities->paginate(10, ['*'], 'activity_page')->withQueryString(),
-            'summary' => $this->reportService->summary($user, $filters),
-            'projects' => $this->reportService->projects($user)->get(['id', 'nama_proyek']),
-            'categories' => KategoriDokumen::query()->orderBy('nama_kategori')->get($categoryColumns),
-            'users' => $this->reportService->uploaders($user)->get(['id', 'name']),
+            'documents' => $paginatedDocuments,
+            'activities' => $paginatedActivities,
+            'summary' => $summary,
+            'projects' => $projects,
+            'categories' => $categories,
+            'users' => $uploaders,
             'statuses' => DokumenVerificationStatus::cases(),
             'filters' => $filters,
+            'arsipViewSummary' => $arsipViewSummary,
+            'rekapKategoriProcedure' => $rekapKategoriProcedure,
         ]);
     }
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
+        abort_unless(
+            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true),
+            403,
+            'Anda tidak memiliki izin untuk mengunduh laporan Excel.'
+        );
+
         $filters = $this->validatedFilters($request);
         $user = $request->user();
         $export = new DokumenArsipWorkbookExport(
@@ -57,6 +95,12 @@ class LaporanArsipDokumenController extends Controller
 
     public function exportPdf(Request $request): Response
     {
+        abort_unless(
+            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true),
+            403,
+            'Anda tidak memiliki izin untuk mengunduh laporan PDF.'
+        );
+
         $filters = $this->validatedFilters($request);
         $user = $request->user();
         $documents = $this->reportService->documents($user, $filters)->get();

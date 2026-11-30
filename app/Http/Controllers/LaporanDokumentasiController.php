@@ -53,7 +53,7 @@ class LaporanDokumentasiController extends Controller
     {
         $query = Proyek::query()->orderBy('nama_proyek');
 
-        if (! in_array($user->role?->name, ['Admin', 'Direktur'], true)) {
+        if (! in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
             $query->whereIn('id', ProjectAssignment::query()
                 ->where('user_id', $user->getKey())
                 ->select('project_id'));

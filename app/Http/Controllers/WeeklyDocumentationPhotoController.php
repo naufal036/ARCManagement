@@ -7,6 +7,7 @@ use App\Models\WeeklyDocumentation;
 use App\Models\WeeklyDocumentationPhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -44,7 +45,7 @@ class WeeklyDocumentationPhotoController extends Controller
                 'description' => $data['description'],
                 'path' => $path,
                 'is_mandatory' => false,
-                ...($this->hasUploaderColumn() ? ['uploaded_by' => auth()->id()] : []),
+                ...($this->hasUploaderColumn() ? ['uploaded_by' => Auth::id()] : []),
             ], $paths);
             DB::transaction(fn () => $weekly->photos()->createMany($photoData));
         } catch (\Throwable $exception) {
@@ -98,7 +99,7 @@ class WeeklyDocumentationPhotoController extends Controller
                         'description' => $detail['description'] ?? null,
                         'path' => $path,
                         'is_mandatory' => false,
-                        ...($this->hasUploaderColumn() ? ['uploaded_by' => auth()->id()] : []),
+                        ...($this->hasUploaderColumn() ? ['uploaded_by' => Auth::id()] : []),
                     ]);
                 }
             });
@@ -119,7 +120,7 @@ class WeeklyDocumentationPhotoController extends Controller
     public function view(int $photo): Response
     {
         $photo = $this->findPhoto($photo);
-        $this->authorizeWeekly($photo->weeklyDocumentation);
+        $this->authorizeWeekly($photo->weeklyDocumentation, true);
         $path = $this->resolvePrivatePath($photo->path);
         abort_if($path === null || ! Storage::disk('private')->exists($path), 404);
 
@@ -129,7 +130,7 @@ class WeeklyDocumentationPhotoController extends Controller
     public function download(int $photo): Response
     {
         $photo = $this->findPhoto($photo);
-        $this->authorizeWeekly($photo->weeklyDocumentation);
+        $this->authorizeWeekly($photo->weeklyDocumentation, true);
         $path = $this->resolvePrivatePath($photo->path);
         abort_if($path === null || ! Storage::disk('private')->exists($path), 404);
 
@@ -191,18 +192,24 @@ class WeeklyDocumentationPhotoController extends Controller
         return redirect()->route('weekly-documentation.show', $weekly)->with('success', 'Foto tambahan dihapus.');
     }
 
-    private function authorizeWeekly(WeeklyDocumentation $weekly): void
+    private function authorizeWeekly(WeeklyDocumentation $weekly, bool $readOnly = false): void
     {
+        $role = Auth::user()?->role?->name;
+
+        if (! $readOnly && $role === 'Direktur') {
+            abort(403, 'Direktur hanya memiliki akses pantau pada foto dokumentasi.');
+        }
+
         $query = Proyek::query()->whereKey($weekly->proyek_id);
-        if (! in_array(auth()->user()?->role?->name, ['Admin', 'Direktur'], true)) {
+        if (! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
             $query->whereHas('projectAssignments', function ($assignmentQuery): void {
-                $assignmentQuery->where('user_id', auth()->id());
+                $assignmentQuery->where('user_id', Auth::id());
                 if (Schema::hasColumn('project_assignments', 'status')) {
                     $assignmentQuery->where('status', 'active');
                 }
             });
         }
-        abort_unless(auth()->check() && $query->exists(), 403, 'Anda tidak memiliki akses ke dokumentasi proyek ini.');
+        abort_unless(Auth::check() && $query->exists(), 403, 'Anda tidak memiliki akses ke dokumentasi proyek ini.');
     }
 
     private function findPhoto(int $photo): WeeklyDocumentationPhoto

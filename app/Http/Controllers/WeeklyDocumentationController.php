@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -101,11 +102,12 @@ class WeeklyDocumentationController extends Controller
             503,
             'Dokumentasi mingguan belum tersedia karena schema database belum siap.',
         );
+        abort_if(Auth::user()?->role?->name === 'Direktur', 403, 'Direktur hanya memiliki akses pantau pada dokumentasi mingguan.');
         $this->authorizeProject($proyek);
         $data = $request->validate(['week_number' => ['required', 'integer', 'min:1', 'max:9999']]);
         $weekly = WeeklyDocumentation::firstOrCreate(
             ['proyek_id' => $proyek->id, 'week_number' => $data['week_number']],
-            ['created_by' => auth()->id()],
+            ['created_by' => Auth::id()],
         );
         if ($weekly->wasRecentlyCreated) {
             $weekly->photos()->createMany(collect(range(1, 4))->map(fn (int $slot): array => [
@@ -136,8 +138,8 @@ class WeeklyDocumentationController extends Controller
     private function accessibleProjectQuery(): Builder
     {
         $query = Proyek::query();
-        if (! in_array(auth()->user()?->role?->name, ['Admin', 'Direktur'], true)) {
-            $assignments = ProjectAssignment::query()->where('user_id', auth()->id());
+        if (! in_array(Auth::user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
+            $assignments = ProjectAssignment::query()->where('user_id', Auth::id());
             if (Schema::hasColumn('project_assignments', 'status')) {
                 $assignments->where('status', 'active');
             }
