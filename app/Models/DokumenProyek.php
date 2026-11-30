@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\DokumenVerificationStatus;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class DokumenProyek extends Model
@@ -23,6 +25,7 @@ class DokumenProyek extends Model
         'progress_proyek_id',
         'nama_dokumen',
         'deskripsi',
+        'drive_url',
         'status_verifikasi',
         'verification_cycle',
         'lock_version',
@@ -36,6 +39,14 @@ class DokumenProyek extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $document): void {
+            foreach (['status_verifikasi', 'verification_cycle', 'lock_version'] as $column) {
+                if (! Schema::hasColumn('dokumen_proyek', $column)) {
+                    $document->offsetUnset($column);
+                }
+            }
+        });
+
         static::creating(function (self $document): void {
             $document->nomor_dokumen ??= 'DOC-'.Str::ulid();
         });
@@ -44,10 +55,31 @@ class DokumenProyek extends Model
     protected function casts(): array
     {
         return [
-            'status_verifikasi' => DokumenVerificationStatus::class,
             'verification_cycle' => 'integer',
             'lock_version' => 'integer',
         ];
+    }
+
+    protected function statusVerifikasi(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (mixed $value): ?DokumenVerificationStatus => $value === null || $value === ''
+                ? null
+                : DokumenVerificationStatus::tryFrom((string) $value),
+            set: static fn (DokumenVerificationStatus|string|null $value): ?string => $value instanceof DokumenVerificationStatus
+                ? $value->value
+                : $value,
+        );
+    }
+
+    public function verificationStatus(): ?DokumenVerificationStatus
+    {
+        return $this->status_verifikasi;
+    }
+
+    public function verificationStatusLabel(): string
+    {
+        return $this->verificationStatus()?->label() ?? 'Status tidak valid';
     }
 
     public function proyek(): BelongsTo

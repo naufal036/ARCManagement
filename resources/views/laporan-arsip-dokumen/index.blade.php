@@ -55,7 +55,7 @@
                     <select id="category_id" name="category_id" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
                         <option value="">Semua kategori</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->kode_kategori }} · {{ $category->nama_kategori }}</option>
+                        <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->kode_kategori ? $category->kode_kategori.' · ' : '' }}{{ $category->nama_kategori }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -112,7 +112,7 @@
                 <div class="border-b border-[#E3E8EF] px-5 py-4"><h3 class="font-bold text-[#0A2342]">Rekap kategori</h3></div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-[#F8FAFC] text-xs uppercase text-[#5B6B80]"><tr><th class="px-5 py-3">Kategori</th><th class="px-5 py-3 text-right">Dokumen</th></tr></thead><tbody class="divide-y divide-[#E3E8EF]">
                     @forelse ($summary['categories'] as $category)
-                        <tr><td class="px-5 py-3">{{ $category->kode_kategori }} · {{ $category->nama_kategori }}</td><td class="px-5 py-3 text-right font-semibold">{{ $category->documents_count }}</td></tr>
+                    <tr><td class="px-5 py-3">{{ $category->kode_kategori ? $category->kode_kategori.' · ' : '' }}{{ $category->nama_kategori }}</td><td class="px-5 py-3 text-right font-semibold">{{ $category->documents_count }}</td></tr>
                     @empty
                         <tr><td colspan="2" class="px-5 py-6 text-center text-[#5B6B80]">Tidak ada data kategori.</td></tr>
                     @endforelse
@@ -134,7 +134,7 @@
             <div class="border-b border-[#E3E8EF] px-5 py-4"><h3 class="font-bold text-[#0A2342]">Daftar arsip dokumen</h3><p class="mt-1 text-sm text-[#5B6B80]">{{ $documents->total() }} dokumen ditemukan</p></div>
             <div class="overflow-x-auto"><table class="w-full min-w-[1050px] text-left text-sm"><thead class="bg-[#F8FAFC] text-xs uppercase text-[#5B6B80]"><tr><th class="px-5 py-3">Nomor / Nama</th><th class="px-5 py-3">Proyek</th><th class="px-5 py-3">Kategori</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Versi / Pengunggah</th><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3"></th></tr></thead><tbody class="divide-y divide-[#E3E8EF]">
                 @forelse ($documents as $document)
-                    <tr><td class="px-5 py-4"><p class="font-mono text-xs text-[#2A6F97]">{{ $document->nomor_dokumen }}</p><p class="mt-1 font-semibold text-[#0F1B2D]">{{ $document->nama_dokumen }}</p></td><td class="px-5 py-4">{{ $document->proyek?->nama_proyek }}</td><td class="px-5 py-4">{{ $document->kategoriDokumen?->nama_kategori }}</td><td class="px-5 py-4">{{ $document->status_verifikasi->label() }}</td><td class="px-5 py-4">{{ $document->versiTerbaru ? 'v'.$document->versiTerbaru->nomor_versi : 'Belum ada versi' }}<p class="mt-1 text-xs text-[#5B6B80]">{{ $document->versiTerbaru?->pengunggah?->name ?? '-' }}</p></td><td class="px-5 py-4">{{ $document->updated_at?->format('d M Y H:i') }}</td><td class="px-5 py-4 text-right"><a href="{{ route('dokumen-proyek.show', $document) }}" class="font-semibold text-[#2A6F97]">Detail</a></td></tr>
+                    <tr><td class="px-5 py-4"><p class="font-mono text-xs text-[#2A6F97]">{{ $document->nomor_dokumen }}</p><p class="mt-1 font-semibold text-[#0F1B2D]">{{ $document->nama_dokumen }}</p></td><td class="px-5 py-4">{{ $document->proyek?->nama_proyek }}</td><td class="px-5 py-4">{{ $document->kategoriDokumen?->nama_kategori }}</td><td class="px-5 py-4">{{ $document->verificationStatusLabel() }}</td><td class="px-5 py-4">{{ $document->versiTerbaru ? 'v'.$document->versiTerbaru->nomor_versi : 'Belum ada versi' }}<p class="mt-1 text-xs text-[#5B6B80]">{{ $document->versiTerbaru?->pengunggah?->name ?? '-' }}</p></td><td class="px-5 py-4">{{ $document->updated_at?->format('d M Y H:i') }}</td><td class="px-5 py-4 text-right"><a href="{{ route('dokumen-proyek.show', $document) }}" class="font-semibold text-[#2A6F97]">Detail</a></td></tr>
                 @empty
                     <tr><td colspan="7" class="px-5 py-12 text-center text-[#5B6B80]">Tidak ada dokumen sesuai filter.</td></tr>
                 @endforelse

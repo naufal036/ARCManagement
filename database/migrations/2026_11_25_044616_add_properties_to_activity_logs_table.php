@@ -6,25 +6,30 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('activity_logs', function (Blueprint $table): void {
-            $table->json('properties')->nullable()->after('ip_address');
-            $table->index(['subject_type', 'subject_id', 'created_at'], 'activity_logs_subject_created_index');
+            if (! Schema::hasColumn('activity_logs', 'properties')) {
+                $table->json('properties')->nullable()->after('ip_address');
+            }
+            if (! Schema::hasIndex('activity_logs', 'activity_logs_subject_created_index')) {
+                $table->index(
+                    ['subject_type', 'subject_id', 'created_at'],
+                    'activity_logs_subject_created_index'
+                );
+            }
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('activity_logs', function (Blueprint $table): void {
-            $table->dropIndex('activity_logs_subject_created_index');
-            $table->dropColumn('properties');
+            if (Schema::hasIndex('activity_logs', 'activity_logs_subject_created_index')) {
+                $table->dropIndex('activity_logs_subject_created_index');
+            }
+            if (Schema::hasColumn('activity_logs', 'properties')) {
+                $table->dropColumn('properties');
+            }
         });
     }
 };

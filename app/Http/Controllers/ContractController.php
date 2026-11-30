@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ContractRequest;
 use App\Models\Contract;
+use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -14,7 +16,11 @@ class ContractController extends Controller
 {
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Contract::class);
         $query = Contract::with('proyek')->latest();
+        if ($request->user()?->role?->name === 'Pengawas Lapangan') {
+            $query->whereIn('project_id', ProjectAssignment::query()->where('user_id', $request->user()->getKey())->select('project_id'));
+        }
         $search = trim((string) $request->query('search', ''));
 
         if ($search !== '') {
@@ -33,6 +39,7 @@ class ContractController extends Controller
 
     public function create(): View
     {
+        Gate::authorize('create', Contract::class);
         $proyeks = Proyek::orderBy('nama_proyek')->get();
 
         return view('contract.create', compact('proyeks'));
@@ -40,6 +47,7 @@ class ContractController extends Controller
 
     public function store(ContractRequest $request)
     {
+        Gate::authorize('create', Contract::class);
         $validated = $request->validated();
         $file = $validated['file_kontrak'] ?? null;
         unset($validated['file_kontrak']);
@@ -61,6 +69,7 @@ class ContractController extends Controller
 
     public function show(Contract $contract): View
     {
+        Gate::authorize('view', $contract);
         $contract->load(['proyek', 'contractAddendums' => fn ($query) => $query->latest('addendum_date')]);
 
         return view('contract.show', compact('contract'));
@@ -68,6 +77,7 @@ class ContractController extends Controller
 
     public function edit(Contract $contract): View
     {
+        Gate::authorize('update', $contract);
         $proyeks = Proyek::orderBy('nama_proyek')->get();
 
         return view('contract.edit', compact('contract', 'proyeks'));
@@ -75,6 +85,7 @@ class ContractController extends Controller
 
     public function update(ContractRequest $request, Contract $contract)
     {
+        Gate::authorize('update', $contract);
         $validated = $request->validated();
         $file = $validated['file_kontrak'] ?? null;
         unset($validated['file_kontrak']);
@@ -103,6 +114,7 @@ class ContractController extends Controller
 
     public function destroy(Contract $contract)
     {
+        Gate::authorize('delete', $contract);
         if ($contract->contractAddendums()->exists()) {
             return redirect()->route('contract.show', $contract)
                 ->with('error', 'Kontrak tidak dapat dihapus karena masih memiliki addendum.');
@@ -120,6 +132,7 @@ class ContractController extends Controller
 
     public function download(Contract $contract): StreamedResponse
     {
+        Gate::authorize('view', $contract);
         abort_unless(
             $contract->file_path !== null && Storage::disk('local')->exists($contract->file_path),
             404

@@ -11,13 +11,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 
-#[Fillable(['name', 'email', 'password', 'role_id', 'phone', 'status', 'avatar'])]
+// #[Fillable(['name', 'email', 'password', 'role_id', 'phone', 'status'])]
+#[Fillable(['name', 'tempat_lahir', 'tanggal_lahir', 'email', 'password', 'role_id', 'phone', 'jabatan', 'jenis_kelamin', 'keahlian', 'status', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public static function databaseHasColumn(string $column): bool
+    {
+        return Schema::hasColumn((new static)->getTable(), $column);
+    }
 
     public function role(): BelongsTo
     {
@@ -38,6 +45,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'tanggal_lahir' => 'date',
             'password' => 'hashed',
         ];
     }

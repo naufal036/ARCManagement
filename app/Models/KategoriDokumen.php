@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class KategoriDokumen extends Model
@@ -28,9 +30,26 @@ class KategoriDokumen extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (self $category): void {
-            $category->kode_kategori ??= 'KAT-'.Str::ulid();
+        static::saving(function (self $category): void {
+            foreach (['kode_kategori', 'parent_id', 'status'] as $column) {
+                if (! Schema::hasColumn('kategori_dokumen', $column)) {
+                    $category->offsetUnset($column);
+                }
+            }
         });
+
+        static::creating(function (self $category): void {
+            if (Schema::hasColumn('kategori_dokumen', 'kode_kategori')) {
+                $category->kode_kategori ??= 'KAT-'.Str::ulid();
+            }
+        });
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return Schema::hasColumn('kategori_dokumen', 'status')
+            ? $query->where('status', 'active')
+            : $query;
     }
 
     public function parent(): BelongsTo

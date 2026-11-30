@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class ActivityLog extends Model
 {
@@ -24,7 +26,12 @@ class ActivityLog extends Model
         ];
     }
 
-    public function user()
+    public static function hasPropertiesColumn(): bool
+    {
+        return Schema::hasColumn('activity_logs', 'properties');
+    }
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
@@ -42,14 +49,18 @@ class ActivityLog extends Model
             return;
         }
 
-        static::create([
+        $attributes = [
             'user_id' => $actorId,
             'activity' => $activity,
             'description' => $description,
             'subject_type' => $subject ? class_basename($subject) : null,
             'subject_id' => $subject?->getKey(),
             'ip_address' => request()->ip(),
-            'properties' => $properties === [] ? null : $properties,
-        ]);
+        ];
+        if (static::hasPropertiesColumn()) {
+            $attributes['properties'] = $properties === [] ? null : $properties;
+        }
+
+        static::create($attributes);
     }
 }

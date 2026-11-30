@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-namespace App\Services;
-
 use App\Enums\DokumenVerificationStatus;
 use App\Models\ActivityLog;
 use App\Models\DokumenProyek;
@@ -14,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DokumenArsipReportService
 {
@@ -34,7 +33,11 @@ class DokumenArsipReportService
             })
             ->when($filters['project_id'] ?? null, fn (Builder $query, int $projectId) => $query->where('proyek_id', $projectId))
             ->when($filters['category_id'] ?? null, fn (Builder $query, int $categoryId) => $query->where('kategori_dokumen_id', $categoryId))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status_verifikasi', $status))
+            ->when($filters['status'] ?? null, function (Builder $query, string $status): void {
+                if (Schema::hasColumn('dokumen_proyek', 'status_verifikasi')) {
+                    $query->where('status_verifikasi', $status);
+                }
+            })
             ->when($filters['user_id'] ?? null, function (Builder $query, int $userId): void {
                 $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->where('user_id', $userId));
             });
@@ -105,17 +108,25 @@ class DokumenArsipReportService
 
         foreach (DokumenVerificationStatus::cases() as $status) {
             $statuses[$status->value] = (clone $documents)
-                ->where('status_verifikasi', $status->value)
+                ->when(Schema::hasColumn('dokumen_proyek', 'status_verifikasi'), fn (Builder $query) => $query->where('status_verifikasi', $status->value))
                 ->count();
         }
 
         $documentIds = (clone $documents)->select('dokumen_proyek.id');
+        $categoryColumns = ['kategori_dokumen.id', 'kategori_dokumen.nama_kategori'];
+        $categoryGroupColumns = $categoryColumns;
+        if (Schema::hasColumn('kategori_dokumen', 'kode_kategori')) {
+            $categoryColumns[] = 'kategori_dokumen.kode_kategori';
+            $categoryGroupColumns[] = 'kategori_dokumen.kode_kategori';
+        } else {
+            $categoryColumns[] = DB::raw('NULL AS kode_kategori');
+        }
         $categories = DB::table('dokumen_proyek')
             ->join('kategori_dokumen', 'kategori_dokumen.id', '=', 'dokumen_proyek.kategori_dokumen_id')
             ->whereIn('dokumen_proyek.id', $documentIds)
-            ->select('kategori_dokumen.id', 'kategori_dokumen.kode_kategori', 'kategori_dokumen.nama_kategori')
+            ->select($categoryColumns)
             ->selectRaw('COUNT(dokumen_proyek.id) AS documents_count')
-            ->groupBy('kategori_dokumen.id', 'kategori_dokumen.kode_kategori', 'kategori_dokumen.nama_kategori')
+            ->groupBy($categoryGroupColumns)
             ->orderBy('kategori_dokumen.nama_kategori')
             ->get();
 
@@ -177,8 +188,10 @@ class DokumenArsipReportService
         $query = ActivityLog::query()
             ->where('subject_type', class_basename(DokumenProyek::class))
             ->where(function (Builder $query) use ($visibleProjectIds, $visibleDocumentIds): void {
-                $query->whereIn('subject_id', $visibleDocumentIds)
-                    ->orWhereIn('properties->project_id', $visibleProjectIds);
+                $query->whereIn('subject_id', $visibleDocumentIds);
+                if (ActivityLog::hasPropertiesColumn()) {
+                    $query->orWhereIn('properties->project_id', $visibleProjectIds);
+                }
             })
             ->when($filters['project_id'] ?? null, function (Builder $query, int $projectId): void {
                 $projectDocumentIds = DokumenProyek::query()
@@ -186,11 +199,20 @@ class DokumenArsipReportService
                     ->select('id');
 
                 $query->where(function (Builder $query) use ($projectId, $projectDocumentIds): void {
-                    $query->whereIn('subject_id', $projectDocumentIds)
-                        ->orWhereJsonContains('properties->project_id', $projectId);
+                    $query->whereIn('subject_id', $projectDocumentIds);
+                    if (ActivityLog::hasPropertiesColumn()) {
+                        $query->orWhereJsonContains('properties->project_id', $projectId);
+                    }
                 });
             })
             ->when($filters['category_id'] ?? null, function (Builder $query, int $categoryId): void {
+                if (! ActivityLog::hasPropertiesColumn()) {
+                    $query->whereIn('subject_id', DokumenProyek::query()
+                        ->where('kategori_dokumen_id', $categoryId)
+                        ->select('id'));
+
+                    return;
+                }
                 $query->where(function (Builder $query) use ($categoryId): void {
                     $query->whereJsonContains('properties->category_id', $categoryId)
                         ->orWhereJsonContains('properties->before->kategori_dokumen_id', $categoryId)
@@ -199,14 +221,16 @@ class DokumenArsipReportService
             })
             ->when($filters['user_id'] ?? null, fn (Builder $query, int $userId) => $query->where('user_id', $userId));
 
-        if (($filters['status'] ?? null) !== null) {
+        if (($filters['status'] ?? null) !== null && ActivityLog::hasPropertiesColumn()) {
             $status = $filters['status'];
             $query->where(function (Builder $query) use ($status): void {
                 $query->whereJsonContains('properties->before->status_verifikasi', $status)
-                    ->orWhereJsonContains('properties->after->status_verifikasi', $status)
-                    ->orWhereIn('subject_id', DokumenProyek::query()
+                    ->orWhereJsonContains('properties->after->status_verifikasi', $status);
+                if (Schema::hasColumn('dokumen_proyek', 'status_verifikasi')) {
+                    $query->orWhereIn('subject_id', DokumenProyek::query()
                         ->where('status_verifikasi', $status)
                         ->select('id'));
+                }
             });
         }
 
@@ -224,7 +248,7 @@ class DokumenArsipReportService
             $query->whereIn('activity', $periodActivities);
         }
 
-        if ($period === 'revised') {
+        if ($period === 'revised' && ActivityLog::hasPropertiesColumn()) {
             $query->where('properties->version_number', '>', 1);
         }
 
@@ -235,7 +259,7 @@ class DokumenArsipReportService
     {
         $query = Proyek::query()->select('id');
 
-        if (! in_array($user->role?->name, ['Admin', 'Direktur'], true)) {
+        if (! in_array($user->role?->nama_role, ['Admin', 'Direktur'], true)) {
             $query->whereIn('id', ProjectAssignment::query()
                 ->where('user_id', $user->getKey())
                 ->select('project_id'));

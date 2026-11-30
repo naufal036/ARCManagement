@@ -42,7 +42,7 @@
                     <td>{{ $document->nama_dokumen }}</td>
                     <td>{{ $document->proyek?->nama_proyek }}</td>
                     <td>{{ $document->kategoriDokumen?->nama_kategori }}</td>
-                    <td>{{ $document->status_verifikasi->label() }}</td>
+                    <td>{{ $document->verificationStatusLabel() }}</td>
                     <td>{{ $document->versiTerbaru?->nomor_versi ?? '-' }}</td>
                     <td>{{ $document->versiTerbaru?->pengunggah?->name ?? '-' }}</td>
                     <td>{{ $document->created_at?->format('d-m-Y') }} / {{ $document->versiTerbaru?->created_at?->format('d-m-Y') ?? '-' }}</td>

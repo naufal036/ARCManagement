@@ -19,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -112,7 +113,7 @@ class DokumenProyekController extends Controller
         return view('dokumen-proyek.create', [
             'proyeks' => $this->visibleProjects(request()->user()),
             'progressProyek' => $this->visibleProgress(request()->user()),
-            'kategoriDokumen' => KategoriDokumen::query()->where('status', 'active')->orderBy('nama_kategori')->get(),
+            'kategoriDokumen' => KategoriDokumen::query()->active()->orderBy('nama_kategori')->get(),
         ]);
     }
 
@@ -122,7 +123,11 @@ class DokumenProyekController extends Controller
             'proyek_id' => ['required', 'exists:proyek,id'],
             'kategori_dokumen_id' => [
                 'required',
-                Rule::exists('kategori_dokumen', 'id')->where('status', 'active'),
+                Rule::when(
+                    Schema::hasColumn('kategori_dokumen', 'status'),
+                    Rule::exists('kategori_dokumen', 'id')->where('status', 'active'),
+                    Rule::exists('kategori_dokumen', 'id'),
+                ),
             ],
             'progress_proyek_id' => ['nullable', 'exists:progress_proyek,id'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
@@ -134,9 +139,8 @@ class DokumenProyekController extends Controller
         $this->ensureProgressBelongsToProject($validated['progress_proyek_id'] ?? null, $project->getKey());
 
         $document = DB::transaction(function () use ($validated, $project): DokumenProyek {
-            KategoriDokumen::query()
+            KategoriDokumen::query()->active()
                 ->whereKey($validated['kategori_dokumen_id'])
-                ->where('status', 'active')
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -173,7 +177,7 @@ class DokumenProyekController extends Controller
 
         return view('dokumen-proyek.show', [
             'dokumenProyek' => $dokumenProyek,
-            'hasCurrentReviewPass' => ActivityLog::query()
+            'hasCurrentReviewPass' => ActivityLog::hasPropertiesColumn() && ActivityLog::query()
                 ->where('subject_type', class_basename(DokumenProyek::class))
                 ->where('subject_id', $dokumenProyek->getKey())
                 ->where('activity', 'document_review_pass')
@@ -190,8 +194,7 @@ class DokumenProyekController extends Controller
             'dokumenProyek' => $dokumenProyek,
             'proyeks' => $this->visibleProjects(request()->user()),
             'progressProyek' => $this->visibleProgress(request()->user()),
-            'kategoriDokumen' => KategoriDokumen::query()
-                ->where(fn (Builder $query) => $query->where('status', 'active')->orWhereKey($dokumenProyek->kategori_dokumen_id))
+            'kategoriDokumen' => KategoriDokumen::query()->where(fn (Builder $query) => $query->active()->orWhereKey($dokumenProyek->kategori_dokumen_id))
                 ->orderBy('nama_kategori')
                 ->get(),
         ]);
@@ -228,7 +231,9 @@ class DokumenProyekController extends Controller
                 ->whereKey($validated['kategori_dokumen_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
-            if ($category->status !== 'active' && $category->getKey() !== $document->kategori_dokumen_id) {
+            if (Schema::hasColumn('kategori_dokumen', 'status')
+                && $category->status !== 'active'
+                && $category->getKey() !== $document->kategori_dokumen_id) {
                 throw ValidationException::withMessages([
                     'kategori_dokumen_id' => 'Kategori nonaktif tidak dapat dipilih untuk dokumen lain.',
                 ]);
@@ -338,7 +343,7 @@ class DokumenProyekController extends Controller
 
     private function visibleCategories(User $user): int
     {
-        $query = KategoriDokumen::query()->where('status', 'active');
+        $query = KategoriDokumen::query()->active();
 
         if (! $this->canManageAll($user)) {
             $query->whereHas('dokumenProyek', fn (Builder $documentQuery) => $this->applyVisibility($documentQuery, $user));

@@ -52,7 +52,7 @@ class DokumenArsipExport implements FromQuery, WithHeadings, WithMapping, WithTi
             SpreadsheetCell::safeText($document->nama_dokumen),
             SpreadsheetCell::safeText($document->proyek?->nama_proyek),
             SpreadsheetCell::safeText($document->kategoriDokumen?->nama_kategori),
-            $document->status_verifikasi->label(),
+            $document->verificationStatusLabel(),
             $document->versiTerbaru?->nomor_versi ?? '-',
             SpreadsheetCell::safeText($document->versiTerbaru?->ekstensi),
             SpreadsheetCell::safeText($document->versiTerbaru?->pengunggah?->name),

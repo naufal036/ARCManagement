@@ -19,7 +19,7 @@ class Role extends Model
         return $value ?? ($this->attributes['nama_role'] ?? null);
     }
 
-    public function setNameAttribute(string $value): void
+    public function setNameAttribute(?string $value): void
     {
         $this->attributes[$this->roleNameColumn()] = $value;
     }
@@ -34,7 +34,7 @@ class Role extends Model
         return $this->attributes['nama_role'] ?? $this->attributes['name'] ?? null;
     }
 
-    public function setNamaRoleAttribute(string $value): void
+    public function setNamaRoleAttribute(?string $value): void
     {
         $this->attributes[$this->roleNameColumn()] = $value;
     }

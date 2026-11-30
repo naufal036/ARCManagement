@@ -12,7 +12,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 it('stores the expanded client profile', function (): void {
-    $user = User::factory()->create(['email_verified_at' => now()]);
+    $role = Role::create(['nama_role' => 'Staf Teknis']);
+    $user = User::factory()->create(['email_verified_at' => now(), 'role_id' => $role->id]);
 
     $response = $this->actingAs($user)->post(route('klien.store'), [
         'nama_klien' => 'SMA Pengujian ARC',
@@ -30,7 +31,8 @@ it('stores the expanded client profile', function (): void {
 });
 
 it('deactivates a job type used by a project instead of deleting it', function (): void {
-    $user = User::factory()->create(['email_verified_at' => now()]);
+    $role = Role::create(['nama_role' => 'Staf Teknis']);
+    $user = User::factory()->create(['email_verified_at' => now(), 'role_id' => $role->id]);
     $client = Klien::create(['nama_klien' => 'Client Riwayat', 'jenis_client' => 'Pemerintah']);
     $jobType = JenisPekerjaan::create(['nama_pekerjaan' => 'Pekerjaan Bersejarah']);
     $project = Proyek::create([
@@ -51,7 +53,8 @@ it('deactivates a job type used by a project instead of deleting it', function (
 
 it('stores and displays a project cover path', function (): void {
     Storage::fake('public');
-    $user = User::factory()->create(['email_verified_at' => now()]);
+    $role = Role::create(['nama_role' => 'Staf Teknis']);
+    $user = User::factory()->create(['email_verified_at' => now(), 'role_id' => $role->id]);
     $client = Klien::create(['nama_klien' => 'Client Cover', 'jenis_client' => 'Swasta']);
     $jobType = JenisPekerjaan::create(['nama_pekerjaan' => 'Pekerjaan Cover']);
 

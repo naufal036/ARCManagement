@@ -48,6 +48,16 @@
                         </div>
                     @endforeach
 
+                    @if ($driveUrlAvailable)
+                        <div class="mb-6">
+                            <label for="drive_url" class="block text-sm font-medium mb-2">Link Google Drive (opsional)</label>
+                            <input id="drive_url" type="url" name="drive_url" value="{{ old('drive_url', $progress->drive_url) }}" placeholder="https://drive.google.com/..." class="w-full border-gray-300 rounded-lg">
+                            @error('drive_url') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                    @else
+                        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Link Google Drive belum aktif karena kolom `drive_url` belum tersedia pada schema database.</div>
+                    @endif
+
                     <div class="flex justify-between">
                         <a href="{{ route('progress-proyek.show', $progress) }}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">Batal</a>
                         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Simpan Perubahan</button>

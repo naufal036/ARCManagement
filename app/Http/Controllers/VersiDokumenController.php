@@ -95,7 +95,7 @@ class VersiDokumenController extends Controller
                         ->lockForUpdate()
                         ->firstOrFail();
                     $nextVersion = ((int) $lockedDocument->versiDokumen()->max('nomor_versi')) + 1;
-                    $previousStatus = $lockedDocument->status_verifikasi->value;
+                    $previousStatus = $lockedDocument->verificationStatus()?->value;
                     $lockedDocument->status_verifikasi = DokumenVerificationStatus::Draft;
                     $lockedDocument->lock_version++;
                     $lockedDocument->save();
@@ -138,7 +138,7 @@ class VersiDokumenController extends Controller
                                 'checksum_sha256' => $version->checksum_sha256,
                                 'verification_cycle' => $lockedDocument->verification_cycle,
                                 'before' => ['status_verifikasi' => $previousStatus],
-                                'after' => ['status_verifikasi' => $lockedDocument->status_verifikasi->value],
+                                'after' => ['status_verifikasi' => $lockedDocument->verificationStatus()?->value],
                             ]
                         );
                     }

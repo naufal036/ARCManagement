@@ -21,8 +21,8 @@
                     <tbody class="divide-y divide-[#E3E8EF]">
                         @forelse ($kategoriDokumen as $kategori)
                             <tr class="hover:bg-[#F8FAFC]">
-                                <td class="px-6 py-4"><p class="font-mono text-xs font-semibold text-[#2A6F97]">{{ $kategori->kode_kategori }}</p><p class="mt-1 font-semibold text-[#0F1B2D]">{{ $kategori->parent ? '↳ ' : '' }}{{ $kategori->nama_kategori }}</p><p class="mt-1 text-xs text-[#5B6B80]">{{ $kategori->deskripsi ?: 'Tanpa deskripsi' }}</p></td>
-                                <td class="px-6 py-4 text-[#5B6B80]">{{ $kategori->parent?->nama_kategori ?? 'Kategori utama' }}<p class="mt-1 text-xs">{{ $kategori->children_count }} subkategori</p></td>
+                                <td class="px-6 py-4"><p class="font-mono text-xs font-semibold text-[#2A6F97]">{{ $categoryCodeAvailable ? ($kategori->kode_kategori ?: '-') : '-' }}</p><p class="mt-1 font-semibold text-[#0F1B2D]">{{ $hierarchyAvailable && $kategori->parent ? '↳ ' : '' }}{{ $kategori->nama_kategori }}</p><p class="mt-1 text-xs text-[#5B6B80]">{{ $kategori->deskripsi ?: 'Tanpa deskripsi' }}</p></td>
+                                <td class="px-6 py-4 text-[#5B6B80]">{{ $hierarchyAvailable ? ($kategori->parent?->nama_kategori ?? 'Kategori utama') : 'Kategori utama' }}<p class="mt-1 text-xs">{{ $hierarchyAvailable ? $kategori->children_count : 0 }} subkategori</p></td>
                                 <td class="px-6 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $kategori->status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">{{ $kategori->status === 'active' ? 'Aktif' : 'Nonaktif' }}</span></td>
                                 <td class="px-6 py-4 font-semibold text-[#0F1B2D]">{{ number_format($kategori->dokumen_proyek_count) }}</td>
                                 <td class="px-6 py-4 text-xs text-[#5B6B80]"><p>Disetujui: {{ $kategori->approved_documents_count }}</p><p class="mt-1">Menunggu: {{ $kategori->pending_documents_count }}</p><p class="mt-1">Ditolak/revisi: {{ $kategori->rejected_documents_count }}</p></td>

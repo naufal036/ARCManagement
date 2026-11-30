@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SystemConfig extends Model
 {
@@ -11,10 +12,11 @@ class SystemConfig extends Model
         'config_value',
         'description',
         'updated_by',
+        'nama_pengaturan',
+        'nilai',
     ];
 
-    // Relasi untuk mengetahui Admin mana yang terakhir mengubah konfigurasi
-    public function updater()
+    public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
     }

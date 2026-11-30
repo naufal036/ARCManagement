@@ -66,6 +66,7 @@ class DokumenProyekPolicy
         return $user->role?->nama_role === 'Pengawas Lapangan'
             && $this->hasProjectAccess($user, $dokumenProyek->proyek_id)
             && $dokumenProyek->status_verifikasi === DokumenVerificationStatus::PendingReview
+            && ActivityLog::hasPropertiesColumn()
             && ! ActivityLog::query()
                 ->where('subject_type', class_basename(DokumenProyek::class))
                 ->where('subject_id', $dokumenProyek->getKey())

@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -21,16 +22,22 @@ class KategoriDokumenController extends Controller
     {
         Gate::authorize('viewAny', KategoriDokumen::class);
 
+        $categoryQuery = KategoriDokumen::query()->withCount('dokumenProyek');
+        if (Schema::hasColumn('kategori_dokumen', 'parent_id')) {
+            $categoryQuery->with('parent')->withCount('children');
+        }
+        if (Schema::hasColumn('dokumen_proyek', 'status_verifikasi')) {
+            $categoryQuery->withCount([
+                'dokumenProyek as approved_documents_count' => fn (Builder $query) => $query->where('status_verifikasi', 'approved'),
+                'dokumenProyek as pending_documents_count' => fn (Builder $query) => $query->where('status_verifikasi', 'pending_review'),
+                'dokumenProyek as rejected_documents_count' => fn (Builder $query) => $query->whereIn('status_verifikasi', ['rejected', 'revision_required']),
+            ]);
+        }
+
         return view('kategori-dokumen.index', [
-            'kategoriDokumen' => KategoriDokumen::query()
-                ->with('parent')
-                ->withCount([
-                    'dokumenProyek',
-                    'children',
-                    'dokumenProyek as approved_documents_count' => fn (Builder $query) => $query->where('status_verifikasi', 'approved'),
-                    'dokumenProyek as pending_documents_count' => fn (Builder $query) => $query->where('status_verifikasi', 'pending_review'),
-                    'dokumenProyek as rejected_documents_count' => fn (Builder $query) => $query->whereIn('status_verifikasi', ['rejected', 'revision_required']),
-                ])
+            'hierarchyAvailable' => Schema::hasColumn('kategori_dokumen', 'parent_id'),
+            'categoryCodeAvailable' => Schema::hasColumn('kategori_dokumen', 'kode_kategori'),
+            'kategoriDokumen' => $categoryQuery
                 ->orderBy('nama_kategori')
                 ->paginate(12),
             'projectBreakdown' => DokumenProyek::query()
@@ -59,8 +66,8 @@ class KategoriDokumenController extends Controller
         $validated = $request->validate([
             'nama_kategori' => ['required', 'string', 'max:100', 'unique:kategori_dokumen,nama_kategori'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
-            'parent_id' => ['nullable', 'integer', 'exists:kategori_dokumen,id'],
-            'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'parent_id' => [Rule::when(Schema::hasColumn('kategori_dokumen', 'parent_id'), ['nullable', 'integer', 'exists:kategori_dokumen,id'])],
+            'status' => [Rule::when(Schema::hasColumn('kategori_dokumen', 'status'), ['sometimes', Rule::in(['active', 'inactive'])])],
         ]);
 
         $category = DB::transaction(function () use ($validated): KategoriDokumen {
@@ -95,11 +102,13 @@ class KategoriDokumenController extends Controller
         $validated = $request->validate([
             'nama_kategori' => ['required', 'string', 'max:100', Rule::unique('kategori_dokumen', 'nama_kategori')->ignore($kategoriDokumen->getKey())],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
-            'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:kategori_dokumen,id'],
-            'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'parent_id' => [Rule::when(Schema::hasColumn('kategori_dokumen', 'parent_id'), ['sometimes', 'nullable', 'integer', 'exists:kategori_dokumen,id'])],
+            'status' => [Rule::when(Schema::hasColumn('kategori_dokumen', 'status'), ['sometimes', Rule::in(['active', 'inactive'])])],
         ]);
 
-        $parentId = isset($validated['parent_id']) ? (int) $validated['parent_id'] : null;
+        $parentId = Schema::hasColumn('kategori_dokumen', 'parent_id') && isset($validated['parent_id'])
+            ? (int) $validated['parent_id']
+            : null;
         $this->ensureParentIsNotDescendant($kategoriDokumen, $parentId);
 
         DB::transaction(function () use ($kategoriDokumen, $validated): void {
@@ -144,6 +153,10 @@ class KategoriDokumenController extends Controller
      */
     private function editableParents(?KategoriDokumen $category = null): Collection
     {
+        if (! Schema::hasColumn('kategori_dokumen', 'parent_id')) {
+            return KategoriDokumen::query()->orderBy('nama_kategori')->get();
+        }
+
         $excludedIds = $category === null
             ? []
             : [$category->getKey(), ...$this->descendantIds($category)];
@@ -156,6 +169,9 @@ class KategoriDokumenController extends Controller
 
     private function ensureParentIsNotDescendant(KategoriDokumen $category, ?int $parentId): void
     {
+        if (! Schema::hasColumn('kategori_dokumen', 'parent_id')) {
+            return;
+        }
         if ($parentId !== null && (
             $parentId === $category->getKey()
             || in_array($parentId, $this->descendantIds($category), true)

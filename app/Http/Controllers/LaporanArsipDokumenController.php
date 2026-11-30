@@ -9,6 +9,7 @@ use App\Services\DokumenArsipReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -25,12 +26,17 @@ class LaporanArsipDokumenController extends Controller
         $documents = $this->reportService->documents($user, $filters);
         $activities = $this->reportService->activities($user, $filters);
 
+        $categoryColumns = ['id', 'nama_kategori'];
+        if (Schema::hasColumn('kategori_dokumen', 'kode_kategori')) {
+            $categoryColumns[] = 'kode_kategori';
+        }
+
         return view('laporan-arsip-dokumen.index', [
             'documents' => $documents->paginate(15)->withQueryString(),
             'activities' => $activities->paginate(10, ['*'], 'activity_page')->withQueryString(),
             'summary' => $this->reportService->summary($user, $filters),
             'projects' => $this->reportService->projects($user)->get(['id', 'nama_proyek']),
-            'categories' => KategoriDokumen::query()->orderBy('nama_kategori')->get(['id', 'kode_kategori', 'nama_kategori']),
+            'categories' => KategoriDokumen::query()->orderBy('nama_kategori')->get($categoryColumns),
             'users' => $this->reportService->uploaders($user)->get(['id', 'name']),
             'statuses' => DokumenVerificationStatus::cases(),
             'filters' => $filters,

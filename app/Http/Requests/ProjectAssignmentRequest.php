@@ -5,26 +5,35 @@ namespace App\Http\Requests;
 use App\Models\ProjectAssignment;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class ProjectAssignmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $assignment = $this->route('projectAssignment') ?? $this->route('project_assignment');
+
+        return $this->user()?->can(
+            $assignment instanceof ProjectAssignment ? 'update' : 'create',
+            $assignment instanceof ProjectAssignment ? $assignment : ProjectAssignment::class,
+        ) ?? false;
     }
 
     public function rules(): array
     {
         $assignment = $this->route('projectAssignment') ?? $this->route('project_assignment');
-        $isActive = $this->input('status', $assignment instanceof ProjectAssignment ? $assignment->status : 'active') === 'active';
+        $hasStatus = Schema::hasColumn('project_assignments', 'status');
+        $isActive = ! $hasStatus || $this->input('status', $assignment instanceof ProjectAssignment ? $assignment->status : 'active') === 'active';
         $userRules = ['exists:users,id'];
 
         if ($isActive) {
             $uniqueRule = Rule::unique('project_assignments', 'user_id')
-                ->where(fn (Builder $query) => $query
-                    ->where('project_id', $this->input('project_id'))
-                    ->where('status', 'active'));
+                ->where(fn (Builder $query) => $query->where('project_id', $this->input('project_id')));
+
+            if ($hasStatus) {
+                $uniqueRule->where('status', 'active');
+            }
 
             if ($assignment instanceof ProjectAssignment) {
                 $uniqueRule->ignore($assignment->getKey());
@@ -33,13 +42,18 @@ class ProjectAssignmentRequest extends FormRequest
             $userRules[] = $uniqueRule;
         }
 
-        return [
+        $rules = [
             'project_id' => ['required', 'integer', 'exists:proyek,id'],
             'user_id' => array_merge(['required', 'integer'], $userRules),
             'role_in_project' => ['required', 'string', 'max:255'],
             'assigned_date' => ['required', 'date'],
-            'status' => ['required', Rule::in(['active', 'completed', 'cancelled'])],
         ];
+
+        if ($hasStatus) {
+            $rules['status'] = ['required', Rule::in(['active', 'completed', 'cancelled'])];
+        }
+
+        return $rules;
     }
 
     public function messages(): array

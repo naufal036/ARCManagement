@@ -24,7 +24,7 @@ class DokumenWorkflowService
                 ]);
             }
 
-            $beforeStatus = $document->status_verifikasi->value;
+            $beforeStatus = $this->requireStatus($document)->value;
             $document->status_verifikasi = DokumenVerificationStatus::PendingReview;
             $document->verification_cycle++;
             $document->lock_version++;
@@ -39,7 +39,7 @@ class DokumenWorkflowService
                     'category_id' => $document->kategori_dokumen_id,
                     'verification_cycle' => $document->verification_cycle,
                     'before' => ['status_verifikasi' => $beforeStatus],
-                    'after' => ['status_verifikasi' => $document->status_verifikasi->value],
+                    'after' => ['status_verifikasi' => $this->requireStatus($document)->value],
                 ]
             );
         });
@@ -61,7 +61,7 @@ class DokumenWorkflowService
                 'revision_required' => DokumenVerificationStatus::RevisionRequired,
                 'rejected' => DokumenVerificationStatus::Rejected,
             };
-            $beforeStatus = $document->status_verifikasi->value;
+            $beforeStatus = $this->requireStatus($document)->value;
             $document->status_verifikasi = $nextStatus;
             $document->lock_version++;
             $document->save();
@@ -77,7 +77,7 @@ class DokumenWorkflowService
                     'decision' => $decision,
                     'note' => $note,
                     'before' => ['status_verifikasi' => $beforeStatus],
-                    'after' => ['status_verifikasi' => $document->status_verifikasi->value],
+                    'after' => ['status_verifikasi' => $this->requireStatus($document)->value],
                 ]
             );
         });
@@ -89,6 +89,8 @@ class DokumenWorkflowService
         string $decision,
         ?string $note
     ): void {
+        abort_unless(ActivityLog::hasPropertiesColumn(), 503, 'Schema activity log belum siap untuk workflow verifikasi.');
+
         DB::transaction(function () use ($dokumenProyek, $lockVersion, $decision, $note): void {
             $document = $this->lockDocument($dokumenProyek);
             Gate::authorize('finalize', $document);
@@ -110,7 +112,7 @@ class DokumenWorkflowService
                 'revision_required' => DokumenVerificationStatus::RevisionRequired,
                 'rejected' => DokumenVerificationStatus::Rejected,
             };
-            $beforeStatus = $document->status_verifikasi->value;
+            $beforeStatus = $this->requireStatus($document)->value;
             $document->status_verifikasi = $nextStatus;
             $document->lock_version++;
             $document->save();
@@ -126,7 +128,7 @@ class DokumenWorkflowService
                     'decision' => $decision,
                     'note' => $note,
                     'before' => ['status_verifikasi' => $beforeStatus],
-                    'after' => ['status_verifikasi' => $document->status_verifikasi->value],
+                    'after' => ['status_verifikasi' => $this->requireStatus($document)->value],
                 ]
             );
         });
@@ -145,5 +147,13 @@ class DokumenWorkflowService
         if ($document->lock_version !== $lockVersion) {
             abort(409, 'Dokumen telah diubah oleh pengguna lain. Muat ulang halaman sebelum melanjutkan.');
         }
+    }
+
+    private function requireStatus(DokumenProyek $document): DokumenVerificationStatus
+    {
+        $status = $document->verificationStatus();
+        abort_unless($status !== null, 409, 'Status verifikasi dokumen tidak valid dan perlu diperbaiki.');
+
+        return $status;
     }
 }

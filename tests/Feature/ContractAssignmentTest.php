@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Storage::fake('local');
-    $this->user = User::factory()->create();
+    $role = Role::create(['nama_role' => 'Staf Teknis']);
+    $this->user = User::factory()->create(['role_id' => $role->id]);
     $this->proyek = Proyek::factory()->create();
 });
 
