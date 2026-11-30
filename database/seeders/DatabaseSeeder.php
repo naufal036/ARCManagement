@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,20 +14,26 @@ class DatabaseSeeder extends Seeder
     {
         $roles = [
             ['name' => 'Admin', 'description' => 'Administrator Sistem'],
-            ['name' => 'Manajer', 'description' => 'Manajer Proyek'],
-            ['name' => 'Karyawan', 'description' => 'Staf Proyek'],
-            ['name' => 'Direktur', 'description' => 'Direktur perusahaan'],
-            ['name' => 'Staff Administrasi', 'description' => 'Staf administrasi'],
-            ['name' => 'Pengawas Lapangan', 'description' => 'Pengawas lapangan'],
+            ['name' => 'Direktur', 'description' => 'Direktur Perusahaan'],
+            ['name' => 'Pengawas Lapangan', 'description' => 'Pengawas Lapangan'],
+            ['name' => 'Staf Teknis', 'description' => 'Staf Teknis Proyek'],
         ];
 
+        $hasNamaRole = Schema::hasColumn('roles', 'nama_role');
+
         foreach ($roles as $role) {
+            $attributes = ['description' => $role['description']];
+            if ($hasNamaRole) {
+                $attributes['nama_role'] = $role['name'];
+            }
+
             Role::query()->updateOrCreate(
-                ['nama_role' => $role['name']],
+                ['name' => $role['name']],
+                $attributes,
             );
         }
 
-        $adminRole = Role::query()->where('nama_role', 'Admin')->firstOrFail();
+        $adminRole = Role::query()->where('name', 'Admin')->firstOrFail();
 
         $userAttributes = [
             'name' => 'Administrator',

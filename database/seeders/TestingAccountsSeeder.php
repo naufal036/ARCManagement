@@ -21,7 +21,7 @@ class TestingAccountsSeeder extends Seeder
             ['email' => 'admin.testing@arcmanagement.local', 'name' => 'Admin Testing', 'role' => 'Admin', 'password' => env('ARC_TEST_ADMIN_PASSWORD')],
             ['email' => 'direktur.testing@arcmanagement.local', 'name' => 'Direktur Testing', 'role' => 'Direktur', 'password' => env('ARC_TEST_DIREKTUR_PASSWORD')],
             ['email' => 'pengawas.testing@arcmanagement.local', 'name' => 'Pengawas Testing', 'role' => 'Pengawas Lapangan', 'password' => env('ARC_TEST_PENGAWAS_PASSWORD')],
-            ['email' => 'staff.testing@arcmanagement.local', 'name' => 'Staff Testing', 'role' => 'Staff Administrasi', 'password' => env('ARC_TEST_STAFF_PASSWORD')],
+            ['email' => 'staff.testing@arcmanagement.local', 'name' => 'Staff Testing', 'role' => 'Staf Teknis', 'password' => env('ARC_TEST_STAFF_PASSWORD')],
         ];
 
         foreach ($accounts as $account) {
@@ -29,7 +29,7 @@ class TestingAccountsSeeder extends Seeder
                 throw new \RuntimeException('Setiap ARC_TEST_*_PASSWORD wajib diisi saat ARC_SEED_TEST_ACCOUNTS aktif.');
             }
 
-            $role = Role::query()->where('nama_role', $account['role'])->firstOrFail();
+            $role = Role::query()->where('name', $account['role'])->firstOrFail();
 
             $userAttributes = [
                 'name' => $account['name'],
