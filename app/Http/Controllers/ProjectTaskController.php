@@ -7,11 +7,12 @@ use App\Models\ProjectAssignment;
 use App\Models\ProjectTask;
 use App\Services\ProjectTaskStatusService;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class ProjectTaskController extends Controller
@@ -34,6 +35,14 @@ class ProjectTaskController extends Controller
             $query->where('status', $request->query('status'));
         }
 
+        if ($request->filled('priority') && Schema::hasColumn('project_tasks', 'priority')) {
+            $query->where('priority', $request->query('priority'));
+        }
+
+        if ($request->filled('project_assignment_id')) {
+            $query->where('project_assignment_id', $request->integer('project_assignment_id'));
+        }
+
         if ($statusFilter === 'overdue') {
             $overdueTasks = $query->whereNotIn('status', ['completed', 'cancelled'])->get()
                 ->filter(fn (ProjectTask $task): bool => $this->statusService->displayStatus($task) === 'overdue')
@@ -51,14 +60,6 @@ class ProjectTaskController extends Controller
             $tasks = $query->paginate(10)->withQueryString();
         }
 
-        if ($request->filled('priority') && Schema::hasColumn('project_tasks', 'priority')) {
-            $query->where('priority', $request->query('priority'));
-        }
-
-        if ($request->filled('project_assignment_id')) {
-            $query->where('project_assignment_id', $request->integer('project_assignment_id'));
-        }
-
         $tasks->getCollection()->each(fn (ProjectTask $task) => $task->setAttribute('display_status', $this->statusService->displayStatus($task)));
 
         return view('project-task.index', [
@@ -73,6 +74,7 @@ class ProjectTaskController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('create', ProjectTask::class);
+
         return view('project-task.create', [
             'assignments' => $this->visibleAssignments($request),
             'scheduleFieldsAvailable' => Schema::hasColumn('project_tasks', 'start_date'),
@@ -94,12 +96,17 @@ class ProjectTaskController extends Controller
         $projectTask->load(['projectAssignment.proyek', 'projectAssignment.user']);
         $projectTask->setAttribute('display_status', $this->statusService->displayStatus($projectTask));
 
-        return view('project-task.show', compact('projectTask'));
+        return view('project-task.show', [
+            'projectTask' => $projectTask,
+            'scheduleFieldsAvailable' => Schema::hasColumn('project_tasks', 'start_date'),
+            'priorityAvailable' => Schema::hasColumn('project_tasks', 'priority'),
+        ]);
     }
 
     public function edit(ProjectTask $projectTask): View
     {
         Gate::authorize('update', $projectTask);
+
         return view('project-task.edit', [
             'projectTask' => $projectTask,
             'assignments' => $this->visibleAssignments(request()),
@@ -151,7 +158,7 @@ class ProjectTaskController extends Controller
         return back()->with('success', 'Tugas dibatalkan.');
     }
 
-    private function visibleAssignments(Request $request): \Illuminate\Support\Collection
+    private function visibleAssignments(Request $request): Collection
     {
         $query = ProjectAssignment::with(['proyek', 'user'])->orderByDesc('assigned_date');
 

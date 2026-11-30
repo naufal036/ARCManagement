@@ -33,10 +33,11 @@ class DokumenArsipReportService
             })
             ->when($filters['project_id'] ?? null, fn (Builder $query, int $projectId) => $query->where('proyek_id', $projectId))
             ->when($filters['category_id'] ?? null, fn (Builder $query, int $categoryId) => $query->where('kategori_dokumen_id', $categoryId))
-            ->when(
-                ($filters['status'] ?? null) && Schema::hasColumn('dokumen_proyek', 'status_verifikasi'),
-                fn (Builder $query, string $status) => $query->where('status_verifikasi', $status),
-            )
+            ->when($filters['status'] ?? null, function (Builder $query, string $status): void {
+                if (Schema::hasColumn('dokumen_proyek', 'status_verifikasi')) {
+                    $query->where('status_verifikasi', $status);
+                }
+            })
             ->when($filters['user_id'] ?? null, function (Builder $query, int $userId): void {
                 $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->where('user_id', $userId));
             });
@@ -112,10 +113,14 @@ class DokumenArsipReportService
         }
 
         $documentIds = (clone $documents)->select('dokumen_proyek.id');
-        $categoryColumns = Schema::hasColumn('kategori_dokumen', 'kode_kategori')
-            ? ['kategori_dokumen.id', 'kategori_dokumen.kode_kategori', 'kategori_dokumen.nama_kategori']
-            : ['kategori_dokumen.id', 'kategori_dokumen.nama_kategori'];
+        $categoryColumns = ['kategori_dokumen.id', 'kategori_dokumen.nama_kategori'];
         $categoryGroupColumns = $categoryColumns;
+        if (Schema::hasColumn('kategori_dokumen', 'kode_kategori')) {
+            $categoryColumns[] = 'kategori_dokumen.kode_kategori';
+            $categoryGroupColumns[] = 'kategori_dokumen.kode_kategori';
+        } else {
+            $categoryColumns[] = DB::raw('NULL AS kode_kategori');
+        }
         $categories = DB::table('dokumen_proyek')
             ->join('kategori_dokumen', 'kategori_dokumen.id', '=', 'dokumen_proyek.kategori_dokumen_id')
             ->whereIn('dokumen_proyek.id', $documentIds)
@@ -254,7 +259,7 @@ class DokumenArsipReportService
     {
         $query = Proyek::query()->select('id');
 
-        if (! in_array($user->role?->name, ['Admin', 'Direktur'], true)) {
+        if (! in_array($user->role?->nama_role, ['Admin', 'Direktur'], true)) {
             $query->whereIn('id', ProjectAssignment::query()
                 ->where('user_id', $user->getKey())
                 ->select('project_id'));

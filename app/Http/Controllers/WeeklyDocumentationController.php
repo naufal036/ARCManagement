@@ -137,10 +137,11 @@ class WeeklyDocumentationController extends Controller
     {
         $query = Proyek::query();
         if (! in_array(auth()->user()?->role?->name, ['Admin', 'Direktur'], true)) {
-            $query->whereIn('id', ProjectAssignment::query()
-                ->where('user_id', auth()->id())
-                ->where('status', 'active')
-                ->select('project_id'));
+            $assignments = ProjectAssignment::query()->where('user_id', auth()->id());
+            if (Schema::hasColumn('project_assignments', 'status')) {
+                $assignments->where('status', 'active');
+            }
+            $query->whereIn('id', $assignments->select('project_id'));
         }
 
         return $query;

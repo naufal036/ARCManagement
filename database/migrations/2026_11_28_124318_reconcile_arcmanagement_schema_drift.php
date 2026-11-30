@@ -229,6 +229,18 @@ return new class extends Migration
             });
         }
 
+        if (Schema::hasTable('versi_dokumen')
+            && Schema::hasColumn('versi_dokumen', 'nama_file_asli')
+            && ! Schema::hasColumn('versi_dokumen', 'nama_file')) {
+            Schema::table('versi_dokumen', function (Blueprint $table): void {
+                $table->string('nama_file', 255)->nullable();
+            });
+
+            DB::table('versi_dokumen')
+                ->whereNull('nama_file')
+                ->update(['nama_file' => DB::raw('nama_file_asli')]);
+        }
+
         if (! Schema::hasTable('user_reports')) {
             Schema::create('user_reports', function (Blueprint $table): void {
                 $table->id();

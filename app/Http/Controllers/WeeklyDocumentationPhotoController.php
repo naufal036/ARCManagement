@@ -7,10 +7,10 @@ use App\Models\WeeklyDocumentation;
 use App\Models\WeeklyDocumentationPhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class WeeklyDocumentationPhotoController extends Controller
 {
@@ -120,18 +120,20 @@ class WeeklyDocumentationPhotoController extends Controller
     {
         $photo = $this->findPhoto($photo);
         $this->authorizeWeekly($photo->weeklyDocumentation);
-        abort_if($photo->path === null || ! Storage::disk('private')->exists($photo->path), 404);
+        $path = $this->resolvePrivatePath($photo->path);
+        abort_if($path === null || ! Storage::disk('private')->exists($path), 404);
 
-        return response()->file(Storage::disk('private')->path($photo->path));
+        return response()->file(Storage::disk('private')->path($path));
     }
 
     public function download(int $photo): Response
     {
         $photo = $this->findPhoto($photo);
         $this->authorizeWeekly($photo->weeklyDocumentation);
-        abort_if($photo->path === null || ! Storage::disk('private')->exists($photo->path), 404);
+        $path = $this->resolvePrivatePath($photo->path);
+        abort_if($path === null || ! Storage::disk('private')->exists($path), 404);
 
-        return Storage::disk('private')->download($photo->path, 'dokumentasi-'.$photo->getKey().'.'.pathinfo($photo->path, PATHINFO_EXTENSION));
+        return Storage::disk('private')->download($path, 'dokumentasi-'.$photo->getKey().'.'.pathinfo($path, PATHINFO_EXTENSION));
     }
 
     public function updateSingle(Request $request, int $photo): RedirectResponse
@@ -193,9 +195,12 @@ class WeeklyDocumentationPhotoController extends Controller
     {
         $query = Proyek::query()->whereKey($weekly->proyek_id);
         if (! in_array(auth()->user()?->role?->name, ['Admin', 'Direktur'], true)) {
-            $query->whereHas('projectAssignments', fn ($assignmentQuery) => $assignmentQuery
-                ->where('user_id', auth()->id())
-                ->where('status', 'active'));
+            $query->whereHas('projectAssignments', function ($assignmentQuery): void {
+                $assignmentQuery->where('user_id', auth()->id());
+                if (Schema::hasColumn('project_assignments', 'status')) {
+                    $assignmentQuery->where('status', 'active');
+                }
+            });
         }
         abort_unless(auth()->check() && $query->exists(), 403, 'Anda tidak memiliki akses ke dokumentasi proyek ini.');
     }
@@ -215,5 +220,22 @@ class WeeklyDocumentationPhotoController extends Controller
     private function hasUploaderColumn(): bool
     {
         return Schema::hasColumn('weekly_documentation_photos', 'uploaded_by');
+    }
+
+    private function resolvePrivatePath(?string $path): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        $normalized = str_replace('\\', '/', trim($path));
+        $normalized = preg_replace('#^storage/app/(?:private/)?#', '', $normalized) ?? $normalized;
+        $normalized = ltrim($normalized, '/');
+
+        if ($normalized === '' || str_contains($normalized, '..') || str_starts_with($normalized, 'public/')) {
+            return null;
+        }
+
+        return $normalized;
     }
 }

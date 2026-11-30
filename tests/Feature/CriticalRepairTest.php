@@ -1,12 +1,12 @@
 <?php
 
 use App\Models\ProjectAssignment;
+use App\Models\Proyek;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserReport;
 use App\Models\WeeklyDocumentation;
 use App\Models\WeeklyDocumentationPhoto;
-use App\Models\Proyek;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -73,8 +73,16 @@ it('renders inspection reports for a project classified as supervision', functio
 });
 
 it('keeps reports owned by the authenticated user and allows report CRUD', function (): void {
-    $user = User::factory()->create();
+    $role = Role::create(['nama_role' => 'Staf Teknis']);
+    $user = User::factory()->create(['role_id' => $role->getKey()]);
     $project = Proyek::factory()->create();
+    ProjectAssignment::create([
+        'project_id' => $project->getKey(),
+        'user_id' => $user->getKey(),
+        'role_in_project' => 'Staf Teknis',
+        'assigned_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
 
     $this->actingAs($user)
         ->get(route('reports.index'))
@@ -152,6 +160,14 @@ it('isolates weekly documentation to assigned projects and cleans up additional 
 
     $photo = WeeklyDocumentationPhoto::query()->where('is_mandatory', false)->firstOrFail();
     Storage::disk('private')->assertExists($photo->path);
+
+    $this->actingAs($user)
+        ->get(route('weekly-documentation.photos.view', $photo))
+        ->assertOk();
+
+    $this->actingAs($user)
+        ->get(route('weekly-documentation.photos.download', $photo))
+        ->assertOk();
 
     $this->actingAs($user)
         ->delete(route('weekly-documentation.photos.destroy', $photo))

@@ -195,6 +195,7 @@ class ProgressProyekController extends Controller
     public function edit(ProgressProyek $progressProyek)
     {
         $this->authorizeProgress($progressProyek);
+
         return view('progress-proyek.edit', [
             'progress' => $progressProyek->load(['user', 'proyek']),
             'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
@@ -358,7 +359,7 @@ class ProgressProyekController extends Controller
 
         return Proyek::query()
             ->when(
-                $role !== null && ! in_array($role, ['Admin', 'Direktur'], true),
+                ! in_array($role, ['Admin', 'Direktur'], true),
                 fn ($query) => $query->whereIn(
                     'id',
                     ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')
