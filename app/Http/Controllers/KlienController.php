@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Klien;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -15,6 +16,7 @@ class KlienController extends Controller
      */
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Klien::class);
         $query = Klien::query()->withCount('proyek');
         $search = trim((string) $request->input('search', ''));
 
@@ -42,11 +44,13 @@ class KlienController extends Controller
      */
     public function create(): View
     {
+        Gate::authorize('create', Klien::class);
         return view('klien.create');
     }
 
     public function show(Klien $klien): View
     {
+        Gate::authorize('view', $klien);
         return view('klien.show', [
             'klien' => $klien,
             'proyek' => $klien->proyek()
@@ -62,10 +66,13 @@ class KlienController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize('create', Klien::class);
         $request->merge(['nama_klien' => trim((string) $request->input('nama_klien'))]);
 
         $validated = $request->validate([
             'nama_klien' => ['required', 'string', 'max:150', Rule::unique('klien', 'nama_klien')],
+            'jenis_client' => ['required', 'in:Sekolah,Pemerintah,Swasta,Lainnya'],
+            'npsn' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string'],
             'no_telepon' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:100'],
@@ -81,6 +88,7 @@ class KlienController extends Controller
      */
     public function edit(Klien $klien): View
     {
+        Gate::authorize('update', $klien);
         return view('klien.edit', [
             'klien' => $klien,
         ]);
@@ -91,10 +99,13 @@ class KlienController extends Controller
      */
     public function update(Request $request, Klien $klien)
     {
+        Gate::authorize('update', $klien);
         $request->merge(['nama_klien' => trim((string) $request->input('nama_klien'))]);
 
         $validated = $request->validate([
             'nama_klien' => ['required', 'string', 'max:150', Rule::unique('klien', 'nama_klien')->ignore($klien->getKey())],
+            'jenis_client' => ['required', 'in:Sekolah,Pemerintah,Swasta,Lainnya'],
+            'npsn' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string'],
             'no_telepon' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:100'],
@@ -110,6 +121,7 @@ class KlienController extends Controller
      */
     public function destroy(Klien $klien)
     {
+        Gate::authorize('delete', $klien);
         if ($klien->proyek()->exists()) {
             return Redirect::route('klien.index')
                 ->withErrors(['klien' => 'Klien tidak dapat dihapus karena masih digunakan oleh proyek.']);

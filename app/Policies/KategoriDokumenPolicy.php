@@ -9,26 +9,26 @@ class KategoriDokumenPolicy
 {
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($user->role?->nama_role, ['Admin', 'Direktur'], true) ? true : null;
+        return in_array($user->role?->name, ['Admin', 'Direktur'], true) ? true : null;
     }
 
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function create(User $user): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function update(User $user, KategoriDokumen $kategoriDokumen): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 
     public function delete(User $user, KategoriDokumen $kategoriDokumen): bool
     {
-        return false;
+        return $user->role?->name === 'Staff Administrasi';
     }
 }

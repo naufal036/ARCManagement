@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\JenisPekerjaan;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -15,6 +17,7 @@ class JenisPekerjaanController extends Controller
      */
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', JenisPekerjaan::class);
         $query = JenisPekerjaan::query()->withCount('proyek');
         $search = trim((string) $request->input('search', ''));
 
@@ -45,11 +48,13 @@ class JenisPekerjaanController extends Controller
      */
     public function create(): View
     {
+        Gate::authorize('create', JenisPekerjaan::class);
         return view('jenis-pekerjaan.create');
     }
 
     public function show(JenisPekerjaan $jenisPekerjaan): View
     {
+        Gate::authorize('view', $jenisPekerjaan);
         return view('jenis-pekerjaan.show', [
             'jenisPekerjaan' => $jenisPekerjaan,
             'proyek' => $jenisPekerjaan->proyek()
@@ -65,6 +70,7 @@ class JenisPekerjaanController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize('create', JenisPekerjaan::class);
         $request->merge(['nama_pekerjaan' => trim((string) $request->input('nama_pekerjaan'))]);
 
         $validated = $request->validate([
@@ -82,6 +88,7 @@ class JenisPekerjaanController extends Controller
      */
     public function edit(JenisPekerjaan $jenisPekerjaan): View
     {
+        Gate::authorize('update', $jenisPekerjaan);
         return view('jenis-pekerjaan.edit', [
             'jenisPekerjaan' => $jenisPekerjaan,
         ]);
@@ -92,6 +99,7 @@ class JenisPekerjaanController extends Controller
      */
     public function update(Request $request, JenisPekerjaan $jenisPekerjaan)
     {
+        Gate::authorize('update', $jenisPekerjaan);
         $request->merge(['nama_pekerjaan' => trim((string) $request->input('nama_pekerjaan'))]);
 
         $validated = $request->validate([
@@ -109,13 +117,23 @@ class JenisPekerjaanController extends Controller
      */
     public function destroy(JenisPekerjaan $jenisPekerjaan)
     {
+        Gate::authorize('delete', $jenisPekerjaan);
         if ($jenisPekerjaan->proyek()->exists()) {
-            return Redirect::route('jenis-pekerjaan.index')
-                ->withErrors(['jenis_pekerjaan' => 'Jenis pekerjaan tidak dapat dihapus karena masih digunakan oleh proyek.']);
+            $jenisPekerjaan->update(['is_active' => false]);
+
+            return Redirect::route('jenis-pekerjaan.index')->with('status', 'jenis-pekerjaan-deactivated');
         }
 
         $jenisPekerjaan->delete();
 
         return Redirect::route('jenis-pekerjaan.index')->with('status', 'jenis-pekerjaan-deleted');
+    }
+
+    public function toggle(JenisPekerjaan $jenisPekerjaan): RedirectResponse
+    {
+        Gate::authorize('update', $jenisPekerjaan);
+        $jenisPekerjaan->update(['is_active' => ! $jenisPekerjaan->is_active]);
+
+        return Redirect::route('jenis-pekerjaan.index')->with('status', 'jenis-pekerjaan-toggled');
     }
 }

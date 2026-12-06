@@ -4,16 +4,20 @@ use App\Models\JenisPekerjaan;
 use App\Models\Klien;
 use App\Models\ProgressDokumentasi;
 use App\Models\ProgressProyek;
+use App\Models\ProjectAssignment;
 use App\Models\Proyek;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Storage::fake('local');
+    $role = Role::create(['name' => 'Staf Teknis']);
 
     $this->user = User::factory()->create([
         'email_verified_at' => now(),
+        'role_id' => $role->id,
     ]);
 
     $klien = Klien::create([
@@ -38,6 +42,13 @@ beforeEach(function (): void {
         'deskripsi' => 'Fixture untuk feature test Progress Reporting.',
         'status' => 'Berjalan',
     ]);
+
+    ProjectAssignment::create([
+        'project_id' => $this->proyek->id,
+        'user_id' => $this->user->id,
+        'role_in_project' => 'Staf Teknis',
+        'assigned_date' => '2026-01-01',
+    ]);
 });
 
 function progressPayload(?int $projectId = null): array
@@ -60,10 +71,47 @@ it('allows an authenticated user to view the progress index', function (): void 
     ]);
 
     $this->actingAs($this->user)
-        ->get(route('progress-proyek.index'))
+        ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertOk()
         ->assertSee($progress->proyek->nama_proyek)
         ->assertSee('42.50');
+});
+
+it('requires project context before opening the progress workspace', function (): void {
+    $this->actingAs($this->user)
+        ->get(route('progress-proyek.index'))
+        ->assertRedirect(route('project-selection.index', 'progress-perencanaan'));
+});
+
+it('rejects a duplicate weekly period and a decreasing cumulative value', function (): void {
+    ProgressProyek::create(progressPayload($this->proyek->id) + [
+        'user_id' => $this->user->id,
+        'tanggal_laporan' => '2026-11-15',
+        'persentase_progress' => 42,
+    ]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), progressPayload($this->proyek->id) + ['action' => 'draft'])
+        ->assertSessionHasErrors('tanggal_laporan');
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), array_merge(progressPayload($this->proyek->id), [
+            'tanggal_laporan' => '2026-11-22',
+            'persentase_progress' => 30,
+            'action' => 'draft',
+        ]))
+        ->assertSessionHasErrors('persentase_progress');
+});
+
+it('submits a weekly progress report for validation', function (): void {
+    $progress = ProgressProyek::create(progressPayload($this->proyek->id) + ['user_id' => $this->user->id]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.submit', $progress))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('progress_proyek', ['id' => $progress->id, 'status_validasi' => 'submitted']);
 });
 
 it('redirects guests away from every progress page', function (): void {
@@ -217,7 +265,7 @@ it('deletes documentation records and files when a report is deleted', function 
 
     $this->actingAs($this->user)
         ->delete(route('progress-proyek.destroy', $progress))
-        ->assertRedirect(route('progress-proyek.index'))
+        ->assertRedirect(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertSessionHas('success');
 
     $this->assertDatabaseMissing('progress_proyek', ['id' => $progress->id]);
@@ -263,4 +311,34 @@ it('filters the documentation report by project, date, and file name', function 
         ->assertSee($documentation->nama_file_asli)
         ->assertSee($progress->proyek->nama_proyek)
         ->assertSee('Dokumentasi filter.');
+});
+
+it('hides progress documentation from users without project access', function (): void {
+    $outsider = User::factory()->create(['email_verified_at' => now()]);
+    $progress = ProgressProyek::create(progressPayload($this->proyek->id) + [
+        'user_id' => $this->user->id,
+    ]);
+    $path = 'progress-dokumentasi/'.$progress->id.'/private.pdf';
+    Storage::disk('local')->put($path, '%PDF-1.4 private');
+    $documentation = ProgressDokumentasi::create([
+        'progress_proyek_id' => $progress->id,
+        'nama_file_asli' => 'private.pdf',
+        'path_file' => $path,
+    ]);
+
+    $this->actingAs($outsider)
+        ->get(route('laporan-dokumentasi.index'))
+        ->assertOk()
+        ->assertDontSee('private.pdf')
+        ->assertDontSee($this->proyek->nama_proyek);
+
+    $this->actingAs($outsider)
+        ->get(route('progress-proyek.dokumentasi.download', [$progress, $documentation]))
+        ->assertForbidden();
+
+    $this->actingAs($outsider)
+        ->post(route('progress-proyek.dokumentasi.store', $progress), [
+            'dokumentasi_file' => UploadedFile::fake()->create('blocked.pdf', 20, 'application/pdf'),
+        ])
+        ->assertForbidden();
 });

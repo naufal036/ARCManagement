@@ -18,6 +18,8 @@
                     @case('jenis-pekerjaan-created') Jenis pekerjaan berhasil ditambahkan. @break
                     @case('jenis-pekerjaan-updated') Jenis pekerjaan berhasil diperbarui. @break
                     @case('jenis-pekerjaan-deleted') Jenis pekerjaan berhasil dihapus. @break
+                    @case('jenis-pekerjaan-deactivated') Jenis pekerjaan digunakan proyek, sehingga dinonaktifkan untuk menjaga riwayat. @break
+                    @case('jenis-pekerjaan-toggled') Status jenis pekerjaan berhasil diperbarui. @break
                 @endswitch
             </div>
         @endif
@@ -65,7 +67,7 @@
                     <option value="without_projects" @selected($projectFilter === 'without_projects')>Belum digunakan</option>
                 </select>
                 <button class="min-h-11 rounded-xl bg-[#0A2342] px-5 text-sm font-semibold text-white transition hover:bg-[#12385E] focus:outline-none focus:ring-2 focus:ring-[#14B8A6]">Terapkan</button>
-                <a href="{{ route('jenis-pekerjaan.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Reset</a>
+                <a href="{{ route('jenis-pekerjaan.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Atur Ulang</a>
             </form>
 
             <div class="overflow-x-auto">
@@ -74,6 +76,7 @@
                         <tr>
                             <th class="px-5 py-3 font-semibold">Kategori</th>
                             <th class="px-5 py-3 font-semibold">Deskripsi</th>
+                            <th class="px-5 py-3 font-semibold">Status</th>
                             <th class="px-5 py-3 font-semibold">Proyek</th>
                             <th class="px-5 py-3 text-right font-semibold">Aksi</th>
                         </tr>
@@ -83,25 +86,44 @@
                             <tr class="transition hover:bg-[#F8FAFC]">
                                 <td class="px-5 py-4"><a href="{{ route('jenis-pekerjaan.show', $item) }}" class="font-semibold text-[#0A2342] hover:text-[#0F766E]">{{ $item->nama_pekerjaan }}</a></td>
                                 <td class="max-w-xl px-5 py-4 text-[#5B6B80]">{{ $item->deskripsi ?: 'Deskripsi belum diisi' }}</td>
+                                <td class="px-5 py-4">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $item->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
+                                        {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                </td>
                                 <td class="px-5 py-4"><span class="inline-flex rounded-full bg-[#E6F4F3] px-3 py-1 text-xs font-semibold text-[#0F766E]">{{ number_format($item->proyek_count) }} proyek</span></td>
                                 <td class="px-5 py-4 text-right">
                                     <div class="inline-flex items-center gap-3">
-                                        <a href="{{ route('jenis-pekerjaan.edit', $item) }}" class="font-semibold text-[#2A6F97] hover:text-[#0A2342]">Edit</a>
-                                        <form action="{{ route('jenis-pekerjaan.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus jenis pekerjaan ini?')">
+                                        <a href="{{ route('jenis-pekerjaan.show', $item) }}" class="text-xs font-semibold text-[#0F766E] hover:text-[#0A2342]">Detail</a>
+                                        <a href="{{ route('jenis-pekerjaan.edit', $item) }}" class="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]">Edit</a>
+                                        <form action="{{ route('jenis-pekerjaan.toggle', $item) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="text-xs font-semibold text-[#D97706] hover:text-[#B45309]">
+                                                {{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('jenis-pekerjaan.destroy', $item) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data jenis pekerjaan ini?')" class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="font-semibold text-red-600 hover:text-red-800">Hapus</button>
+                                            <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-800">Hapus</button>
                                         </form>
                                     </div>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-5 py-12 text-center text-sm text-[#718096]">Tidak ada kategori yang cocok dengan pencarian ini.</td></tr>
+                            <tr>
+                                <td colspan="5" class="px-5 py-10 text-center text-[#5B6B80]">Belum ada jenis pekerjaan yang terdaftar.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            <div class="border-t border-[#E3E8EF] px-4 py-4 sm:px-5">{{ $jenisPekerjaan->links() }}</div>
+
+            @if ($jenisPekerjaan->hasPages())
+                <div class="border-t border-[#E3E8EF] px-5 py-4">
+                    {{ $jenisPekerjaan->links() }}
+                </div>
+            @endif
         </section>
     </div>
 </x-app-layout>

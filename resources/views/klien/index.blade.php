@@ -68,7 +68,7 @@
                     <option value="without_projects" @selected($projectFilter === 'without_projects')>Belum memiliki proyek</option>
                 </select>
                 <button class="min-h-11 rounded-xl bg-[#0A2342] px-5 text-sm font-semibold text-white transition hover:bg-[#12385E] focus:outline-none focus:ring-2 focus:ring-[#14B8A6]">Terapkan</button>
-                <a href="{{ route('klien.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Reset</a>
+                <a href="{{ route('klien.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Atur Ulang</a>
             </form>
 
             <div class="overflow-x-auto">
@@ -85,7 +85,13 @@
                         @forelse ($klien as $item)
                             <tr class="transition hover:bg-[#F8FAFC]">
                                 <td class="px-5 py-4">
-                                    <a href="{{ route('klien.show', $item) }}" class="font-semibold text-[#0A2342] hover:text-[#0F766E]">{{ $item->nama_klien }}</a>
+                                    <div class="flex items-center gap-2">
+                                        <a href="{{ route('klien.show', $item) }}" class="font-semibold text-[#0A2342] hover:text-[#0F766E]">{{ $item->nama_klien }}</a>
+                                        <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">{{ $item->jenis_client }}</span>
+                                        @if ($item->npsn)
+                                            <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">NPSN: {{ $item->npsn }}</span>
+                                        @endif
+                                    </div>
                                     <p class="mt-1 max-w-md truncate text-xs text-[#718096]">{{ $item->alamat ?? 'Alamat belum diisi' }}</p>
                                 </td>
                                 <td class="px-5 py-4 text-[#43546A]">
@@ -97,22 +103,30 @@
                                 </td>
                                 <td class="px-5 py-4 text-right">
                                     <div class="inline-flex items-center gap-3">
-                                        <a href="{{ route('klien.edit', $item) }}" class="font-semibold text-[#2A6F97] hover:text-[#0A2342]">Edit</a>
-                                        <form action="{{ route('klien.destroy', $item) }}" method="POST" onsubmit="return confirm('Yakin hapus klien ini?')">
+                                        <a href="{{ route('klien.show', $item) }}" class="text-xs font-semibold text-[#0F766E] hover:text-[#0A2342]">Detail</a>
+                                        <a href="{{ route('klien.edit', $item) }}" class="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]">Edit</a>
+                                        <form action="{{ route('klien.destroy', $item) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data klien ini?')" class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="font-semibold text-red-600 hover:text-red-800">Hapus</button>
+                                            <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-800">Hapus</button>
                                         </form>
                                     </div>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-5 py-12 text-center text-sm text-[#718096]">Tidak ada klien yang cocok dengan pencarian ini.</td></tr>
+                            <tr>
+                                <td colspan="4" class="px-5 py-10 text-center text-[#5B6B80]">Belum ada data klien yang terdaftar.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            <div class="border-t border-[#E3E8EF] px-4 py-4 sm:px-5">{{ $klien->links() }}</div>
+
+            @if ($klien->hasPages())
+                <div class="border-t border-[#E3E8EF] px-5 py-4">
+                    {{ $klien->links() }}
+                </div>
+            @endif
         </section>
     </div>
 </x-app-layout>

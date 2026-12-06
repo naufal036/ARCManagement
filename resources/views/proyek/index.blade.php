@@ -16,11 +16,15 @@
                     @case('proyek-created') Proyek berhasil didaftarkan. @break
                     @case('proyek-updated') Data proyek berhasil diperbarui. @break
                     @case('proyek-deleted') Proyek berhasil dihapus. @break
+                    @case('proyek-cover-deleted') Foto sampul proyek berhasil dihapus. @break
                 @endswitch
             </div>
         @endif
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
+        @endif
+        @if (session('warning'))
+            <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ session('warning') }}</div>
         @endif
 
         <section aria-label="Statistik proyek" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -52,9 +56,9 @@
             </article>
             <article class="flex min-h-36 items-start justify-between gap-4 rounded-2xl border border-[#E3E8EF] border-l-4 border-l-[#14B8A6] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,27,45,0.09)]">
                 <div>
-                    <p class="text-sm font-medium text-[#5B6B80]">Proses</p>
-                    <p class="mt-3 text-3xl font-bold tracking-tight text-[#0A2342]">{{ number_format($proyekProses) }}</p>
-                    <p class="mt-1 text-xs text-[#718096]">Proyek yang sedang berjalan</p>
+                    <p class="text-sm font-medium text-[#5B6B80]">Pengawasan</p>
+                    <p class="mt-3 text-3xl font-bold tracking-tight text-[#0A2342]">{{ number_format($proyekPengawasan) }}</p>
+                    <p class="mt-1 text-xs text-[#718096]">Proyek dengan klasifikasi pengawasan</p>
                 </div>
                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F3] text-[#0F766E]">
                     <svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -65,6 +69,11 @@
                 </span>
             </article>
         </section>
+        @if (! $projectTypeAvailable)
+            <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Klasifikasi Perencanaan/Pengawasan belum tersedia pada schema proyek. Statistik klasifikasi ditampilkan 0 sampai kolom project_type tersedia.
+            </p>
+        @endif
 
         <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]">
             <form method="GET" action="{{ route('proyek.index') }}" class="grid gap-3 border-b border-[#E3E8EF] p-4 sm:grid-cols-2 xl:grid-cols-6 sm:p-5">
@@ -95,53 +104,56 @@
                 <a href="{{ route('proyek.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Reset</a>
             </form>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-[#E3E8EF] text-sm">
-                    <thead class="bg-[#F8FAFC] text-left text-xs uppercase tracking-wide text-[#5B6B80]">
-                        <tr>
-                            <th class="px-5 py-3 font-semibold">Proyek</th>
-                            <th class="px-5 py-3 font-semibold">Klien / Jenis</th>
-                            <th class="px-5 py-3 font-semibold">Jadwal</th>
-                            <th class="px-5 py-3 font-semibold">Anggaran</th>
-                            <th class="px-5 py-3 font-semibold">Status</th>
-                            <th class="px-5 py-3 text-right font-semibold">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#E3E8EF]">
-                        @forelse ($proyek as $item)
-                            <tr class="transition hover:bg-[#F8FAFC]">
-                                <td class="px-5 py-4">
-                                    <a href="{{ route('proyek.show', $item) }}" class="font-semibold text-[#0A2342] hover:text-[#0F766E]">{{ $item->nama_proyek }}</a>
-                                    <p class="mt-1 text-xs text-[#718096]">{{ $item->kode_proyek }}</p>
-                                </td>
-                                <td class="px-5 py-4 text-[#43546A]">
-                                    <p>{{ $item->klien?->nama_klien ?? 'Klien tidak tersedia' }}</p>
-                                    <p class="mt-1 text-xs text-[#718096]">{{ $item->jenisPekerjaan?->nama_pekerjaan ?? 'Jenis tidak tersedia' }}</p>
-                                </td>
-                                <td class="whitespace-nowrap px-5 py-4 text-xs text-[#43546A]">
-                                    <p>{{ $item->tanggal_mulai?->format('d M Y') }}</p>
-                                    <p class="mt-1 text-[#718096]">Target: {{ $item->tanggal_selesai?->format('d M Y') ?? 'Belum ditentukan' }}</p>
-                                </td>
-                                <td class="whitespace-nowrap px-5 py-4 text-[#43546A]">{{ $item->anggaran !== null ? 'Rp '.number_format((float) $item->anggaran, 0, ',', '.') : '—' }}</td>
-                                <td class="px-5 py-4"><span class="inline-flex rounded-full bg-[#E6F4F3] px-3 py-1 text-xs font-semibold text-[#0F766E]">{{ $item->status }}</span></td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center gap-3">
-                                        <a href="{{ route('proyek.edit', $item) }}" class="font-semibold text-[#2A6F97] hover:text-[#0A2342]">Edit</a>
-                                        <form action="{{ route('proyek.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus proyek ini? Data proyek yang terhubung akan dipertahankan.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="font-semibold text-red-600 hover:text-red-800">Hapus</button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="6" class="px-5 py-12 text-center text-sm text-[#718096]">Tidak ada proyek yang cocok dengan filter ini.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="p-5">
+                <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    @forelse ($proyek as $item)
+                        @php $progress = min((int) ($item->progress_proyek_max_persentase_progress ?? 0), 100); @endphp
+                        <article class="group overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_8px_24px_rgba(23,43,77,0.05)] transition hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(23,43,77,0.1)]">
+                            <div class="relative h-36 overflow-hidden bg-[#172B4D]">
+                                @if ($item->cover_image_path)
+                                    <img src="{{ asset('storage/'.$item->cover_image_path) }}" alt="Foto sampul {{ $item->nama_proyek }}" class="absolute inset-0 h-full w-full object-cover">
+                                    <div class="absolute inset-0 bg-[#172B4D]/65"></div>
+                                @else
+                                    <div class="absolute inset-0 opacity-30" style="background-image: linear-gradient(135deg, transparent 0 38%, #2563EB 38% 42%, transparent 42% 100%), linear-gradient(45deg, transparent 0 56%, #60A5FA 56% 59%, transparent 59% 100%);"></div>
+                                @endif
+                                <div class="absolute bottom-4 left-5 flex items-center gap-2">
+                                    <span class="rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-100">{{ $item->kode_proyek }}</span>
+                                    <span class="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white">{{ $item->status }}</span>
+                                </div>
+                            </div>
+                            <div class="p-5">
+                                <h4 class="truncate text-lg font-bold text-[#172B4D]">{{ $item->nama_proyek }}</h4>
+                                <p class="mt-2 flex items-center gap-2 text-sm text-[#64748B]">
+                                    <svg class="h-4 w-4 text-[#2563EB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                                    {{ $item->klien?->nama_klien ?? 'Client belum diatur' }}
+                                </p>
+                                <div class="mt-5 flex items-center justify-between text-xs font-semibold text-[#64748B]">
+                                    <span>Progress</span>
+                                    <span class="text-[#2563EB]">{{ $progress }}%</span>
+                                </div>
+                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]">
+                                    <div class="h-full rounded-full bg-[#2563EB]" style="width: {{ $progress }}%"></div>
+                                </div>
+                                <div class="mt-5 flex items-center justify-between">
+                                    <span class="text-xs text-[#64748B]">{{ optional($item->tanggal_mulai)->format('Y') ?? '—' }} · {{ $item->jenisPekerjaan?->nama_pekerjaan ?? 'Project' }}</span>
+                                    <a href="{{ route('proyek.show', $item) }}" class="text-sm font-semibold text-[#2563EB] hover:text-[#172B4D]">View details <span aria-hidden="true">→</span></a>
+                                </div>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="md:col-span-2 xl:col-span-3 rounded-2xl border border-dashed border-[#CBD5E1] bg-white px-6 py-14 text-center">
+                            <p class="font-semibold text-[#172B4D]">Belum ada project yang cocok.</p>
+                            <p class="mt-1 text-sm text-[#64748B]">Coba ubah filter atau tambahkan project baru.</p>
+                        </div>
+                    @endforelse
+                </div>
             </div>
-            <div class="border-t border-[#E3E8EF] px-4 py-4 sm:px-5">{{ $proyek->links() }}</div>
+
+            @if ($proyek->hasPages())
+                <div class="border-t border-[#E3E8EF] px-5 py-4">
+                    {{ $proyek->links() }}
+                </div>
+            @endif
         </section>
     </div>
 </x-app-layout>

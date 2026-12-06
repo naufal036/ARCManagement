@@ -1,13 +1,13 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Tambah Progress Proyek
-        </h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Tambah Progress Mingguan</h2>
     </x-slot>
 
     <div class="py-8">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+
+            <x-project-identity-header :proyek="$project" active-tab="progress" />
 
             <div class="bg-white p-6 rounded-lg shadow-sm">
 
@@ -156,18 +156,29 @@
                         @enderror
                     </div>
 
-                    <!-- Tombol -->
-                    <div class="flex justify-between">
+                    @if ($driveUrlAvailable)
+                        <div class="mb-6">
+                            <label for="drive_url" class="block text-sm font-medium mb-2">Link Google Drive (opsional)</label>
+                            <input id="drive_url" type="url" name="drive_url" value="{{ old('drive_url') }}" placeholder="https://drive.google.com/..." class="w-full border-gray-300 rounded-lg">
+                            @error('drive_url') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                    @else
+                        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Link Google Drive belum aktif karena kolom `drive_url` belum tersedia pada schema database.</div>
+                    @endif
 
-                        <a href="{{ route('progress-proyek.index') }}"
+                    <!-- Tombol -->
+                    <div class="flex flex-wrap justify-between gap-2">
+
+                        <a href="{{ route('progress-proyek.index', ['project_id' => $project->id]) }}"
                            class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">
                             Kembali
                         </a>
 
-                        <button type="submit"
+                        <button type="submit" name="action" value="draft"
                             class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
-                            Simpan Progress
+                            Simpan Draft
                         </button>
+                        <button type="submit" name="action" value="submit" class="bg-[#0A2342] hover:bg-[#123B63] text-white px-4 py-2 rounded-lg">Ajukan Laporan</button>
 
                     </div>
 

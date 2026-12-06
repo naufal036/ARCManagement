@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('dokumen_proyek_id')->constrained('dokumen_proyek')->cascadeOnDelete();
             $table->unsignedInteger('nomor_versi');
+            $table->string('nama_file', 255);
             $table->string('nama_file_asli', 255);
             $table->string('nama_file_storage', 255);
             $table->string('path_file', 500);

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -67,6 +69,22 @@ test('user can delete their account', function () {
     $this->assertNull($user->fresh());
 });
 
+test('the last active admin cannot delete their own account', function () {
+    $role = Role::create(['name' => 'Admin']);
+    $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
+
+    $response = $this
+        ->actingAs($user)
+        ->from('/profile')
+        ->delete('/profile', ['password' => 'password']);
+
+    $response
+        ->assertSessionHasErrors('profile')
+        ->assertRedirect('/profile');
+
+    $this->assertNotNull($user->fresh());
+});
+
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();
 
@@ -82,4 +100,18 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect('/profile');
 
     $this->assertNotNull($user->fresh());
+});
+
+test('user can remove their profile avatar', function () {
+    Storage::fake('public');
+    $user = User::factory()->create(['avatar' => 'avatars/profile.png']);
+    Storage::disk('public')->put($user->avatar, 'avatar');
+
+    $response = $this
+        ->actingAs($user)
+        ->delete(route('profile.avatar.destroy'));
+
+    $response->assertRedirect(route('profile.edit'));
+    Storage::disk('public')->assertMissing('avatars/profile.png');
+    expect($user->refresh()->avatar)->toBeNull();
 });
