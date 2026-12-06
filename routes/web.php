@@ -138,9 +138,15 @@ Route::middleware('auth')->group(function () {
         ->name('progress-proyek.dokumentasi.view');
     Route::get('progress-proyek/{progressProyek}/dokumentasi/{dokumentasi}/download', [ProgressProyekController::class, 'downloadDocumentation'])
         ->name('progress-proyek.dokumentasi.download');
+    Route::post('progress-proyek/weekly', [ProgressProyekController::class, 'weeklyStore'])
+        ->name('progress-proyek.weekly.store');
+    Route::patch('progress-proyek/{progressProyek}/weekly', [ProgressProyekController::class, 'weeklyUpdate'])
+        ->name('progress-proyek.weekly.update');
     Route::resource('progress-proyek', ProgressProyekController::class)
         ->parameters(['progress-proyek' => 'progressProyek'])
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+    Route::get('proyek/{proyek}/progress/export-pdf', [ProgressProyekController::class, 'exportPdf'])
+        ->name('progress-proyek.export-pdf');
     Route::post('progress-proyek/{progressProyek}/submit', [ProgressProyekController::class, 'submit'])
         ->name('progress-proyek.submit');
     Route::post('progress-proyek/{progressProyek}/review', [ProgressProyekController::class, 'review'])

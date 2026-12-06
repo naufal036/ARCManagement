@@ -1,13 +1,4 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div>
-            <div>
-                <p class="text-sm font-medium text-[#0F766E]">Detail Proyek · {{ $proyek->kode_proyek }}</p>
-                <h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">{{ $proyek->nama_proyek }}</h2>
-            </div>
-        </div>
-    </x-slot>
-
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <x-project-identity-header :proyek="$proyek" :project-type-available="$projectTypeAvailable" />
 

@@ -8,6 +8,7 @@ use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\ProgressAnalyticsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -136,6 +137,44 @@ it('validates and stores a progress report for the authenticated user', function
         'user_id' => $this->user->id,
         'persentase_progress' => 42.50,
     ]);
+});
+
+it('stores weekly realization separately and calculates cumulative progress for the project', function (): void {
+    $firstPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-01',
+        'persentase_progress' => 0,
+        'week_number' => 1,
+        'rencana_mingguan' => 7.5,
+        'realisasi_mingguan' => 5,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $firstPayload)->assertRedirect();
+
+    $secondPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-08',
+        'persentase_progress' => 0,
+        'week_number' => 2,
+        'rencana_mingguan' => 8,
+        'realisasi_mingguan' => 7,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $secondPayload)->assertRedirect();
+
+    $this->assertDatabaseHas('progress_proyek', [
+        'proyek_id' => $this->proyek->id,
+        'week_number' => 2,
+        'weekly_realization' => 7,
+        'persentase_progress' => 12,
+    ]);
+
+    $curve = app(ProgressAnalyticsService::class)->forProject($this->proyek->fresh());
+
+    expect($curve['actualWeekly'][0])->toBe(5.0)
+        ->and($curve['actualWeekly'][1])->toBe(7.0)
+        ->and($curve['actualCumulative'][0])->toBe(5.0)
+        ->and($curve['actualCumulative'][1])->toBe(12.0)
+        ->and($curve['plannedWeekly'][0])->toBe(7.5)
+        ->and($curve['plannedWeekly'][1])->toBe(8.0);
 });
 
 it('rejects invalid progress input', function (): void {

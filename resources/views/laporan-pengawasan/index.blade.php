@@ -1,22 +1,16 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <p class="text-sm font-medium text-[#2563EB]">Kontrol lapangan · Penjaminan Mutu Konstruksi</p>
-                <h2 class="text-2xl font-bold text-[#0A2342]">Laporan Pengawasan</h2>
-                <p class="mt-1 text-sm text-[#64748B]">Catat inspeksi, progres fisik, kendala, dan tindak lanjut proyek secara terstruktur.</p>
-            </div>
-            @if ($reportingAvailable && $projects->isNotEmpty())
-                <a href="{{ route('laporan-pengawasan.create', ['proyek_id' => $selectedProject->id]) }}"
-                    class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
-                    Tambah Laporan
-                </a>
-            @endif
-        </div>
-    </x-slot>
-
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <x-project-identity-header :proyek="$selectedProject" active-tab="reports" :project-type-available="false" />
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#2563EB]">Kontrol lapangan</p>
+                <h1 class="mt-1 text-2xl font-bold text-[#0A2342]">Laporan Pengawasan</h1>
+                <p class="mt-1 text-sm text-[#64748B]">Inspeksi, progres fisik, kendala, dan tindak lanjut untuk proyek yang sedang dipilih.</p>
+            </div>
+            @if ($reportingAvailable)
+                <a href="{{ route('laporan-pengawasan.create', ['proyek_id' => $selectedProject->id]) }}" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">Tambah Laporan</a>
+            @endif
+        </div>
         @if (! $reportingAvailable)
             <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
                 <p class="font-bold">Schema laporan belum diaktifkan</p>
@@ -45,8 +39,8 @@
 
         <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
             <form method="GET" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <select name="project_id" class="min-h-11 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] shadow-sm focus:border-[#2563EB] focus:ring-[#2563EB]">
-                    <option value="">Semua proyek</option>
+                <select name="project_id" class="min-h-11 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] shadow-sm focus:border-[#2563EB] focus:ring-[#2563EB]" aria-label="Pilih proyek">
+                    <option value="">Pilih proyek</option>
                     @foreach ($projects as $project)
                         <option value="{{ $project->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $project->id)>{{ $project->kode_proyek }} · {{ $project->nama_proyek }}</option>
                     @endforeach
@@ -59,7 +53,7 @@
                 </select>
                 <select name="status" class="min-h-11 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] shadow-sm focus:border-[#2563EB] focus:ring-[#2563EB]">
                     <option value="">Semua status</option>
-                    @foreach (['Draf', 'Diajukan', 'Disetujui', 'Perlu Perbaikan'] as $status)
+                    @foreach (['Draft', 'Diajukan', 'Disetujui', 'Perlu Perbaikan'] as $status)
                         <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ $status }}</option>
                     @endforeach
                 </select>
@@ -79,37 +73,13 @@
 
         <section class="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
             <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#2563EB]">Lingkup Proyek</p>
-                        <h3 class="mt-1 text-lg font-bold text-[#0A2342]">Proyek Pengawasan</h3>
-                    </div>
-                    <span class="rounded-full border border-[#E3E8EF] bg-white px-3 py-1 text-xs font-semibold text-[#43546A]">{{ $projects->count() }} proyek</span>
+                <div class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
+                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#2563EB]">Proyek Pengawasan</p>
+                    <h3 class="mt-1 text-lg font-bold text-[#0A2342]">{{ $selectedProject->nama_proyek }}</h3>
+                    <p class="mt-2 text-sm text-[#64748B]">{{ $selectedProject->lokasi ?: ($selectedProject->klien?->nama_klien ?? 'Lokasi belum diisi') }}</p>
+                    <div class="mt-4 flex items-center justify-between text-xs font-semibold text-[#64748B]"><span>Progress terakhir</span><span class="text-[#0F766E]">{{ (int) ($selectedProject->progress_proyek_max_persentase_progress ?? 0) }}%</span></div>
+                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]"><div class="h-full rounded-full bg-[#0F766E]" style="width: {{ min((float) ($selectedProject->progress_proyek_max_persentase_progress ?? 0), 100) }}%"></div></div>
                 </div>
-
-                @forelse ($projects as $project)
-                    <a href="{{ route('laporan-pengawasan.index', ['project_id' => $project->id]) }}" class="block rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#93C5FD]">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">{{ $project->kode_proyek }}</p>
-                                <h4 class="mt-1 font-bold text-[#0A2342]">{{ $project->nama_proyek }}</h4>
-                            </div>
-                            <span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">{{ $project->status }}</span>
-                        </div>
-                        <p class="mt-2 text-sm text-[#64748B]">{{ $project->lokasi ?: ($project->klien?->nama_klien ?? 'Lokasi belum diisi') }}</p>
-                        <div class="mt-4 flex items-center justify-between text-xs font-semibold text-[#64748B]">
-                            <span>Progress terakhir</span>
-                            <span class="text-[#0F766E]">{{ (int) ($project->progress_proyek_max_persentase_progress ?? 0) }}%</span>
-                        </div>
-                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]">
-                            <div class="h-full rounded-full bg-[#0F766E]" style="width: {{ min((float) ($project->progress_proyek_max_persentase_progress ?? 0), 100) }}%"></div>
-                        </div>
-                    </a>
-                @empty
-                    <div class="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-8 text-center text-sm text-[#64748B]">
-                        Belum ada proyek pada lingkup Anda.
-                    </div>
-                @endforelse
             </div>
 
             <div>

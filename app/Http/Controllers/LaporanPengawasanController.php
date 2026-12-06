@@ -28,8 +28,7 @@ class LaporanPengawasanController extends Controller
         abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
         $reports = $reportingAvailable
             ? LaporanPengawasan::with(['proyek', 'user'])
-                ->whereIn('proyek_id', $projects->pluck('id'))
-                ->when($request->integer('project_id'), fn (Builder $query, int $projectId) => $query->where('proyek_id', $projectId))
+                ->where('proyek_id', $selectedProject->getKey())
                 ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')->toString()))
                 ->when($request->filled('jenis_laporan'), fn (Builder $query) => $query->where('jenis_laporan', $request->string('jenis_laporan')->toString()))
                 ->when($request->filled('search'), fn (Builder $query) => $query->where(function (Builder $searchQuery) use ($request): void {
@@ -45,7 +44,9 @@ class LaporanPengawasanController extends Controller
                 ->withQueryString()
             : new LengthAwarePaginator([], 0, 12, 1, ['path' => $request->url()]);
 
-        $summaryQuery = $reportingAvailable ? LaporanPengawasan::query()->whereIn('proyek_id', $projects->pluck('id')) : null;
+        $summaryQuery = $reportingAvailable
+            ? LaporanPengawasan::query()->where('proyek_id', $selectedProject->getKey())
+            : null;
 
         return view('laporan-pengawasan.index', [
             'reports' => $reports,

@@ -1,10 +1,4 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Edit Progress Proyek
-        </h2>
-    </x-slot>
-
     <div class="py-8">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <x-project-identity-header :proyek="$progress->proyek" active-tab="progress" />
@@ -23,6 +17,24 @@
                         <p class="mt-1 text-xs text-gray-500">Proyek dan pembuat laporan tidak diubah pada proses edit.</p>
                     </div>
 
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div class="mb-4">
+                            <label for="week_number" class="block text-sm font-medium mb-2">Minggu ke-</label>
+                            <input id="week_number" type="number" name="week_number" min="1" step="1" value="{{ old('week_number', $progress->week_number) }}" class="w-full border-gray-300 rounded-lg">
+                            @error('week_number') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="rencana_mingguan" class="block text-sm font-medium mb-2">Rencana minggu ini (%)</label>
+                            <input id="rencana_mingguan" type="number" name="rencana_mingguan" min="0" max="100" step="0.01" value="{{ old('rencana_mingguan', $progress->planned_percentage) }}" class="w-full border-gray-300 rounded-lg">
+                            @error('rencana_mingguan') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="realisasi_mingguan" class="block text-sm font-medium mb-2">Realisasi minggu ini (%)</label>
+                            <input id="realisasi_mingguan" type="number" name="realisasi_mingguan" min="0" max="100" step="0.01" value="{{ old('realisasi_mingguan', $progress->weekly_realization) }}" class="w-full border-gray-300 rounded-lg">
+                            @error('realisasi_mingguan') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
                     <div class="mb-4">
                         <label for="tanggal_laporan" class="block text-sm font-medium mb-2">Tanggal Laporan</label>
                         <input id="tanggal_laporan" type="date" name="tanggal_laporan" value="{{ old('tanggal_laporan', $progress->tanggal_laporan?->format('Y-m-d')) }}" required class="w-full border-gray-300 rounded-lg">
@@ -31,7 +43,7 @@
 
                     <div class="mb-4">
                         <label for="persentase_progress" class="block text-sm font-medium mb-2">Persentase Progress (%)</label>
-                        <input id="persentase_progress" type="number" name="persentase_progress" min="0" max="100" step="0.01" value="{{ old('persentase_progress', $progress->persentase_progress) }}" required class="w-full border-gray-300 rounded-lg">
+                        <input id="persentase_progress" type="number" name="persentase_progress" min="0" max="100" step="0.01" value="{{ old('persentase_progress', $progress->persentase_progress) }}" class="w-full border-gray-300 rounded-lg">
                         @error('persentase_progress') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
                     </div>
 
