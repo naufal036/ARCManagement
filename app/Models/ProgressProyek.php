@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProgressProyek extends Model
@@ -20,6 +21,10 @@ class ProgressProyek extends Model
         'catatan',
         'rencana_selanjutnya',
         'drive_url',
+        'status_validasi',
+        'submitted_at',
+        'validated_at',
+        'validated_by',
     ];
 
     protected function casts(): array
@@ -27,6 +32,8 @@ class ProgressProyek extends Model
         return [
             'tanggal_laporan' => 'date',
             'persentase_progress' => 'decimal:2',
+            'submitted_at' => 'datetime',
+            'validated_at' => 'datetime',
         ];
     }
 
@@ -40,6 +47,11 @@ class ProgressProyek extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function validator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'validated_by');
     }
 
     public function dokumentasi(): HasMany

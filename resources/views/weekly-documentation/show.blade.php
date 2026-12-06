@@ -7,6 +7,7 @@
     </x-slot>
 
     <div class="space-y-6 px-4 sm:px-6">
+        <x-project-identity-header :proyek="$weekly->proyek" active-tab="photos" :project-type-available="false" />
         @if (session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
         @endif

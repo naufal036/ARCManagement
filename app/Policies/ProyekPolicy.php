@@ -26,16 +26,16 @@ class ProyekPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
     }
 
     public function update(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
     }
 
     public function delete(User $user, Proyek $proyek): bool
     {
-        return $user->role?->name === 'Staff Administrasi';
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
     }
 }

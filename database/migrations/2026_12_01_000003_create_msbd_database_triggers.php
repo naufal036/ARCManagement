@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS trg_before_insert_dokumen_proyek');
         DB::unprepared("
             CREATE TRIGGER trg_before_insert_dokumen_proyek
@@ -26,7 +30,7 @@ return new class extends Migration
         ");
 
         DB::unprepared('DROP TRIGGER IF EXISTS trg_before_insert_contract_addendum');
-        DB::unprepared("
+        DB::unprepared('
             CREATE TRIGGER trg_before_insert_contract_addendum
             BEFORE INSERT ON contract_addendums
             FOR EACH ROW
@@ -46,10 +50,10 @@ return new class extends Migration
                     SET NEW.additional_value = NEW.value_after - NEW.value_before;
                 END IF;
             END
-        ");
+        ');
 
         DB::unprepared('DROP TRIGGER IF EXISTS trg_after_insert_contract_addendum');
-        DB::unprepared("
+        DB::unprepared('
             CREATE TRIGGER trg_after_insert_contract_addendum
             AFTER INSERT ON contract_addendums
             FOR EACH ROW
@@ -62,7 +66,7 @@ return new class extends Migration
                       AND NEW.new_end_date > end_date;
                 END IF;
             END
-        ");
+        ');
 
         DB::unprepared('DROP TRIGGER IF EXISTS trg_after_insert_progress_proyek');
         DB::unprepared("
@@ -126,6 +130,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS trg_after_update_contracts_audit');
         DB::unprepared('DROP TRIGGER IF EXISTS trg_after_insert_progress_proyek');
         DB::unprepared('DROP TRIGGER IF EXISTS trg_after_insert_contract_addendum');

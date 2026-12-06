@@ -37,16 +37,27 @@ class LaporanArsipDokumenController extends Controller
             $categoryColumns[] = 'kode_kategori';
         }
 
-        // Mengambil rekap versi & ukuran file dari Database VIEW `vw_arsip_dokumen_lengkap`
-        $arsipViewSummary = DB::table('vw_arsip_dokumen_lengkap')
-            ->whereIn('proyek_id', $accessibleProjectIds)
-            ->when($filters['project_id'] ?? null, fn ($query, $projectId) => $query->where('proyek_id', (int) $projectId))
-            ->selectRaw('
-                COUNT(*) AS total_dokumen,
-                COALESCE(SUM(total_versi), 0) AS total_versi_file,
-                COALESCE(SUM(ukuran_file), 0) AS total_ukuran_byte
-            ')
-            ->first();
+        // Mengambil rekap versi & ukuran file dari Database VIEW `vw_arsip_dokumen_lengkap`.
+        $arsipViewSummary = DB::getDriverName() === 'sqlite'
+            ? DB::table('dokumen_proyek AS dp')
+                ->leftJoin('versi_dokumen AS vd', 'vd.dokumen_proyek_id', '=', 'dp.id')
+                ->whereIn('dp.proyek_id', $accessibleProjectIds)
+                ->when($filters['project_id'] ?? null, fn ($query, $projectId) => $query->where('dp.proyek_id', (int) $projectId))
+                ->selectRaw('
+                    COUNT(DISTINCT dp.id) AS total_dokumen,
+                    COUNT(vd.id) AS total_versi_file,
+                    COALESCE(SUM(vd.ukuran_file), 0) AS total_ukuran_byte
+                ')
+                ->first()
+            : DB::table('vw_arsip_dokumen_lengkap')
+                ->whereIn('proyek_id', $accessibleProjectIds)
+                ->when($filters['project_id'] ?? null, fn ($query, $projectId) => $query->where('proyek_id', (int) $projectId))
+                ->selectRaw('
+                    COUNT(*) AS total_dokumen,
+                    COALESCE(SUM(total_versi), 0) AS total_versi_file,
+                    COALESCE(SUM(ukuran_file), 0) AS total_ukuran_byte
+                ')
+                ->first();
 
         $paginatedDocuments = $documents->paginate(15)->withQueryString();
         $paginatedActivities = $activities->paginate(10, ['*'], 'activity_page')->withQueryString();
@@ -59,7 +70,9 @@ class LaporanArsipDokumenController extends Controller
             ? (int) $filters['project_id']
             : ($isFullAccess ? 0 : (int) ($accessibleProjectIds->first() ?? 0));
 
-        $rekapKategoriProcedure = DB::select('CALL sp_rekap_dokumen_per_kategori(?)', [$spProjectId]);
+        $rekapKategoriProcedure = DB::getDriverName() === 'sqlite'
+            ? collect()
+            : DB::select('CALL sp_rekap_dokumen_per_kategori(?)', [$spProjectId]);
 
         return view('laporan-arsip-dokumen.index', [
             'documents' => $paginatedDocuments,

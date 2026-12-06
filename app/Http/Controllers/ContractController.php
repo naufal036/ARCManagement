@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ContractRequest;
 use App\Models\Contract;
+use App\Models\ContractAddendum;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -42,27 +44,47 @@ class ContractController extends Controller
         $contractIds = $contracts->pluck('id')->all();
 
         // Memanggil Database VIEW `vw_rekap_kontrak_addendum` + Stored Function `fn_hitung_nilai_kontrak_akhir()`
-        $rekapPerKontrak = $contractIds === []
-            ? collect()
-            : DB::table('vw_rekap_kontrak_addendum')
+        if ($contractIds === []) {
+            $rekapPerKontrak = collect();
+        } elseif (DB::getDriverName() === 'sqlite') {
+            $rekapPerKontrak = $this->sqliteContractSummary($contractIds);
+        } else {
+            $rekapPerKontrak = DB::table('vw_rekap_kontrak_addendum')
                 ->selectRaw('vw_rekap_kontrak_addendum.*, fn_hitung_nilai_kontrak_akhir(contract_id) AS nilai_akhir_fungsi')
                 ->whereIn('contract_id', $contractIds)
                 ->get()
                 ->keyBy('contract_id');
-
-        $ringkasanQuery = DB::table('vw_rekap_kontrak_addendum');
-        if ($assignedProjectIds !== null) {
-            $ringkasanQuery->whereIn('proyek_id', $assignedProjectIds);
         }
 
-        $ringkasanKontrak = $ringkasanQuery
-            ->selectRaw('
-                COUNT(*) AS total_kontrak,
-                COALESCE(SUM(nilai_kontrak_awal), 0) AS total_awal,
-                COALESCE(SUM(total_nilai_tambahan), 0) AS total_addendum,
-                COALESCE(SUM(fn_hitung_nilai_kontrak_akhir(contract_id)), 0) AS total_akhir
-            ')
-            ->first();
+        if (DB::getDriverName() === 'sqlite') {
+            $summaryContracts = Contract::query()
+                ->when($assignedProjectIds !== null, fn ($query) => $query->whereIn('project_id', $assignedProjectIds))
+                ->get(['id', 'contract_value']);
+            $summaryAddendums = ContractAddendum::query()
+                ->whereIn('contract_id', $summaryContracts->pluck('id'))
+                ->get(['contract_id', 'additional_value']);
+            $totalAddendum = (float) $summaryAddendums->sum('additional_value');
+            $ringkasanKontrak = (object) [
+                'total_kontrak' => $summaryContracts->count(),
+                'total_awal' => (float) $summaryContracts->sum('contract_value'),
+                'total_addendum' => $totalAddendum,
+                'total_akhir' => (float) $summaryContracts->sum('contract_value') + $totalAddendum,
+            ];
+        } else {
+            $ringkasanQuery = DB::table('vw_rekap_kontrak_addendum');
+            if ($assignedProjectIds !== null) {
+                $ringkasanQuery->whereIn('proyek_id', $assignedProjectIds);
+            }
+
+            $ringkasanKontrak = $ringkasanQuery
+                ->selectRaw('
+                    COUNT(*) AS total_kontrak,
+                    COALESCE(SUM(nilai_kontrak_awal), 0) AS total_awal,
+                    COALESCE(SUM(total_nilai_tambahan), 0) AS total_addendum,
+                    COALESCE(SUM(fn_hitung_nilai_kontrak_akhir(contract_id)), 0) AS total_akhir
+                ')
+                ->first();
+        }
 
         return view('contract.index', [
             'contracts' => $contracts,
@@ -70,6 +92,27 @@ class ContractController extends Controller
             'rekapPerKontrak' => $rekapPerKontrak,
             'ringkasanKontrak' => $ringkasanKontrak,
         ]);
+    }
+
+    private function sqliteContractSummary(array $contractIds): Collection
+    {
+        $contracts = Contract::query()->whereIn('id', $contractIds)->get(['id', 'contract_value', 'end_date']);
+        $addendums = ContractAddendum::query()
+            ->whereIn('contract_id', $contractIds)
+            ->get(['contract_id', 'additional_value', 'new_end_date'])
+            ->groupBy('contract_id');
+
+        return $contracts->mapWithKeys(function (Contract $contract) use ($addendums): array {
+            $contractAddendums = $addendums->get($contract->id, collect());
+            $totalAdditionalValue = (float) $contractAddendums->sum('additional_value');
+
+            return [$contract->id => (object) [
+                'jumlah_addendum' => $contractAddendums->count(),
+                'nilai_akhir_fungsi' => (float) $contract->contract_value + $totalAdditionalValue,
+                'total_nilai_tambahan' => $totalAdditionalValue,
+                'tanggal_selesai_efektif' => $contractAddendums->max('new_end_date') ?? $contract->end_date,
+            ]];
+        });
     }
 
     public function create(): View

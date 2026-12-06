@@ -36,11 +36,11 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-[#2563EB]">Ruang kerja pribadi</p>
-                <h2 class="text-2xl font-bold text-[#0A2342]">Laporan Saya</h2>
+                <h2 class="text-2xl font-bold text-[#0A2342]">Aktivitas</h2>
             </div>
             @if ($reportingAvailable)
-                <button type="button" onclick="document.getElementById('report-form').classList.toggle('hidden')" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
-                    Tambah Laporan
+                <button type="button" onclick="openActivityModal()" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
+                    Tambah Aktivitas
                 </button>
             @endif
         </div>
@@ -65,22 +65,21 @@
             </div>
         @endif
 
-        <form id="report-form" method="POST" action="{{ route('reports.store') }}" class="hidden rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm">
+        <form id="report-form" method="POST" action="{{ route('reports.store') }}" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/50 p-4 sm:p-8" aria-hidden="true">
             @csrf
+            <div class="mx-auto max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:max-h-[calc(100vh-4rem)]">
             <div class="mb-4 flex items-center justify-between border-b border-[#F1F5F9] pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-[#0A2342]">Buat Laporan Baru</h3>
-                    <p class="text-xs text-[#64748B]">Catat progres pekerjaan pribadi atau target yang perlu dipantau.</p>
+                    <h3 class="text-base font-bold text-[#0A2342]">Tambah Aktivitas</h3>
+                    <p class="text-xs text-[#64748B]">Catat aktivitas, target, dan konteks pekerjaan Anda.</p>
                 </div>
-                <button type="button" onclick="document.getElementById('report-form').classList.add('hidden')" class="text-xs font-semibold text-[#64748B] hover:text-[#0A2342]">
-                    Tutup
-                </button>
+                <button type="button" onclick="closeActivityModal()" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-lg text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0A2342]" aria-label="Tutup modal">×</button>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
-                    <label for="new-report-title" class="mb-1.5 block text-xs font-semibold text-[#43546A]">Judul Laporan / Tugas</label>
-                    <input id="new-report-title" name="title" required placeholder="Contoh: Rekap progres mingguan pondasi" class="w-full rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
+                    <label for="new-report-title" class="mb-1.5 block text-xs font-semibold text-[#43546A]">Nama Aktivitas</label>
+                    <input id="new-report-title" name="title" required placeholder="Contoh: Pemeriksaan progres mingguan" class="w-full rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
                 </div>
 
                 <div>
@@ -112,7 +111,7 @@
                 </div>
 
                 <div>
-                    <label for="new-report-due-date" class="mb-1.5 block text-xs font-semibold text-[#43546A]">Tenggat Waktu</label>
+                    <label for="new-report-due-date" class="mb-1.5 block text-xs font-semibold text-[#43546A]">Tanggal Aktivitas</label>
                     <input id="new-report-due-date" type="date" name="due_date" class="w-full rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
                 </div>
 
@@ -123,12 +122,13 @@
             </div>
 
             <div class="mt-5 flex items-center justify-end gap-2 border-t border-[#F1F5F9] pt-4">
-                <button type="button" onclick="document.getElementById('report-form').classList.add('hidden')" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2.5 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
+                <button type="button" onclick="closeActivityModal()" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2.5 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
                     Batal
                 </button>
                 <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
-                    Simpan Laporan
+                    Simpan Aktivitas
                 </button>
+            </div>
             </div>
         </form>
 
@@ -251,7 +251,12 @@
                 </div>
             </div>
 
-            <div class="mt-5 overflow-x-auto">
+            <div class="mb-4 flex items-center gap-2" role="tablist" aria-label="Tampilan kalender">
+                <button type="button" data-calendar-view="month" class="rounded-lg bg-[#0A2342] px-3 py-2 text-xs font-semibold text-white">Bulan</button>
+                <button type="button" data-calendar-view="list" class="rounded-lg border border-[#D7E0EA] px-3 py-2 text-xs font-semibold text-[#43546A]">Daftar</button>
+                <span class="ml-auto text-xs text-[#68758A]">Klik tanggal untuk menambah aktivitas</span>
+            </div>
+            <div id="calendar-month-view" class="mt-5 overflow-x-auto">
                 <div class="grid min-w-[620px] grid-cols-7 gap-2 text-center text-xs">
                     @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $weekday)
                         <div class="pb-1 font-semibold uppercase tracking-wider text-[#64748B]">{{ $weekday }}</div>
@@ -262,7 +267,7 @@
                     @endfor
 
                     @foreach ($calendarDays as $calendarDay)
-                        <div class="min-h-24 rounded-xl border p-2.5 text-left transition {{ $calendarDay->isToday() ? 'border-[#2563EB] bg-blue-50/30' : 'border-[#E3E8EF] bg-white hover:border-[#CBD5E1]' }}">
+                        <button type="button" onclick="openActivityModal('{{ $calendarDay->format('Y-m-d') }}')" class="min-h-24 w-full rounded-xl border p-2.5 text-left transition {{ $calendarDay->isToday() ? 'border-[#2563EB] bg-blue-50/30' : 'border-[#E3E8EF] bg-white hover:border-[#CBD5E1]' }}">
                             <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold {{ $calendarDay->isToday() ? 'bg-[#2563EB] text-white' : 'text-[#0A2342]' }}">
                                 {{ $calendarDay->day }}
                             </span>
@@ -271,10 +276,26 @@
                                     {{ $calendarReport->title }}
                                 </p>
                             @endforeach
-                        </div>
+                        </button>
                     @endforeach
                 </div>
             </div>
+            <div id="calendar-list-view" class="mt-5 hidden space-y-2">
+                @forelse ($reports->filter(fn ($report): bool => $report->due_date?->isSameMonth($month)) as $activity)
+                    <button type="button" onclick="openActivityModal('{{ $activity->due_date?->format('Y-m-d') }}')" class="flex w-full items-center justify-between rounded-xl border border-[#E3E8EF] p-4 text-left hover:bg-[#F8FAFC]"><span><strong class="block text-sm text-[#17243A]">{{ $activity->title }}</strong><span class="text-xs text-[#68758A]">{{ $activity->due_date?->format('d M Y') }} · {{ $activity->proyek?->nama_proyek ?? 'Tanpa proyek' }}</span></span><span class="text-xs font-semibold text-[#2864D9]">{{ $statusLabels[$activity->status] ?? $activity->status }}</span></button>
+                @empty
+                    <p class="rounded-xl border border-dashed border-[#CBD5E1] p-6 text-center text-sm text-[#68758A]">Belum ada aktivitas pada bulan ini.</p>
+                @endforelse
+            </div>
         </section>
     </div>
+    <script>
+        const activityModal = document.getElementById('report-form');
+        const activityDate = document.getElementById('new-report-due-date');
+        function openActivityModal(date = '') { if (date) activityDate.value = date; activityModal.classList.remove('hidden'); activityModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('overflow-hidden'); document.getElementById('new-report-title')?.focus(); }
+        function closeActivityModal() { activityModal.classList.add('hidden'); activityModal.setAttribute('aria-hidden', 'true'); document.body.classList.remove('overflow-hidden'); }
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !activityModal.classList.contains('hidden')) closeActivityModal(); });
+        document.querySelectorAll('[data-calendar-view]').forEach(button => button.addEventListener('click', () => { const list = button.dataset.calendarView === 'list'; document.getElementById('calendar-month-view').classList.toggle('hidden', list); document.getElementById('calendar-list-view').classList.toggle('hidden', !list); document.querySelectorAll('[data-calendar-view]').forEach(item => item.classList.toggle('bg-[#0A2342]', item === button)); document.querySelectorAll('[data-calendar-view]').forEach(item => item.classList.toggle('text-white', item === button)); }));
+        @if ($errors->any()) openActivityModal(@js(old('due_date'))); @endif
+    </script>
 </x-app-layout>

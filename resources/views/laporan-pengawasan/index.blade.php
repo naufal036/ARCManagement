@@ -7,7 +7,7 @@
                 <p class="mt-1 text-sm text-[#64748B]">Catat inspeksi, progres fisik, kendala, dan tindak lanjut proyek secara terstruktur.</p>
             </div>
             @if ($reportingAvailable && $projects->isNotEmpty())
-                <a href="{{ route('laporan-pengawasan.create', ['proyek_id' => $projects->first()->id]) }}"
+                <a href="{{ route('laporan-pengawasan.create', ['proyek_id' => $selectedProject->id]) }}"
                     class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
                     Tambah Laporan
                 </a>
@@ -16,6 +16,7 @@
     </x-slot>
 
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$selectedProject" active-tab="reports" :project-type-available="false" />
         @if (! $reportingAvailable)
             <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
                 <p class="font-bold">Schema laporan belum diaktifkan</p>

@@ -6,6 +6,7 @@
         </div>
     </x-slot>
     <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$selectedProject" active-tab="documents" />
         @if (session('success')) <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div> @endif
         @if (session('error')) <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div> @endif
         <section class="grid gap-4 sm:grid-cols-3">

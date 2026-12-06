@@ -196,7 +196,7 @@
             <div class="border-b border-[#E3E8EF] px-5 py-4"><h3 class="font-bold text-[#0A2342]">Aktivitas audit dokumen</h3><p class="mt-1 text-sm text-[#5B6B80]">Riwayat terstruktur untuk dokumen yang sesuai kewenangan dan filter.</p></div>
             <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-[#F8FAFC] text-xs uppercase text-[#5B6B80]"><tr><th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Pengguna</th><th class="px-5 py-3">Aktivitas</th><th class="px-5 py-3">Rincian</th></tr></thead><tbody class="divide-y divide-[#E3E8EF]">
                 @forelse ($activities as $activity)
-                    <tr><td class="whitespace-nowrap px-5 py-4">{{ $activity->created_at?->format('d M Y H:i:s') }}</td><td class="px-5 py-4">{{ $activity->user?->name ?? 'Pengguna dihapus' }}</td><td class="px-5 py-4">{{ $activity->activity_label }}</td><td class="px-5 py-4">{{ $activity->description ?: '-' }}</td></tr>
+                    <tr><td class="whitespace-nowrap px-5 py-4">{{ $activity->created_at?->format('d M Y H:i:s') }}</td><td class="px-5 py-4">{{ $activity->user?->name ?? 'Pengguna dihapus' }}</td><td class="px-5 py-4" data-activity="{{ str_replace('_', ' ', $activity->activity) }}">{{ $activity->activity_label }}</td><td class="px-5 py-4">{{ $activity->description ?: '-' }}</td></tr>
                 @empty
                     <tr><td colspan="4" class="px-5 py-12 text-center text-[#5B6B80]">Belum ada aktivitas pada filter ini.</td></tr>
                 @endforelse

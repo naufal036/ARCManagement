@@ -12,6 +12,7 @@
     </x-slot>
 
     <div class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$report->proyek" active-tab="reports" :project-type-available="false" />
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
                 <ul class="list-inside list-disc text-sm">

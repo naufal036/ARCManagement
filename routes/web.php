@@ -15,6 +15,9 @@ use App\Http\Controllers\LaporanPengawasanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressProyekController;
 use App\Http\Controllers\ProjectAssignmentController;
+use App\Http\Controllers\ProjectRabController;
+use App\Http\Controllers\ProjectScheduleController;
+use App\Http\Controllers\ProjectSelectionController;
 use App\Http\Controllers\ProjectTaskController;
 use App\Http\Controllers\ProyekController;
 use App\Http\Controllers\SystemConfigController;
@@ -23,6 +26,7 @@ use App\Http\Controllers\UserReportController;
 use App\Http\Controllers\VersiDokumenController;
 use App\Http\Controllers\WeeklyDocumentationController;
 use App\Http\Controllers\WeeklyDocumentationPhotoController;
+use App\Models\ProgressDokumentasi;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,10 +38,16 @@ Route::get('/dashboard', DashboardController::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::model('dokumentasi', ProgressDokumentasi::class);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/project-selection/{target}', [ProjectSelectionController::class, 'index'])->name('project-selection.index');
+    Route::get('/project-selection/{target}/{proyek}/open', [ProjectSelectionController::class, 'open'])->name('project-selection.open');
+    Route::get('/proyek/{proyek}/rab', [ProjectRabController::class, 'show'])->name('project-rab.show');
+    Route::get('/proyek/{proyek}/jadwal-kegiatan', [ProjectScheduleController::class, 'show'])->name('project-schedule.show');
 
     Route::middleware('role:Admin')->group(function () {
         Route::resource('users', UserController::class);
@@ -122,15 +132,19 @@ Route::middleware('auth')->group(function () {
     Route::get('laporan-arsip-dokumen/export/pdf', [LaporanArsipDokumenController::class, 'exportPdf'])
         ->name('laporan-arsip-dokumen.export.pdf');
 
-    Route::post('progress-proyek/{progress_proyek}/dokumentasi', [ProgressProyekController::class, 'storeDocumentation'])
+    Route::post('progress-proyek/{progressProyek}/dokumentasi', [ProgressProyekController::class, 'storeDocumentation'])
         ->name('progress-proyek.dokumentasi.store');
-    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/view', [ProgressProyekController::class, 'viewDocumentation'])
+    Route::get('progress-proyek/{progressProyek}/dokumentasi/{dokumentasi}/view', [ProgressProyekController::class, 'viewDocumentation'])
         ->name('progress-proyek.dokumentasi.view');
-    Route::get('progress-proyek/{progress_proyek}/dokumentasi/{dokumentasi}/download', [ProgressProyekController::class, 'downloadDocumentation'])
+    Route::get('progress-proyek/{progressProyek}/dokumentasi/{dokumentasi}/download', [ProgressProyekController::class, 'downloadDocumentation'])
         ->name('progress-proyek.dokumentasi.download');
     Route::resource('progress-proyek', ProgressProyekController::class)
         ->parameters(['progress-proyek' => 'progressProyek'])
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+    Route::post('progress-proyek/{progressProyek}/submit', [ProgressProyekController::class, 'submit'])
+        ->name('progress-proyek.submit');
+    Route::post('progress-proyek/{progressProyek}/review', [ProgressProyekController::class, 'review'])
+        ->name('progress-proyek.review');
 
     Route::get('/weekly-documentation', [WeeklyDocumentationController::class, 'index'])
         ->name('weekly-documentation.index');

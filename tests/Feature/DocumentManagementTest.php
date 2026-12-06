@@ -123,7 +123,7 @@ it('blocks unauthorized document operations and target project changes', functio
         'status' => 'Perencanaan',
     ]);
 
-    $this->actingAs($this->outsider)->get(route('dokumen-proyek.index'))->assertOk()->assertDontSee($document->nama_dokumen);
+    $this->actingAs($this->outsider)->get(route('dokumen-proyek.index'))->assertRedirect(route('project-selection.index', 'dokumen'));
     $this->actingAs($this->outsider)->get(route('dokumen-proyek.edit', $document))->assertForbidden();
     $this->actingAs($this->outsider)->put(route('dokumen-proyek.update', $document), [
         'proyek_id' => $otherProject->id,

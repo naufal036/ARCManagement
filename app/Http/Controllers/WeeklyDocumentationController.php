@@ -17,7 +17,7 @@ use Illuminate\View\View;
 
 class WeeklyDocumentationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $weeklyDocumentationAvailable = Schema::hasTable('weekly_documentations')
             && Schema::hasTable('weekly_documentation_photos');
@@ -31,14 +31,17 @@ class WeeklyDocumentationController extends Controller
             'week_number' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
+        if (! $request->filled('project_id')) {
+            return redirect()->route('project-selection.index', 'foto-dokumentasi');
+        }
 
         $projects = $this->accessibleProjectQuery()
-            ->select(['id', 'nama_proyek', 'lokasi'])
+            ->select(['id', 'nama_proyek', 'kode_proyek', 'tanggal_mulai', 'tanggal_selesai', 'nilai_kontrak', 'waktu_pengerjaan', 'status', 'cover_image_path', 'lokasi', 'klien_id'])
+            ->with('klien')
             ->with(['weeklyDocumentations' => fn (HasMany $query) => $query->orderBy('week_number')])
             ->orderBy('nama_proyek')
             ->get();
-        $selectedProject = $projects->firstWhere('id', (int) ($filters['project_id'] ?? 0))
-            ?? $projects->first();
+        $selectedProject = $projects->firstWhere('id', (int) $filters['project_id']);
 
         if ($selectedProject !== null && $weeklyDocumentationAvailable) {
             $selectedProject->load(['weeklyDocumentations.photos']);
@@ -138,7 +141,7 @@ class WeeklyDocumentationController extends Controller
     private function accessibleProjectQuery(): Builder
     {
         $query = Proyek::query();
-        if (! in_array(Auth::user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
+        if (! in_array(Auth::user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true)) {
             $assignments = ProjectAssignment::query()->where('user_id', Auth::id());
             if (Schema::hasColumn('project_assignments', 'status')) {
                 $assignments->where('status', 'active');

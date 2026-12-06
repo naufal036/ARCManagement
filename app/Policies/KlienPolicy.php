@@ -24,16 +24,16 @@ class KlienPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
     }
 
     public function update(User $user, Klien $klien): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
     }
 
     public function delete(User $user, Klien $klien): bool
     {
-        return $user->role?->name === 'Staff Administrasi';
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis'], true);
     }
 }

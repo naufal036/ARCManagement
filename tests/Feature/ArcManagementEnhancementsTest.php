@@ -109,6 +109,7 @@ it('combines client and format filters on the document index', function (): void
     ]);
 
     $response = $this->actingAs($user)->get(route('dokumen-proyek.index', [
+        'proyek_id' => $project->id,
         'client_id' => $client->id,
         'format' => 'pdf',
     ]));

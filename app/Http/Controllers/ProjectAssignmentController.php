@@ -8,6 +8,7 @@ use App\Models\Proyek;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -56,6 +57,24 @@ class ProjectAssignmentController extends Controller
         $status = $validated['status'] ?? 'active';
 
         if ($status === 'active') {
+            if (DB::getDriverName() === 'sqlite') {
+                $alreadyAssigned = ProjectAssignment::query()
+                    ->where('project_id', $validated['project_id'])
+                    ->where('user_id', $validated['user_id'])
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($alreadyAssigned) {
+                    return back()
+                        ->withInput()
+                        ->withErrors(['user_id' => 'Pengguna sudah terdaftar aktif pada proyek ini.']);
+                }
+
+                $assignment = ProjectAssignment::create($validated);
+
+                return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
+            }
+
             try {
                 // Memanggil Stored Procedure `sp_tambah_penugasan_tim` (START TRANSACTION -> Validasi -> COMMIT/ROLLBACK)
                 DB::statement('CALL sp_tambah_penugasan_tim(?, ?, ?, ?, ?)', [
@@ -122,7 +141,7 @@ class ProjectAssignmentController extends Controller
         return redirect()->route('project-assignment.index')->with('success', 'Penugasan tim berhasil dihapus.');
     }
 
-    private function visibleProjects(Request $request): \Illuminate\Support\Collection
+    private function visibleProjects(Request $request): Collection
     {
         $query = Proyek::query()->orderBy('nama_proyek');
 

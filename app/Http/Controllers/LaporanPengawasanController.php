@@ -8,19 +8,24 @@ use App\Models\Proyek;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class LaporanPengawasanController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (! $request->filled('project_id')) {
+            return redirect()->route('project-selection.index', 'laporan-pengawasan');
+        }
         $reportingAvailable = Schema::hasTable('laporan_pengawasans');
         $projects = $this->accessibleProjects();
+        $selectedProject = $projects->firstWhere('id', $request->integer('project_id'));
+        abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
         $reports = $reportingAvailable
             ? LaporanPengawasan::with(['proyek', 'user'])
                 ->whereIn('proyek_id', $projects->pluck('id'))
@@ -41,9 +46,11 @@ class LaporanPengawasanController extends Controller
             : new LengthAwarePaginator([], 0, 12, 1, ['path' => $request->url()]);
 
         $summaryQuery = $reportingAvailable ? LaporanPengawasan::query()->whereIn('proyek_id', $projects->pluck('id')) : null;
+
         return view('laporan-pengawasan.index', [
             'reports' => $reports,
             'projects' => $projects,
+            'selectedProject' => $selectedProject,
             'reportingAvailable' => $reportingAvailable,
             'totalReports' => $summaryQuery?->count() ?? 0,
             'draftReports' => $summaryQuery ? (clone $summaryQuery)->where('status', 'Draft')->count() : 0,
@@ -183,6 +190,7 @@ class LaporanPengawasanController extends Controller
         }
 
         unset($data['photos']);
+
         return $data;
     }
 
