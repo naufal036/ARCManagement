@@ -1,11 +1,7 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div><p class="text-sm font-medium text-[#2A6F97]">Arsip proyek</p><h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">Dokumen Proyek</h2></div>
-            <div class="flex gap-2"><a href="{{ route('kategori-dokumen.index') }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">Kategori</a><a href="{{ route('dokumen-proyek.create') }}" class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Tambah Dokumen</a></div>
-        </div>
-    </x-slot>
     <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$selectedProject" active-tab="documents" />
+        <div class="flex flex-wrap justify-end gap-2"><a href="{{ route('kategori-dokumen.index') }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">Kategori</a><a href="{{ route('dokumen-proyek.create', ['proyek_id' => $selectedProject->id]) }}" class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Tambah Dokumen</a></div>
         @if (session('success')) <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div> @endif
         @if (session('error')) <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div> @endif
         <section class="grid gap-4 sm:grid-cols-3">

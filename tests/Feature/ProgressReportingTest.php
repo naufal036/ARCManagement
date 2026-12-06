@@ -6,15 +6,19 @@ use App\Models\ProgressDokumentasi;
 use App\Models\ProgressProyek;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
+use App\Models\Role;
 use App\Models\User;
+use App\Services\ProgressAnalyticsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Storage::fake('local');
+    $role = Role::create(['name' => 'Staf Teknis']);
 
     $this->user = User::factory()->create([
         'email_verified_at' => now(),
+        'role_id' => $role->id,
     ]);
 
     $klien = Klien::create([
@@ -68,10 +72,47 @@ it('allows an authenticated user to view the progress index', function (): void 
     ]);
 
     $this->actingAs($this->user)
-        ->get(route('progress-proyek.index'))
+        ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertOk()
         ->assertSee($progress->proyek->nama_proyek)
         ->assertSee('42.50');
+});
+
+it('requires project context before opening the progress workspace', function (): void {
+    $this->actingAs($this->user)
+        ->get(route('progress-proyek.index'))
+        ->assertRedirect(route('project-selection.index', 'progress-perencanaan'));
+});
+
+it('rejects a duplicate weekly period and a decreasing cumulative value', function (): void {
+    ProgressProyek::create(progressPayload($this->proyek->id) + [
+        'user_id' => $this->user->id,
+        'tanggal_laporan' => '2026-11-15',
+        'persentase_progress' => 42,
+    ]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), progressPayload($this->proyek->id) + ['action' => 'draft'])
+        ->assertSessionHasErrors('tanggal_laporan');
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), array_merge(progressPayload($this->proyek->id), [
+            'tanggal_laporan' => '2026-11-22',
+            'persentase_progress' => 30,
+            'action' => 'draft',
+        ]))
+        ->assertSessionHasErrors('persentase_progress');
+});
+
+it('submits a weekly progress report for validation', function (): void {
+    $progress = ProgressProyek::create(progressPayload($this->proyek->id) + ['user_id' => $this->user->id]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.submit', $progress))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('progress_proyek', ['id' => $progress->id, 'status_validasi' => 'submitted']);
 });
 
 it('redirects guests away from every progress page', function (): void {
@@ -96,6 +137,44 @@ it('validates and stores a progress report for the authenticated user', function
         'user_id' => $this->user->id,
         'persentase_progress' => 42.50,
     ]);
+});
+
+it('stores weekly realization separately and calculates cumulative progress for the project', function (): void {
+    $firstPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-01',
+        'persentase_progress' => 0,
+        'week_number' => 1,
+        'rencana_mingguan' => 7.5,
+        'realisasi_mingguan' => 5,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $firstPayload)->assertRedirect();
+
+    $secondPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-08',
+        'persentase_progress' => 0,
+        'week_number' => 2,
+        'rencana_mingguan' => 8,
+        'realisasi_mingguan' => 7,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $secondPayload)->assertRedirect();
+
+    $this->assertDatabaseHas('progress_proyek', [
+        'proyek_id' => $this->proyek->id,
+        'week_number' => 2,
+        'weekly_realization' => 7,
+        'persentase_progress' => 12,
+    ]);
+
+    $curve = app(ProgressAnalyticsService::class)->forProject($this->proyek->fresh());
+
+    expect($curve['actualWeekly'][0])->toBe(5.0)
+        ->and($curve['actualWeekly'][1])->toBe(7.0)
+        ->and($curve['actualCumulative'][0])->toBe(5.0)
+        ->and($curve['actualCumulative'][1])->toBe(12.0)
+        ->and($curve['plannedWeekly'][0])->toBe(7.5)
+        ->and($curve['plannedWeekly'][1])->toBe(8.0);
 });
 
 it('rejects invalid progress input', function (): void {
@@ -225,7 +304,7 @@ it('deletes documentation records and files when a report is deleted', function 
 
     $this->actingAs($this->user)
         ->delete(route('progress-proyek.destroy', $progress))
-        ->assertRedirect(route('progress-proyek.index'))
+        ->assertRedirect(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertSessionHas('success');
 
     $this->assertDatabaseMissing('progress_proyek', ['id' => $progress->id]);

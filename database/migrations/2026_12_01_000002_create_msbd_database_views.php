@@ -1,8 +1,10 @@
 <?php
+
 // [MSBD - TAHAP 2] Database VIEW (Ringkasan Proyek, Kontrak, Arsip, Kinerja Tim)
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -13,6 +15,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
+        $roleNameColumn = Schema::hasColumn('roles', 'nama_role') ? 'r.nama_role' : 'r.name';
+
         // =====================================================================
         // VIEW 1: vw_ringkasan_proyek
         // Fungsi: Menggabungkan profil proyek, nama klien, jenis pekerjaan,
@@ -86,7 +94,7 @@ return new class extends Migration
         //         seluruh addendum, nilai kontrak akhir setelah addendum,
         //         serta tanggal berakhir kontrak terbaru secara otomatis.
         // =====================================================================
-        DB::statement("
+        DB::statement('
             CREATE OR REPLACE VIEW vw_rekap_kontrak_addendum AS
             SELECT
                 c.id AS contract_id,
@@ -117,7 +125,7 @@ return new class extends Migration
                 FROM contract_addendums
                 GROUP BY contract_id
             ) ca ON ca.contract_id = c.id
-        ");
+        ');
 
         // =====================================================================
         // VIEW 3: vw_arsip_dokumen_lengkap
@@ -125,7 +133,7 @@ return new class extends Migration
         //         total revisi/versi, nama file versi terbaru, ekstensi,
         //         ukuran file, dan nama staf yang terakhir mengunggahnya.
         // =====================================================================
-        DB::statement("
+        DB::statement('
             CREATE OR REPLACE VIEW vw_arsip_dokumen_lengkap AS
             SELECT
                 dp.id AS dokumen_id,
@@ -161,7 +169,7 @@ return new class extends Migration
                 ON vd.dokumen_proyek_id = dp.id
                 AND vd.nomor_versi = v_stat.max_versi
             LEFT JOIN users u ON vd.user_id = u.id
-        ");
+        ');
 
         // =====================================================================
         // VIEW 4: vw_kinerja_tugas_tim
@@ -181,7 +189,7 @@ return new class extends Migration
                 u.id AS user_id,
                 u.name AS nama_anggota,
                 u.jabatan,
-                r.name AS nama_role,
+                {$roleNameColumn} AS nama_role,
                 COALESCE(t.total_tugas, 0) AS total_tugas,
                 COALESCE(t.tugas_selesai, 0) AS tugas_selesai,
                 COALESCE(t.tugas_berjalan, 0) AS tugas_berjalan,
@@ -209,6 +217,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::statement('DROP VIEW IF EXISTS vw_kinerja_tugas_tim');
         DB::statement('DROP VIEW IF EXISTS vw_arsip_dokumen_lengkap');
         DB::statement('DROP VIEW IF EXISTS vw_rekap_kontrak_addendum');

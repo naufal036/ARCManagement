@@ -1,18 +1,7 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <p class="text-sm font-medium text-[#0F766E]">Detail Proyek · {{ $proyek->kode_proyek }}</p>
-                <h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">{{ $proyek->nama_proyek }}</h2>
-            </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('proyek.edit', $proyek) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0A2342] px-5 text-sm font-semibold text-white hover:bg-[#12385E]">Edit Proyek</a>
-                <a href="{{ route('proyek.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7DFE8] px-4 text-sm font-semibold text-[#43546A] hover:bg-[#F5F8FA]">Kembali</a>
-            </div>
-        </div>
-    </x-slot>
-
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$proyek" :project-type-available="$projectTypeAvailable" />
+
         <div class="flex flex-wrap gap-3">
             <a href="{{ route('checklist.index', $proyek) }}" class="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white">Checklist Saya</a>
             @if (! $projectTypeAvailable || $proyek->project_type === 'Pengawasan')
@@ -21,28 +10,6 @@
             @endif
         </div>
         <section class="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_8px_24px_rgba(23,43,77,0.05)]">
-            <div class="relative overflow-hidden bg-[#172B4D] px-6 py-7 text-white sm:px-8">
-                @if ($proyek->cover_image_path)
-                    <img src="{{ asset('storage/'.$proyek->cover_image_path) }}" alt="Foto sampul {{ $proyek->nama_proyek }}" class="absolute inset-0 h-full w-full object-cover opacity-35">
-                    <div class="absolute inset-0 bg-[#172B4D]/75"></div>
-                @endif
-                <div class="relative z-10 max-w-3xl">
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-blue-200">
-                        <a href="{{ route('proyek.index') }}" class="hover:text-white">Projects</a>
-                        <span>/</span>
-                        <span>{{ $proyek->kode_proyek }}</span>
-                    </div>
-                    <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 class="text-3xl font-bold tracking-tight">{{ $proyek->nama_proyek }}</h1>
-                            <p class="mt-2 text-sm text-slate-300">{{ $proyek->klien?->nama_klien ?? 'Client belum diatur' }} · {{ $proyek->jenisPekerjaan?->nama_pekerjaan ?? 'Project' }}</p>
-                        </div>
-                        <span class="w-fit rounded-full bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white">{{ $proyek->status }}</span>
-                    </div>
-                </div>
-                <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-blue-300/20"></div>
-                <div class="pointer-events-none absolute right-10 top-12 h-40 w-40 rounded-full border border-blue-300/20"></div>
-            </div>
             <div class="grid gap-4 border-b border-[#E2E8F0] px-6 py-5 sm:grid-cols-4 sm:px-8">
                 <div>
                     <p class="text-xs uppercase tracking-wide text-[#64748B]">Klien / Instansi</p>
@@ -63,13 +30,6 @@
                     <p class="text-xs uppercase tracking-wide text-[#64748B]">Progress reports</p>
                     <p class="mt-1 text-sm font-semibold text-[#2563EB]">{{ $proyek->progressProyek->count() }} laporan</p>
                 </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
-                <a href="#folders" class="rounded-xl bg-[#EFF6FF] px-4 py-2.5 text-sm font-semibold text-[#2563EB]">Folders</a>
-                <a href="{{ route('dokumen-proyek.index', ['proyek_id' => $proyek->id]) }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#64748B] transition hover:bg-[#F4F7FB]">Documents</a>
-                <a href="{{ route('progress-proyek.index', ['project_id' => $proyek->id]) }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#64748B] transition hover:bg-[#F4F7FB]">Progress</a>
-                <a href="{{ route('project-assignment.index', ['project_id' => $proyek->id]) }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#64748B] transition hover:bg-[#F4F7FB]">Team</a>
-                <a href="{{ route('contract.index', ['project_id' => $proyek->id]) }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#64748B] transition hover:bg-[#F4F7FB]">Contract</a>
             </div>
             <div id="folders" class="p-6 sm:p-8">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

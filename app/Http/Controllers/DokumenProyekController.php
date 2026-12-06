@@ -27,7 +27,7 @@ class DokumenProyekController extends Controller
 {
     public function __construct(private readonly DokumenFileService $fileService) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
         $filters = $request->validate([
@@ -44,6 +44,9 @@ class DokumenProyekController extends Controller
             'revised_from' => ['nullable', 'date'],
             'revised_to' => ['nullable', 'date', 'after_or_equal:revised_from'],
         ]);
+        if (! $request->filled('proyek_id')) {
+            return redirect()->route('project-selection.index', 'dokumen');
+        }
 
         $formatExtensions = [
             'pdf' => ['pdf'],
@@ -53,7 +56,11 @@ class DokumenProyekController extends Controller
             'archive' => ['zip', 'rar'],
         ];
 
-        $visibleDocuments = $this->visibleDocuments($user);
+        $proyeks = $this->visibleProjects($user);
+        $selectedProject = $proyeks->firstWhere('id', (int) $filters['proyek_id']);
+        abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
+        Gate::authorize('view', $selectedProject);
+        $visibleDocuments = $this->visibleDocuments($user)->where('proyek_id', $selectedProject->id);
         $query = (clone $visibleDocuments)
             ->with(['proyek.klien', 'kategoriDokumen', 'versiTerbaru.pengunggah'])
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->where('nama_dokumen', 'like', '%'.$search.'%')->orWhere('nomor_dokumen', 'like', '%'.$search.'%')))
@@ -72,7 +79,8 @@ class DokumenProyekController extends Controller
 
         return view('dokumen-proyek.index', [
             'dokumenProyek' => $query->paginate(12)->withQueryString(),
-            'proyeks' => $this->visibleProjects($user),
+            'proyeks' => $proyeks,
+            'selectedProject' => $selectedProject,
             'klien' => Klien::query()
                 ->whereIn('id', $this->visibleProjectQuery($user)->select('klien_id'))
                 ->orderBy('nama_klien')

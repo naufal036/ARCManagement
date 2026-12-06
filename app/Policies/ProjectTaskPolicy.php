@@ -29,7 +29,7 @@ class ProjectTaskPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
     }
 
     public function update(User $user, ProjectTask $task): bool

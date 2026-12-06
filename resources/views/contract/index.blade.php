@@ -18,6 +18,7 @@
     @endphp
 
     <x-slot name="header">
+        @if (! $selectedProject)
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-[#2563EB]">Kontrak &amp; legal</p>
@@ -29,9 +30,16 @@
                 </a>
             @endcan
         </div>
+        @endif
     </x-slot>
 
     <div class="space-y-6 px-4 py-6 sm:px-6">
+        @if ($selectedProject)
+            <x-project-identity-header :proyek="$selectedProject" active-tab="contracts" />
+            @can('create', \App\Models\Contract::class)
+                <div class="flex justify-end"><a href="{{ route('contract.create', ['project_id' => $selectedProject->id]) }}" class="arc-button arc-button--primary">Tambah Kontrak</a></div>
+            @endcan
+        @endif
         @if (session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                 {{ session('success') }}

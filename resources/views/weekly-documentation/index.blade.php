@@ -14,6 +14,9 @@
     </x-slot>
 
     <div class="space-y-6 px-4 pt-6 sm:px-6">
+        @if ($selectedProject)
+            <x-project-identity-header :proyek="$selectedProject" active-tab="photos" :project-type-available="false" />
+        @endif
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ([
                 ['label' => 'Total foto', 'value' => $documentationStats['photos'], 'suffix' => ''],

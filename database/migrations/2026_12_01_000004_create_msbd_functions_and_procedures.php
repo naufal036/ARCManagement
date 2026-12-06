@@ -9,12 +9,16 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         // =====================================================================
         // STORED FUNCTIONS (3 Fungsi)
         // =====================================================================
 
         DB::unprepared('DROP FUNCTION IF EXISTS fn_hitung_nilai_kontrak_akhir');
-        DB::unprepared("
+        DB::unprepared('
             CREATE FUNCTION fn_hitung_nilai_kontrak_akhir(p_contract_id BIGINT UNSIGNED)
             RETURNS DECIMAL(15,2)
             READS SQL DATA
@@ -33,10 +37,10 @@ return new class extends Migration
 
                 RETURN v_awal + v_tambahan;
             END
-        ");
+        ');
 
         DB::unprepared('DROP FUNCTION IF EXISTS fn_persentase_progress_proyek');
-        DB::unprepared("
+        DB::unprepared('
             CREATE FUNCTION fn_persentase_progress_proyek(p_proyek_id BIGINT UNSIGNED)
             RETURNS DECIMAL(5,2)
             READS SQL DATA
@@ -49,7 +53,7 @@ return new class extends Migration
 
                 RETURN v_progress;
             END
-        ");
+        ');
 
         DB::unprepared('DROP FUNCTION IF EXISTS fn_status_kesehatan_proyek');
         DB::unprepared("
@@ -208,6 +212,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::unprepared('DROP PROCEDURE IF EXISTS sp_rekap_dokumen_per_kategori');
         DB::unprepared('DROP PROCEDURE IF EXISTS sp_tambah_penugasan_tim');
         DB::unprepared('DROP PROCEDURE IF EXISTS sp_laporan_rekap_proyek');

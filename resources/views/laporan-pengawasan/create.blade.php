@@ -1,17 +1,16 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
             <div>
-                <p class="text-sm font-medium text-[#2563EB]">{{ $project->kode_proyek }} · {{ $project->nama_proyek }}</p>
-                <h2 class="text-2xl font-bold text-[#0A2342]">Buat Laporan Pengawasan</h2>
+                <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2864D9]">Field supervision</p>
+                <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#17243A]">Buat Laporan Pengawasan</h2>
             </div>
-            <a href="{{ route('laporan-pengawasan.index') }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
-                Kembali
-            </a>
         </div>
     </x-slot>
 
     <div class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-project-identity-header :proyek="$project" :project-type-available="false" active-tab="reports" />
+
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
                 <ul class="list-inside list-disc text-sm">

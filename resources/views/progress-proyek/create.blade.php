@@ -1,13 +1,9 @@
 
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Tambah Progress Proyek
-        </h2>
-    </x-slot>
-
     <div class="py-8">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+
+            <x-project-identity-header :proyek="$project" active-tab="progress" />
 
             <div class="bg-white p-6 rounded-lg shadow-sm">
 
@@ -41,6 +37,24 @@
                         @enderror
                     </div>
 
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div class="mb-4">
+                            <label for="week_number" class="block text-sm font-medium mb-2">Minggu ke-</label>
+                            <input id="week_number" type="number" name="week_number" min="1" step="1" value="{{ old('week_number', $suggestedWeek) }}" class="w-full border-gray-300 rounded-lg">
+                            @error('week_number') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="rencana_mingguan" class="block text-sm font-medium mb-2">Rencana minggu ini (%)</label>
+                            <input id="rencana_mingguan" type="number" name="rencana_mingguan" min="0" max="100" step="0.01" value="{{ old('rencana_mingguan') }}" placeholder="Contoh: 7.50" class="w-full border-gray-300 rounded-lg">
+                            @error('rencana_mingguan') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="realisasi_mingguan" class="block text-sm font-medium mb-2">Realisasi minggu ini (%)</label>
+                            <input id="realisasi_mingguan" type="number" name="realisasi_mingguan" min="0" max="100" step="0.01" value="{{ old('realisasi_mingguan') }}" placeholder="Contoh: 6.50" class="w-full border-gray-300 rounded-lg">
+                            @error('realisasi_mingguan') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
                     <!-- Tanggal Laporan -->
                     <div class="mb-4">
                         <label class="block text-sm font-medium mb-2">
@@ -50,7 +64,6 @@
                         <input type="date"
                             name="tanggal_laporan"
                             value="{{ old('tanggal_laporan', date('Y-m-d')) }}"
-                            required
                             class="w-full border-gray-300 rounded-lg">
 
                         @error('tanggal_laporan')
@@ -70,7 +83,7 @@
                             max="100"
                             step="0.01"
                             value="{{ old('persentase_progress') }}"
-                            placeholder="Contoh: 75"
+                            placeholder="Fallback lama, contoh: 75"
                             required
                             class="w-full border-gray-300 rounded-lg">
 
@@ -167,17 +180,18 @@
                     @endif
 
                     <!-- Tombol -->
-                    <div class="flex justify-between">
+                    <div class="flex flex-wrap justify-between gap-2">
 
-                        <a href="{{ route('progress-proyek.index') }}"
+                        <a href="{{ route('progress-proyek.index', ['project_id' => $project->id]) }}"
                            class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">
                             Kembali
                         </a>
 
-                        <button type="submit"
+                        <button type="submit" name="action" value="draft"
                             class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
-                            Simpan Progress
+                            Simpan Draft
                         </button>
+                        <button type="submit" name="action" value="submit" class="bg-[#0A2342] hover:bg-[#123B63] text-white px-4 py-2 rounded-lg">Ajukan Laporan</button>
 
                     </div>
 

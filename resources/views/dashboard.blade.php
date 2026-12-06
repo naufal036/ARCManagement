@@ -5,17 +5,14 @@
                 <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2563EB]">Ringkasan Ruang Kerja</p>
                 <h2 class="text-2xl font-bold tracking-tight text-[#172B4D]">Selamat Datang di ARC Management</h2>
             </div>
-            <p class="text-sm text-[#64748B]">Pantau proyek, dokumen, dan tim dalam satu tempat.</p>
+            <div class="flex items-center gap-2 text-sm text-[#68758A]">
+                <svg class="h-4 w-4 text-[#2864D9]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                <span>{{ now()->format('d M Y') }}</span>
+            </div>
         </div>
     </x-slot>
 
     <div class="space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-        <section class="relative overflow-hidden rounded-2xl bg-[#172B4D] px-6 py-7 text-white shadow-[0_14px_32px_rgba(23,43,77,0.18)] sm:px-8 sm:py-9">
-            <div class="relative z-10 max-w-xl"><p class="text-sm font-semibold text-blue-200">Manajemen Proyek &amp; Dokumen</p><h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Ruang kerja terpusat untuk proyek yang lebih terkendali.</h1><p class="mt-4 max-w-lg text-sm leading-6 text-slate-300">Kelola proyek, dokumen, dan aktivitas tim konstruksi dengan visibilitas yang lebih jelas.</p></div>
-            <div class="pointer-events-none absolute -right-8 -top-10 h-72 w-72 rounded-full border border-blue-300/20"></div><div class="pointer-events-none absolute right-10 top-10 h-48 w-48 rounded-full border border-blue-300/20"></div>
-            <svg class="pointer-events-none absolute bottom-0 right-4 hidden h-52 w-[28rem] text-[#2563EB]/40 lg:block" viewBox="0 0 448 210" fill="none" aria-hidden="true"><path d="M30 210V88l78-42v164M108 210V34l78-30v206M186 210V70l78-34v174M264 210V18l78 30v162M342 210V90l76-40v160" stroke="currentColor" stroke-width="3"/><path d="M58 108h20M58 132h20M58 156h20M136 64h20M136 88h20M136 112h20M214 96h20M214 120h20M292 62h20M292 86h20M370 112h20M370 136h20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-        </section>
-
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             @foreach ([
                 ['label' => 'Total Proyek', 'value' => $totalProyek, 'route' => 'proyek.index', 'tone' => 'navy', 'icon' => 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
@@ -56,6 +53,52 @@
                     <p class="text-sm text-[#5B6B80]">Belum ada data proyek.</p>
                 @endforelse
             </div>
+        </section>
+
+        @php $maxStatusTotal = max(1, (int) $jumlahProyekPerStatus->max('total')); @endphp
+        <section class="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+            <article class="arc-card overflow-hidden">
+                <div class="flex flex-col gap-1 border-b border-[#E2E7EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div>
+                        <p class="arc-eyebrow">Portfolio analytics</p>
+                        <h3 class="mt-1 text-lg font-bold text-[#17243A]">Distribusi status proyek</h3>
+                    </div>
+                    <span class="text-xs font-medium text-[#68758A]">Data aktual sistem</span>
+                </div>
+                <div class="space-y-5 px-5 py-6 sm:px-6">
+                    @forelse ($jumlahProyekPerStatus as $status)
+                        <div>
+                            <div class="mb-2 flex items-center justify-between gap-4 text-sm">
+                                <span class="font-semibold text-[#17243A]">{{ $status->status }}</span>
+                                <span class="font-bold text-[#2864D9]">{{ number_format($status->total) }}</span>
+                            </div>
+                            <div class="h-2 overflow-hidden rounded-full bg-[#EAF1FF]" role="progressbar" aria-label="{{ $status->status }}" aria-valuenow="{{ $status->total }}" aria-valuemin="0" aria-valuemax="{{ $maxStatusTotal }}">
+                                <div class="h-full rounded-full bg-[#2864D9] transition-all" style="width: {{ min(100, (($status->total / $maxStatusTotal) * 100)) }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-5 py-8 text-center text-sm text-[#68758A]">Belum ada data status proyek.</div>
+                    @endforelse
+                </div>
+            </article>
+
+            <article class="arc-card overflow-hidden">
+                <div class="border-b border-[#E2E7EF] px-5 py-4 sm:px-6">
+                    <p class="arc-eyebrow">Operational shortcuts</p>
+                    <h3 class="mt-1 text-lg font-bold text-[#17243A]">Akses cepat</h3>
+                </div>
+                <div class="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-1 sm:p-6">
+                    <a href="{{ route('proyek.create') }}" class="group flex items-center justify-between rounded-xl border border-[#E2E7EF] p-4 transition hover:border-[#2864D9] hover:bg-[#F8FAFC]">
+                        <span><span class="block text-sm font-bold text-[#17243A]">Registrasi proyek</span><span class="mt-1 block text-xs text-[#68758A]">Buat proyek baru</span></span><span class="text-xl text-[#2864D9] transition group-hover:translate-x-1" aria-hidden="true">→</span>
+                    </a>
+                    <a href="{{ route('dokumen-proyek.create') }}" class="group flex items-center justify-between rounded-xl border border-[#E2E7EF] p-4 transition hover:border-[#2864D9] hover:bg-[#F8FAFC]">
+                        <span><span class="block text-sm font-bold text-[#17243A]">Tambah dokumen</span><span class="mt-1 block text-xs text-[#68758A]">Simpan arsip proyek</span></span><span class="text-xl text-[#2864D9] transition group-hover:translate-x-1" aria-hidden="true">→</span>
+                    </a>
+                    <a href="{{ route('progress-proyek.create') }}" class="group flex items-center justify-between rounded-xl border border-[#E2E7EF] p-4 transition hover:border-[#2864D9] hover:bg-[#F8FAFC]">
+                        <span><span class="block text-sm font-bold text-[#17243A]">Catat progress</span><span class="mt-1 block text-xs text-[#68758A]">Perbarui kondisi lapangan</span></span><span class="text-xl text-[#2864D9] transition group-hover:translate-x-1" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </article>
         </section>
 
         <div class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">

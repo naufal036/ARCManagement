@@ -7,9 +7,13 @@ use App\Models\DokumenProyek;
 use App\Models\JenisPekerjaan;
 use App\Models\Klien;
 use App\Models\ProgressProyek;
+use App\Models\ProjectAssignment;
+use App\Models\ProjectTask;
 use App\Models\Proyek;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -25,20 +29,21 @@ class DashboardController extends Controller
             ->when(! $isFullAccess, fn ($query) => $query->whereHas('projectAssignments', fn ($assignmentQuery) => $assignmentQuery->where('user_id', $user->id)));
         $projectIds = (clone $visibleProjects)->pluck('id');
 
-        // Mengambil data dari Database VIEW `vw_ringkasan_proyek` + Stored Function `fn_status_kesehatan_proyek()`
-        $ringkasanProyekView = DB::table('vw_ringkasan_proyek')
-            ->selectRaw('vw_ringkasan_proyek.*, fn_status_kesehatan_proyek(proyek_id) AS indikator_jadwal')
-            ->whereIn('proyek_id', $projectIds)
-            ->orderByDesc('proyek_id')
-            ->get();
-
-        // Mengambil data dari Database VIEW `vw_kinerja_tugas_tim`
-        $kinerjaTimView = DB::table('vw_kinerja_tugas_tim')
-            ->whereIn('proyek_id', $projectIds)
-            ->when(! $isFullAccess, fn ($query) => $query->where('user_id', $user->id))
-            ->orderBy('nama_proyek')
-            ->orderBy('nama_anggota')
-            ->get();
+        try {
+            $ringkasanProyekView = DB::table('vw_ringkasan_proyek')
+                ->selectRaw('vw_ringkasan_proyek.*, fn_status_kesehatan_proyek(proyek_id) AS indikator_jadwal')
+                ->whereIn('proyek_id', $projectIds)
+                ->orderByDesc('proyek_id')
+                ->get();
+            $kinerjaTimView = DB::table('vw_kinerja_tugas_tim')
+                ->whereIn('proyek_id', $projectIds)
+                ->when(! $isFullAccess, fn ($query) => $query->where('user_id', $user->id))
+                ->orderBy('nama_proyek')
+                ->orderBy('nama_anggota')
+                ->get();
+        } catch (QueryException) {
+            [$ringkasanProyekView, $kinerjaTimView] = $this->buildDashboardFallback($projectIds, $user->id, $isFullAccess);
+        }
 
         return view('dashboard', [
             'totalProyek' => $projectIds->count(),
@@ -70,5 +75,61 @@ class DashboardController extends Controller
             'ringkasanProyekView' => $ringkasanProyekView,
             'kinerjaTimView' => $kinerjaTimView,
         ]);
+    }
+
+    /** @return array{0: Collection, 1: Collection} */
+    private function buildDashboardFallback(object $projectIds, int $userId, bool $isFullAccess): array
+    {
+        $projects = Proyek::query()->with([
+            'klien',
+            'progressProyek',
+            'contracts',
+            'dokumenProyek',
+            'projectAssignments.user',
+            'projectAssignments.projectTasks',
+        ])->whereIn('id', $projectIds)->get();
+
+        $summary = $projects->map(function (Proyek $project): object {
+            $latestProgress = $project->progressProyek->max('persentase_progress') ?? 0;
+            $indicator = $project->status === 'Selesai' || $latestProgress >= 100
+                ? 'Selesai'
+                : ($project->tanggal_selesai?->isPast() ? 'Terlambat' : 'Sesuai Jadwal');
+
+            return (object) [
+                'proyek_id' => $project->id,
+                'kode_proyek' => $project->kode_proyek,
+                'nama_proyek' => $project->nama_proyek,
+                'nama_klien' => $project->klien?->nama_klien,
+                'total_nilai_kontrak_awal' => $project->contracts->sum('contract_value'),
+                'dokumen_disetujui' => $project->dokumenProyek->where('status_verifikasi', 'approved')->count(),
+                'jumlah_dokumen' => $project->dokumenProyek->count(),
+                'jumlah_anggota_tim' => $project->projectAssignments->where('status', 'active')->count(),
+                'progress_terakhir' => $latestProgress,
+                'indikator_jadwal' => $indicator,
+            ];
+        });
+
+        $team = $projects->flatMap(function (Proyek $project) use ($userId, $isFullAccess): array {
+            return $project->projectAssignments
+                ->when(! $isFullAccess, fn ($assignments) => $assignments->where('user_id', $userId))
+                ->map(function (ProjectAssignment $assignment) use ($project): object {
+                    $tasks = $assignment->projectTasks;
+                    $completed = $tasks->where('status', 'completed')->count();
+
+                    return (object) [
+                        'nama_anggota' => $assignment->user?->name ?? 'Pengguna',
+                        'nama_role' => $assignment->user?->role?->name,
+                        'nama_proyek' => $project->nama_proyek,
+                        'kode_proyek' => $project->kode_proyek,
+                        'role_in_project' => $assignment->role_in_project,
+                        'total_tugas' => $tasks->count(),
+                        'tugas_selesai' => $completed,
+                        'tugas_berjalan' => $tasks->whereNotIn('status', ['completed', 'cancelled'])->count(),
+                        'tugas_terlambat' => $tasks->filter(fn (ProjectTask $task): bool => $task->status !== 'completed' && $task->due_date?->isPast())->count(),
+                    ];
+                })->all();
+        });
+
+        return [$summary, collect($team)];
     }
 }

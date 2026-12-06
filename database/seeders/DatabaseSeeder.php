@@ -19,21 +19,18 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Staf Teknis', 'description' => 'Staf Teknis Proyek'],
         ];
 
-        $hasNamaRole = Schema::hasColumn('roles', 'nama_role');
+        $roleNameColumn = Schema::hasColumn('roles', 'nama_role') ? 'nama_role' : 'name';
 
         foreach ($roles as $role) {
-            $attributes = ['description' => $role['description']];
-            if ($hasNamaRole) {
-                $attributes['nama_role'] = $role['name'];
-            }
+            $attributes = [$roleNameColumn => $role['name'], 'description' => $role['description']];
 
             Role::query()->updateOrCreate(
-                ['name' => $role['name']],
+                [$roleNameColumn => $role['name']],
                 $attributes,
             );
         }
 
-        $adminRole = Role::query()->where('name', 'Admin')->firstOrFail();
+        $adminRole = Role::query()->where($roleNameColumn, 'Admin')->firstOrFail();
 
         $userAttributes = [
             'name' => 'Administrator',

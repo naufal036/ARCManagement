@@ -14,6 +14,7 @@
     @endphp
 
     <x-slot name="header">
+        @if (! $selectedProject)
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-[#2563EB]">Tim & penugasan</p>
@@ -23,9 +24,16 @@
                 Tambah Penugasan
             </a>
         </div>
+        @endif
     </x-slot>
 
     <div class="space-y-6 px-4 py-6 sm:px-6">
+        @if ($selectedProject)
+            <x-project-identity-header :proyek="$selectedProject" active-tab="team" />
+            @can('create', \App\Models\ProjectAssignment::class)
+                <div class="flex justify-end"><a href="{{ route('project-assignment.create', ['project_id' => $selectedProject->id]) }}" class="arc-button arc-button--primary">Tambah Penugasan</a></div>
+            @endcan
+        @endif
         @if (session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                 {{ session('success') }}
@@ -39,6 +47,7 @@
 
         <div class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
             <form method="GET" action="{{ route('project-assignment.index') }}" class="flex flex-wrap items-center gap-3">
+                <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari proyek, kode, anggota, atau role" class="min-w-[240px] flex-1 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
                 <select name="project_id" class="min-w-[200px] flex-1 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB] sm:flex-initial">
                     <option value="">Semua proyek</option>
                     @foreach ($proyeks as $proyek)
