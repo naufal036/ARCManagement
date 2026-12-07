@@ -11,9 +11,16 @@ use Illuminate\Support\Facades\Schema;
 
 class ProgressAnalyticsService
 {
+    public function __construct(private readonly KurvaSService $kurvaS) {}
+
     /** @return array<string, mixed> */
     public function forProject(Proyek $project): array
     {
+        $itemCurve = $this->kurvaS->forProject($project);
+        if ($itemCurve['hasWorkItems']) {
+            return $this->fromWorkItems($project, $itemCurve);
+        }
+
         $empty = [
             'labels' => [], 'planned' => [], 'actual' => [], 'plannedWeekly' => [], 'plannedCumulative' => [],
             'actualWeekly' => [], 'actualCumulative' => [], 'plannedOverrides' => [], 'actualOverrides' => [],
@@ -22,6 +29,7 @@ class ProgressAnalyticsService
             'baselineLabel' => 'Jadwal proyek belum lengkap.', 'weeks' => [], 'weeklyRows' => [],
             'latestReportDate' => null, 'projectionDate' => null, 'largestDeviation' => null,
             'trend' => 'Belum cukup data', 'weeklyFieldsAvailable' => $this->weeklyFieldsAvailable(),
+            'hasWorkItems' => false,
         ];
 
         if ($project->tanggal_mulai === null) {
@@ -105,6 +113,87 @@ class ProgressAnalyticsService
             'projectionDate' => $this->projectionDate($reports, $actualTotal), 'largestDeviation' => $largestDeviation,
             'trend' => $observedActuals->count() < 2 ? 'Belum cukup data' : ($observedActuals->last() >= $observedActuals->first() ? 'Meningkat' : 'Menurun'),
             'weeklyFieldsAvailable' => $usesWeeklyInput,
+            'hasWorkItems' => false,
+        ];
+    }
+
+    public function hasWorkItems(Proyek $project): bool
+    {
+        return $this->kurvaS->hasWorkItems($project);
+    }
+
+    /**
+     * @param  array<string, mixed>  $curve
+     * @return array<string, mixed>
+     */
+    private function fromWorkItems(Proyek $project, array $curve): array
+    {
+        $reports = $project->progressProyek()
+            ->whereNotNull('week_number')
+            ->with('user')
+            ->orderBy('week_number')
+            ->get();
+        $reportsByWeek = $reports->keyBy(fn (ProgressProyek $report): int => (int) $report->week_number);
+        $weeks = [];
+
+        foreach ($curve['weeks'] as $week) {
+            $report = $reportsByWeek->get($week['number']);
+            $weeks[] = [
+                'number' => $week['number'],
+                'start' => $week['start'],
+                'end' => $week['end'],
+                'plannedWeekly' => $week['planned'],
+                'planned' => $week['plannedCumulative'],
+                'actualWeekly' => $week['actual'],
+                'actual' => $week['actualCumulative'],
+                'deviation' => $week['deviation'],
+                'weeklyDeviation' => $week['actual'] - $week['planned'],
+                'report' => $report,
+                'hasEntries' => $week['hasEntries'],
+                'enteredAt' => $week['enteredAt'],
+                'enteredBy' => $week['enteredBy'],
+            ];
+        }
+
+        $currentWeek = $curve['currentWeek'];
+        $currentIndex = $currentWeek - 1;
+        $planned = $curve['plannedCumulative'];
+        $actual = $curve['actualCumulative'];
+        $observedActuals = collect($actual)->filter(fn (float $value): bool => $value > 0)->values();
+        $latestReport = $reports->sortBy('tanggal_laporan')->last();
+        $largestDeviation = collect($weeks)->sortByDesc(fn (array $week): float => abs($week['deviation']))->first();
+        $pendingReports = $currentWeek > 0
+            ? collect(range(1, $currentWeek))->filter(fn (int $number): bool => ! ($curve['hasEntriesByWeek'][$number] ?? false))->count()
+            : 0;
+
+        return [
+            'labels' => $curve['labels'],
+            'planned' => $planned,
+            'actual' => $actual,
+            'plannedWeekly' => $curve['plannedWeekly'],
+            'plannedCumulative' => $planned,
+            'actualWeekly' => $curve['actualWeekly'],
+            'actualCumulative' => $actual,
+            'plannedOverrides' => array_fill(0, $curve['totalWeeks'], null),
+            'actualOverrides' => array_fill(0, $curve['totalWeeks'], null),
+            'weeklyDeviationOverrides' => array_fill(0, $curve['totalWeeks'], null),
+            'cumulativeDeviationOverrides' => array_fill(0, $curve['totalWeeks'], null),
+            'currentWeek' => $currentWeek,
+            'plannedProgress' => $currentWeek > 0 ? $planned[$currentIndex] : null,
+            'actualProgress' => $currentWeek > 0 ? $actual[$currentIndex] : 0.0,
+            'deviation' => $currentWeek > 0 ? $curve['deviation'][$currentIndex] : null,
+            'pendingReports' => $pendingReports,
+            'totalWeeks' => $curve['totalWeeks'],
+            'baselineLabel' => 'Rencana dan realisasi dihitung berbobot dari biaya setiap uraian pekerjaan. Kumulatif dan deviasi dihitung ulang dari input mingguan tersimpan.',
+            'weeks' => $weeks,
+            'weeklyRows' => $weeks,
+            'latestReportDate' => $latestReport?->tanggal_laporan,
+            'projectionDate' => null,
+            'largestDeviation' => $largestDeviation,
+            'trend' => $observedActuals->count() < 2 ? 'Belum cukup data' : ($observedActuals->last() >= $observedActuals->first() ? 'Meningkat' : 'Menurun'),
+            'weeklyFieldsAvailable' => $this->weeklyFieldsAvailable(),
+            'hasWorkItems' => true,
+            'itemCurve' => $curve,
         ];
     }
 

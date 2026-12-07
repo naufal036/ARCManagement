@@ -9,6 +9,7 @@ use App\Http\Controllers\DokumenWorkflowController;
 use App\Http\Controllers\JenisPekerjaanController;
 use App\Http\Controllers\KategoriDokumenController;
 use App\Http\Controllers\KlienController;
+use App\Http\Controllers\KurvaSController;
 use App\Http\Controllers\LaporanArsipDokumenController;
 use App\Http\Controllers\LaporanDokumentasiController;
 use App\Http\Controllers\LaporanPengawasanController;
@@ -53,6 +54,13 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
     Route::post('/proyek/{proyek}/rab/submit', [ProjectRabController::class, 'submit'])->name('project-rab.submit');
     Route::post('/proyek/{proyek}/rab/validation', [ProjectRabController::class, 'validateRab'])->name('project-rab.validation');
     Route::get('/proyek/{proyek}/jadwal-kegiatan', [ProjectScheduleController::class, 'show'])->name('project-schedule.show');
+    Route::get('/proyek/{proyek}/kurva-s', [KurvaSController::class, 'show'])->name('kurva-s.show');
+    Route::post('/proyek/{proyek}/kurva-s/items', [KurvaSController::class, 'storeItem'])->name('kurva-s.items.store');
+    Route::put('/proyek/{proyek}/kurva-s/items/{item}', [KurvaSController::class, 'updateItem'])->name('kurva-s.items.update');
+    Route::delete('/proyek/{proyek}/kurva-s/items/{item}', [KurvaSController::class, 'destroyItem'])->name('kurva-s.items.destroy');
+    Route::put('/proyek/{proyek}/kurva-s/weeks', [KurvaSController::class, 'storeWeekly'])->name('kurva-s.weeks.store');
+    Route::get('/proyek/{proyek}/kurva-s/export/xlsx', [KurvaSController::class, 'exportExcel'])->name('kurva-s.export.xlsx');
+    Route::get('/proyek/{proyek}/kurva-s/export/pdf', [KurvaSController::class, 'exportPdf'])->name('kurva-s.export.pdf');
     Route::get('/rekapitulasi', [ProjectRecapController::class, 'index'])
         ->middleware('role:Admin,Direktur,Manager,Staf Teknis,Staff Teknik,Staff Administrasi')
         ->name('project-recap.index');

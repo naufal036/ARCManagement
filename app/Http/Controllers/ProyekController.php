@@ -11,8 +11,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -103,6 +103,7 @@ class ProyekController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('create', Proyek::class);
+
         return view('proyek.create', [
             'klien' => Klien::orderBy('nama_klien')->get(),
             'jenisPekerjaan' => JenisPekerjaan::query()->where('is_active', true)->orderBy('nama_pekerjaan')->get(),
@@ -116,6 +117,7 @@ class ProyekController extends Controller
     public function show(Proyek $proyek): View
     {
         Gate::authorize('view', $proyek);
+
         return view('proyek.show', [
             'proyek' => $proyek->load([
                 'klien',
@@ -198,6 +200,7 @@ class ProyekController extends Controller
     public function edit(Proyek $proyek): View
     {
         Gate::authorize('update', $proyek);
+
         return view('proyek.edit', [
             'proyek' => $proyek,
             'klien' => Klien::orderBy('nama_klien')->get(),
@@ -307,6 +310,8 @@ class ProyekController extends Controller
             'nama_kegiatan' => ['nullable', 'string', 'max:255'],
             'instansi' => ['nullable', 'string', 'max:255'],
             'lokasi' => ['nullable', 'string', 'max:255'],
+            'kabupaten_kota' => ['nullable', 'string', 'max:150'],
+            'provinsi' => ['nullable', 'string', 'max:150'],
             'waktu_pengerjaan' => ['nullable', 'integer', 'min:1'],
             'nama_kontrak' => ['nullable', 'string', 'max:255'],
             'nilai_kontrak' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
@@ -319,13 +324,13 @@ class ProyekController extends Controller
     private function availableProjectFields(): array
     {
         return array_fill_keys(array_keys($this->availableProjectRules()), true) + array_fill_keys([
-            'anggaran', 'nama_kegiatan', 'instansi', 'lokasi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'drive_url',
+            'anggaran', 'nama_kegiatan', 'instansi', 'lokasi', 'kabupaten_kota', 'provinsi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'drive_url',
         ], false);
     }
 
     private function submittedUnavailableProjectFields(Request $request): array
     {
-        $fields = ['anggaran', 'nama_kegiatan', 'instansi', 'lokasi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'drive_url'];
+        $fields = ['anggaran', 'nama_kegiatan', 'instansi', 'lokasi', 'kabupaten_kota', 'provinsi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'drive_url'];
 
         return array_values(array_filter(
             $fields,

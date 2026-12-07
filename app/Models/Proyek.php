@@ -27,7 +27,7 @@ class Proyek extends Model
         'deskripsi',
         'cover_image_path',
         'status',
-        'nama_kegiatan', 'instansi', 'lokasi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'project_type', 'drive_url',
+        'nama_kegiatan', 'instansi', 'lokasi', 'kabupaten_kota', 'provinsi', 'waktu_pengerjaan', 'nama_kontrak', 'nilai_kontrak', 'project_type', 'drive_url',
     ];
 
     protected function casts(): array
@@ -82,6 +82,11 @@ class Proyek extends Model
     public function checklistItems(): HasMany
     {
         return $this->hasMany(ChecklistItem::class, 'proyek_id');
+    }
+
+    public function kurvaSWeeklyEntries(): HasMany
+    {
+        return $this->hasMany(KurvaSWeeklyEntry::class, 'proyek_id');
     }
 
     public function weeklyDocumentations(): HasMany

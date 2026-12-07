@@ -5,6 +5,8 @@ use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 function createSupervisionReportForDashboard(Proyek $project, User $reporter, array $attributes = []): LaporanPengawasan
 {
@@ -42,6 +44,8 @@ it('filters reports and statistics to the selected project and report criteria',
     $projectB = Proyek::factory()->create(['nama_proyek' => 'Proyek Dashboard B']);
 
     createSupervisionReportForDashboard($projectA, $reporter, [
+        'nama_laporan' => 'Pemeriksaan Struktur',
+        'laporan_ke' => 'Mingguan Ke-1',
         'jenis_laporan' => 'Mingguan',
         'status' => 'Draft',
         'periode_mulai' => '2026-05-01',
@@ -49,6 +53,8 @@ it('filters reports and statistics to the selected project and report criteria',
         'catatan' => 'Pemeriksaan struktur beton.',
     ]);
     createSupervisionReportForDashboard($projectA, $reporter, [
+        'nama_laporan' => 'Pemeriksaan Harian',
+        'laporan_ke' => 'Harian Ke-1',
         'jenis_laporan' => 'Harian',
         'status' => 'Disetujui',
         'periode_mulai' => '2026-03-01',
@@ -62,23 +68,24 @@ it('filters reports and statistics to the selected project and report criteria',
     $this->actingAs($admin)
         ->get(route('laporan-pengawasan.index', [
             'project_id' => $projectA->getKey(),
-            'jenis_laporan' => 'Mingguan',
-            'status' => 'Draft',
-            'search' => 'Pengawas Satu',
-            'period_from' => '2026-05-01',
-            'period_to' => '2026-05-31',
+            'nama_laporan' => 'Struktur',
+            'laporan_ke' => 'Mingguan Ke-1',
         ]))
         ->assertOk()
         ->assertSee('id="project_id" name="project_id"', false)
         ->assertSee('Pemeriksaan struktur beton.')
+        ->assertSee('Pemeriksaan Struktur')
+        ->assertSee('Mingguan Ke-1')
         ->assertDontSee('Laporan proyek lain.')
+        ->assertDontSee('Pemeriksaan Harian')
         ->assertDontSee('2026-03-01')
         ->assertSee('Total Laporan')
         ->assertSee('>2<', false)
-        ->assertSee('Diajukan / Disetujui');
+        ->assertSee('1 laporan');
 });
 
-it('keeps supervision report draft, submission, detail, update, and delete flows working', function (): void {
+it('creates supervision reports directly and retains detail, update, and delete flows', function (): void {
+    Storage::fake('private');
     $role = Role::create(['name' => 'Staf Teknis']);
     $user = User::factory()->create(['role_id' => $role->getKey()]);
     $project = Proyek::factory()->create();
@@ -93,17 +100,60 @@ it('keeps supervision report draft, submission, detail, update, and delete flows
     $this->actingAs($user)
         ->post(route('laporan-pengawasan.store'), [
             'proyek_id' => $project->getKey(),
+            'nama_laporan' => 'Laporan Pengawasan Mingguan',
             'periode_mulai' => '2026-05-01',
             'periode_selesai' => '2026-05-07',
             'jenis_laporan' => 'Mingguan',
             'nama_pengawas' => $user->name,
-            'status' => 'Draft',
+            'photos' => [UploadedFile::fake()->image('pemeriksaan.jpg')],
         ])
         ->assertRedirect();
 
     $report = LaporanPengawasan::query()->firstOrFail();
     expect($report->user_id)->toBe($user->getKey());
-    $this->assertDatabaseHas('laporan_pengawasans', ['id' => $report->getKey(), 'status' => 'Draft']);
+    $this->assertDatabaseHas('laporan_pengawasans', [
+        'id' => $report->getKey(),
+        'status' => 'Diajukan',
+        'nama_laporan' => 'Laporan Pengawasan Mingguan',
+        'laporan_ke' => 'Mingguan Ke-1',
+    ]);
+    $this->assertDatabaseHas('activity_logs', [
+        'subject_type' => 'LaporanPengawasan',
+        'subject_id' => $report->getKey(),
+        'activity' => 'Create Laporan Pengawasan',
+    ]);
+    expect($report->photo_references)->toHaveCount(1);
+    Storage::disk('private')->assertExists($report->photo_references[0]['path']);
+
+    $this->actingAs($user)
+        ->post(route('laporan-pengawasan.store'), [
+            'proyek_id' => $project->getKey(),
+            'nama_laporan' => 'Laporan Mingguan Kedua',
+            'periode_mulai' => '2026-05-08',
+            'periode_selesai' => '2026-05-14',
+            'jenis_laporan' => 'Mingguan',
+        ])
+        ->assertRedirect();
+    $this->assertDatabaseHas('laporan_pengawasans', [
+        'proyek_id' => $project->getKey(),
+        'nama_laporan' => 'Laporan Mingguan Kedua',
+        'laporan_ke' => 'Mingguan Ke-2',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('laporan-pengawasan.store'), [
+            'proyek_id' => $project->getKey(),
+            'nama_laporan' => 'Laporan Harian Pertama',
+            'periode_mulai' => '2026-05-15',
+            'periode_selesai' => '2026-05-15',
+            'jenis_laporan' => 'Harian',
+        ])
+        ->assertRedirect();
+    $this->assertDatabaseHas('laporan_pengawasans', [
+        'proyek_id' => $project->getKey(),
+        'nama_laporan' => 'Laporan Harian Pertama',
+        'laporan_ke' => 'Harian Ke-1',
+    ]);
 
     $this->actingAs($user)
         ->get(route('laporan-pengawasan.show', $report))
@@ -111,6 +161,7 @@ it('keeps supervision report draft, submission, detail, update, and delete flows
 
     $this->actingAs($user)
         ->put(route('laporan-pengawasan.update', $report), [
+            'nama_laporan' => 'Laporan Pengawasan Mingguan Revisi',
             'periode_mulai' => '2026-05-01',
             'periode_selesai' => '2026-05-07',
             'jenis_laporan' => 'Mingguan',
@@ -119,6 +170,11 @@ it('keeps supervision report draft, submission, detail, update, and delete flows
         ->assertRedirect(route('laporan-pengawasan.show', $report));
 
     $this->assertDatabaseHas('laporan_pengawasans', ['id' => $report->getKey(), 'status' => 'Diajukan']);
+    $this->assertDatabaseHas('activity_logs', [
+        'subject_type' => 'LaporanPengawasan',
+        'subject_id' => $report->getKey(),
+        'activity' => 'Update Laporan Pengawasan',
+    ]);
 
     $this->actingAs($user)
         ->delete(route('laporan-pengawasan.destroy', $report))

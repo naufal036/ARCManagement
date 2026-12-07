@@ -16,17 +16,19 @@ use Throwable;
 
 class DokumenVersionUploadService
 {
-    private const MAX_BATCH_BYTES = 104857600;
+    private const MAX_BATCH_BYTES = 262144000;
 
     private const ALLOWED_EXTENSIONS = [
-        'pdf', 'dwg', 'dxf', 'doc', 'docx', 'xls', 'xlsx',
-        'png', 'jpg', 'jpeg', 'zip', 'rar', 'skp', 'ifc',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'dwg', 'dxf', 'dgn', 'cad',
+        'skp', 'ifc', 'jpg', 'jpeg', 'png', 'webp', 'zip', 'rar',
     ];
 
     private const MIME_TYPES = [
         'pdf' => ['application/pdf'],
         'dwg' => ['application/acad', 'application/octet-stream', 'application/x-dwg', 'image/vnd.dwg'],
         'dxf' => ['application/dxf', 'application/octet-stream', 'image/vnd.dxf', 'text/plain'],
+        'dgn' => ['application/octet-stream', 'application/vnd.dgn', 'application/x-dgn', 'image/vnd.dgn'],
+        'cad' => ['application/acad', 'application/octet-stream', 'application/vnd.cad', 'application/x-cad'],
         'doc' => ['application/msword', 'application/octet-stream'],
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
         'xls' => ['application/vnd.ms-excel', 'application/octet-stream'],
@@ -34,6 +36,7 @@ class DokumenVersionUploadService
         'png' => ['image/png'],
         'jpg' => ['image/jpeg'],
         'jpeg' => ['image/jpeg'],
+        'webp' => ['image/webp'],
         'zip' => ['application/zip', 'application/x-zip-compressed'],
         'rar' => ['application/vnd.rar', 'application/x-rar-compressed', 'application/octet-stream'],
         'skp' => ['application/octet-stream', 'application/vnd.sketchup.skp'],
@@ -45,6 +48,7 @@ class DokumenVersionUploadService
         'png' => ["\x89PNG\r\n\x1a\n"],
         'jpg' => ["\xFF\xD8\xFF"],
         'jpeg' => ["\xFF\xD8\xFF"],
+        'webp' => ['RIFF'],
         'zip' => ['PK'],
         'docx' => ['PK'],
         'xlsx' => ['PK'],
@@ -56,20 +60,16 @@ class DokumenVersionUploadService
     /** @param array<int, UploadedFile> $files */
     public function upload(Request $request, DokumenProyek $dokumenProyek, array $files): int
     {
-        if ($files === []) {
-            return 0;
-        }
-
         Gate::authorize('uploadVersion', $dokumenProyek);
         $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:20'],
-            'files.*' => ['required', 'file', 'max:51200'],
+            'files.*' => ['required', 'file', 'max:256000'],
             'catatan' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $totalBytes = array_sum(array_map(fn (UploadedFile $file): int => (int) $file->getSize(), $files));
         if ($totalBytes > self::MAX_BATCH_BYTES) {
-            throw ValidationException::withMessages(['files' => 'Ukuran total batch tidak boleh melebihi 100 MB.']);
+            throw ValidationException::withMessages(['files' => 'Ukuran total batch tidak boleh melebihi 250 MB.']);
         }
 
         $storedPaths = [];
@@ -87,7 +87,8 @@ class DokumenVersionUploadService
                     Gate::authorize('uploadVersion', $lockedDocument);
                     $nextVersion = ((int) $lockedDocument->versiDokumen()->max('nomor_versi')) + 1;
                     $previousStatus = $lockedDocument->verificationStatus()?->value;
-                    $lockedDocument->status_verifikasi = DokumenVerificationStatus::Draft;
+                    $lockedDocument->status_verifikasi = DokumenVerificationStatus::PendingReview;
+                    $lockedDocument->verification_cycle++;
                     $lockedDocument->lock_version++;
                     $lockedDocument->save();
 
@@ -175,6 +176,9 @@ class DokumenVersionUploadService
             }
         }
         if (isset(self::MAGIC_PREFIXES[$extension]) && ! $magicValid) {
+            throw ValidationException::withMessages(['files' => 'Signature file tidak sesuai dengan ekstensi file.']);
+        }
+        if ($extension === 'webp' && substr($prefix, 8, 4) !== 'WEBP') {
             throw ValidationException::withMessages(['files' => 'Signature file tidak sesuai dengan ekstensi file.']);
         }
 

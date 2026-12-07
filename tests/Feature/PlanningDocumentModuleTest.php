@@ -20,11 +20,10 @@ function planningDocumentUser(string $roleName): User
     ]);
 }
 
-it('creates planning documents with a private file version and keeps them in draft', function (): void {
+it('creates planning documents that are immediately available with a private file version', function (): void {
     Storage::fake('local');
     $staff = planningDocumentUser('Staf Teknis');
     $project = Proyek::factory()->create();
-    $category = KategoriDokumen::create(['nama_kategori' => 'Gambar Perencanaan']);
     ProjectAssignment::create([
         'project_id' => $project->getKey(),
         'user_id' => $staff->getKey(),
@@ -35,7 +34,6 @@ it('creates planning documents with a private file version and keeps them in dra
 
     $response = $this->actingAs($staff)->post(route('dokumen-proyek.store'), [
         'proyek_id' => $project->getKey(),
-        'kategori_dokumen_id' => $category->getKey(),
         'nama_dokumen' => 'Gambar Denah Lantai 1',
         'deskripsi' => 'Rencana denah untuk pemeriksaan.',
         'files' => [UploadedFile::fake()->createWithContent('denah.pdf', '%PDF-1.4 planning document')],
@@ -44,14 +42,23 @@ it('creates planning documents with a private file version and keeps them in dra
     $document = DokumenProyek::query()->where('proyek_id', $project->getKey())->firstOrFail();
     $version = VersiDokumen::query()->where('dokumen_proyek_id', $document->getKey())->firstOrFail();
     $response->assertRedirect(route('dokumen-proyek.show', $document));
-    expect($document->verificationStatus()?->value)->toBe('draft')
+    expect($document->verificationStatus()?->value)->toBe('pending_review')
+        ->and($document->nomor_dokumen)->toStartWith('DOC-')
         ->and($version->user_id)->toBe($staff->getKey())
         ->and($version->disk)->toBe('local');
     Storage::disk('local')->assertExists($version->path_file);
-    $this->assertDatabaseHas('dokumen_proyek', ['id' => $document->getKey(), 'proyek_id' => $project->getKey(), 'kategori_dokumen_id' => $category->getKey()]);
+    $this->assertDatabaseHas('dokumen_proyek', [
+        'id' => $document->getKey(),
+        'proyek_id' => $project->getKey(),
+        'kategori_dokumen_id' => null,
+    ]);
 
     $this->actingAs($staff)->get(route('versi-dokumen.view', $version))->assertOk();
     $this->actingAs($staff)->get(route('versi-dokumen.download', $version))->assertOk();
+    $this->actingAs($staff)
+        ->from(route('dokumen-proyek.show', $document))
+        ->post(route('dokumen-proyek.versi.store', $document), ['files' => []])
+        ->assertSessionHasErrors('files');
 
     $outsider = planningDocumentUser('Staf Teknis');
     $this->actingAs($outsider)->get(route('versi-dokumen.download', $version))->assertForbidden();
