@@ -1,15 +1,19 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Detail Progress Proyek
-        </h2>
+        <div>
+            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2864D9]">Operational reporting</p>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#17243A]">Detail Progress Proyek</h2>
+        </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="arc-page space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-7xl space-y-6">
+            @if ($progress->proyek)
+                <x-project-identity-header :proyek="$progress->proyek" active-tab="progress" />
+            @endif
 
-            <div class="bg-white p-6 shadow-sm rounded-lg">
+            <div class="arc-card p-5 sm:p-6">
 
                 @if (session('success'))
                     <div class="mb-6 rounded-lg bg-green-100 px-4 py-3 text-green-800">
@@ -27,28 +31,24 @@
                     </div>
                 @endif
 
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-lg font-bold text-gray-800">
-                        Informasi Laporan Progress
-                    </h3>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div><h3 class="text-lg font-bold text-[#17243A]">Informasi Laporan Progress</h3><p class="mt-1 text-sm text-[#68758A]">Status: <span class="font-semibold text-[#2864D9]">{{ $workflowAvailable ? (['draft' => 'Draft', 'submitted' => 'Diajukan', 'approved' => 'Disetujui', 'revision_required' => 'Perlu perbaikan'][$progress->status_validasi ?? 'draft'] ?? 'Draft') : 'Workflow belum aktif' }}</span></p></div>
 
-                    <a href="{{ route('progress-proyek.index') }}"
-                       class="text-blue-600 hover:underline">
+                    <a href="{{ route('progress-proyek.index', ['project_id' => $progress->proyek_id]) }}"
+                       class="arc-button arc-button--ghost">
                         Kembali
                     </a>
                 </div>
 
-                <div class="mb-6 flex gap-3">
-                    <a href="{{ route('progress-proyek.edit', $progress) }}" class="rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
-                        Edit Laporan
-                    </a>
-                    <form method="POST" action="{{ route('progress-proyek.destroy', $progress) }}" onsubmit="return confirm('Hapus laporan progress ini beserta dokumentasinya?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700">
-                            Hapus Laporan
-                        </button>
-                    </form>
+                <div class="mb-6 flex flex-wrap gap-3">
+                    @can('update', $progress)<a href="{{ route('progress-proyek.edit', $progress) }}" class="arc-button arc-button--secondary">Edit Laporan</a>@endcan
+                    @if ($workflowAvailable) @can('submit', $progress)
+                        @if (($progress->status_validasi ?? 'draft') !== 'submitted' && ($progress->status_validasi ?? 'draft') !== 'approved')<form method="POST" action="{{ route('progress-proyek.submit', $progress) }}">@csrf<button type="submit" class="arc-button arc-button--primary">Ajukan Validasi</button></form>@endif
+                    @endcan
+                    @can('review', $progress)
+                        @if (($progress->status_validasi ?? 'draft') === 'submitted')<form method="POST" action="{{ route('progress-proyek.review', $progress) }}">@csrf<input type="hidden" name="status_validasi" value="approved"><button type="submit" class="arc-button border border-emerald-200 bg-emerald-50 text-emerald-700">Setujui</button></form><form method="POST" action="{{ route('progress-proyek.review', $progress) }}">@csrf<input type="hidden" name="status_validasi" value="revision_required"><button type="submit" class="arc-button border border-amber-200 bg-amber-50 text-amber-700">Minta Perbaikan</button></form>@endif
+                    @endcan @endif
+                    @can('delete', $progress)<form method="POST" action="{{ route('progress-proyek.destroy', $progress) }}" onsubmit="return confirm('Hapus laporan progress ini beserta dokumentasinya?');">@csrf @method('DELETE')<button type="submit" class="arc-button border border-red-200 bg-red-50 text-red-700 hover:bg-red-100">Hapus Laporan</button></form>@endcan
                 </div>
 
                 <div class="space-y-4">
@@ -108,13 +108,24 @@
                         <p>{{ $progress->rencana_selanjutnya ?? '-' }}</p>
                     </div>
 
+                    <div>
+                        <p class="text-sm text-gray-500">Link Google Drive</p>
+                        @if ($driveUrlAvailable && $progress->drive_url)
+                            <a href="{{ $progress->drive_url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">Buka folder Drive</a>
+                        @elseif ($driveUrlAvailable)
+                            <p>-</p>
+                        @else
+                            <p class="text-amber-700">Belum tersedia pada schema database.</p>
+                        @endif
+                    </div>
+
                     <hr>
 
                     <div>
                         <h4 class="mb-4 text-lg font-bold text-gray-800">Dokumentasi Progress</h4>
 
                         <form method="POST"
-                              action="{{ route('progress-proyek.dokumentasi.store', ['progress_proyek' => $progress]) }}"
+                              action="{{ route('progress-proyek.dokumentasi.store', ['progressProyek' => $progress]) }}"
                               enctype="multipart/form-data"
                               class="mb-6 space-y-4 rounded-lg bg-gray-50 p-4">
                             @csrf
@@ -126,10 +137,10 @@
                                 <input id="dokumentasi_file"
                                        name="dokumentasi_file"
                                        type="file"
-                                       accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                                       accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx,.csv,.dwg,.dxf,.ifc,.skp,.zip,.rar"
                                        required
                                        class="mt-1 block w-full rounded-lg border-gray-300">
-                                <p class="mt-1 text-xs text-gray-500">Format JPG, PNG, atau PDF; maksimal 10 MB.</p>
+                                <p class="mt-1 text-xs text-gray-500">Format dokumen teknis umum, gambar, atau arsip; maksimal 50 MB.</p>
                             </div>
 
                             <div>
@@ -161,8 +172,8 @@
                                             <td class="p-3">{{ $dokumentasi->created_at?->format('d-m-Y H:i') }}</td>
                                             <td class="p-3">{{ $dokumentasi->keterangan ?? '-' }}</td>
                                             <td class="p-3 space-x-3 whitespace-nowrap">
-                                                <a href="{{ route('progress-proyek.dokumentasi.view', ['progress_proyek' => $progress, 'dokumentasi' => $dokumentasi]) }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">Lihat</a>
-                                                <a href="{{ route('progress-proyek.dokumentasi.download', ['progress_proyek' => $progress, 'dokumentasi' => $dokumentasi]) }}" class="text-blue-600 hover:underline">Unduh</a>
+                                                <a href="{{ route('progress-proyek.dokumentasi.view', ['progressProyek' => $progress, 'dokumentasi' => $dokumentasi]) }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">Lihat</a>
+                                                <a href="{{ route('progress-proyek.dokumentasi.download', ['progressProyek' => $progress, 'dokumentasi' => $dokumentasi]) }}" class="text-blue-600 hover:underline">Unduh</a>
                                             </td>
                                         </tr>
                                     @empty

@@ -56,7 +56,7 @@
                     <article class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-[#F8FAFC]">
                         <div class="flex h-44 items-center justify-center overflow-hidden bg-[#E8EEF5]">
                             @if ($isImage && $progress)
-                                <img src="{{ route('progress-proyek.dokumentasi.view', ['progress_proyek' => $progress, 'dokumentasi' => $file]) }}" alt="Preview {{ $file->nama_file_asli }}" class="h-full w-full object-cover" loading="lazy">
+                                <img src="{{ route('progress-proyek.dokumentasi.view', ['progressProyek' => $progress, 'dokumentasi' => $file]) }}" alt="Preview {{ $file->nama_file_asli }}" class="h-full w-full object-cover" loading="lazy">
                             @else
                                 <div class="text-center">
                                     <svg class="mx-auto h-12 w-12 text-[#2A6F97]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h9l3 3v15H6zM15 3v4h4M9 13h6M9 17h4" /></svg>
@@ -76,8 +76,8 @@
                             <p class="min-h-8 text-xs text-[#5B6B80]">{{ $file->keterangan ?: 'Tanpa keterangan' }}</p>
                             @if ($progress)
                                 <div class="flex items-center gap-3 border-t border-[#E3E8EF] pt-3 text-xs font-semibold">
-                                    <a href="{{ route('progress-proyek.dokumentasi.view', ['progress_proyek' => $progress, 'dokumentasi' => $file]) }}" target="_blank" rel="noopener" class="text-[#2A6F97] hover:text-[#0A2342]">Lihat</a>
-                                    <a href="{{ route('progress-proyek.dokumentasi.download', ['progress_proyek' => $progress, 'dokumentasi' => $file]) }}" class="text-[#5B6B80] hover:text-[#0A2342]">Unduh</a>
+                                    <a href="{{ route('progress-proyek.dokumentasi.view', ['progressProyek' => $progress, 'dokumentasi' => $file]) }}" target="_blank" rel="noopener" class="text-[#2A6F97] hover:text-[#0A2342]">Lihat</a>
+                                    <a href="{{ route('progress-proyek.dokumentasi.download', ['progressProyek' => $progress, 'dokumentasi' => $file]) }}" class="text-[#5B6B80] hover:text-[#0A2342]">Unduh</a>
                                 </div>
                             @endif
                         </div>

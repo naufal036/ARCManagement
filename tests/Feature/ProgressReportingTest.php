@@ -4,16 +4,21 @@ use App\Models\JenisPekerjaan;
 use App\Models\Klien;
 use App\Models\ProgressDokumentasi;
 use App\Models\ProgressProyek;
+use App\Models\ProjectAssignment;
 use App\Models\Proyek;
+use App\Models\Role;
 use App\Models\User;
+use App\Services\ProgressAnalyticsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Storage::fake('local');
+    $role = Role::create(['name' => 'Staf Teknis']);
 
     $this->user = User::factory()->create([
         'email_verified_at' => now(),
+        'role_id' => $role->id,
     ]);
 
     $klien = Klien::create([
@@ -38,6 +43,13 @@ beforeEach(function (): void {
         'deskripsi' => 'Fixture untuk feature test Progress Reporting.',
         'status' => 'Berjalan',
     ]);
+
+    ProjectAssignment::create([
+        'project_id' => $this->proyek->id,
+        'user_id' => $this->user->id,
+        'role_in_project' => 'Staf Teknis',
+        'assigned_date' => '2026-01-01',
+    ]);
 });
 
 function progressPayload(?int $projectId = null): array
@@ -60,10 +72,47 @@ it('allows an authenticated user to view the progress index', function (): void 
     ]);
 
     $this->actingAs($this->user)
-        ->get(route('progress-proyek.index'))
+        ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertOk()
         ->assertSee($progress->proyek->nama_proyek)
         ->assertSee('42.50');
+});
+
+it('requires project context before opening the progress workspace', function (): void {
+    $this->actingAs($this->user)
+        ->get(route('progress-proyek.index'))
+        ->assertRedirect(route('project-selection.index', 'progress-perencanaan'));
+});
+
+it('rejects a duplicate weekly period and a decreasing cumulative value', function (): void {
+    ProgressProyek::create(progressPayload($this->proyek->id) + [
+        'user_id' => $this->user->id,
+        'tanggal_laporan' => '2026-11-15',
+        'persentase_progress' => 42,
+    ]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), progressPayload($this->proyek->id) + ['action' => 'draft'])
+        ->assertSessionHasErrors('tanggal_laporan');
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.store'), array_merge(progressPayload($this->proyek->id), [
+            'tanggal_laporan' => '2026-11-22',
+            'persentase_progress' => 30,
+            'action' => 'draft',
+        ]))
+        ->assertSessionHasErrors('persentase_progress');
+});
+
+it('submits a weekly progress report for validation', function (): void {
+    $progress = ProgressProyek::create(progressPayload($this->proyek->id) + ['user_id' => $this->user->id]);
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.submit', $progress))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('progress_proyek', ['id' => $progress->id, 'status_validasi' => 'submitted']);
 });
 
 it('redirects guests away from every progress page', function (): void {
@@ -88,6 +137,131 @@ it('validates and stores a progress report for the authenticated user', function
         'user_id' => $this->user->id,
         'persentase_progress' => 42.50,
     ]);
+});
+
+it('stores weekly realization separately and calculates cumulative progress for the project', function (): void {
+    $firstPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-01',
+        'persentase_progress' => 0,
+        'week_number' => 1,
+        'rencana_mingguan' => 7.5,
+        'realisasi_mingguan' => 5,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $firstPayload)->assertRedirect();
+
+    $secondPayload = array_merge(progressPayload($this->proyek->id), [
+        'tanggal_laporan' => '2026-01-08',
+        'persentase_progress' => 0,
+        'week_number' => 2,
+        'rencana_mingguan' => 8,
+        'realisasi_mingguan' => 7,
+    ]);
+
+    $this->actingAs($this->user)->post(route('progress-proyek.store'), $secondPayload)->assertRedirect();
+
+    $this->assertDatabaseHas('progress_proyek', [
+        'proyek_id' => $this->proyek->id,
+        'week_number' => 2,
+        'weekly_realization' => 7,
+        'persentase_progress' => 12,
+    ]);
+
+    $curve = app(ProgressAnalyticsService::class)->forProject($this->proyek->fresh());
+
+    expect($curve['actualWeekly'][0])->toBe(5.0)
+        ->and($curve['actualWeekly'][1])->toBe(7.0)
+        ->and($curve['actualCumulative'][0])->toBe(5.0)
+        ->and($curve['actualCumulative'][1])->toBe(12.0)
+        ->and($curve['plannedWeekly'][0])->toBe(7.5)
+        ->and($curve['plannedWeekly'][1])->toBe(8.0);
+});
+
+it('uses the same weekly records for direct weekly inputs and report edits', function (): void {
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 1,
+            'planned_percentage' => 5,
+            'weekly_realization' => 3,
+        ])
+        ->assertRedirect();
+
+    $report = ProgressProyek::query()->where('proyek_id', $this->proyek->id)->sole();
+
+    $this->actingAs($this->user)
+        ->patch(route('progress-proyek.weekly.update', $report), [
+            'planned_percentage' => 8,
+            'weekly_realization' => 6,
+            'actual_cumulative_override' => 7.5,
+            'cumulative_deviation_override' => -0.5,
+        ])
+        ->assertRedirect();
+
+    $report->refresh();
+    $curve = app(ProgressAnalyticsService::class)->forProject($this->proyek->fresh());
+
+    expect(ProgressProyek::query()->where('proyek_id', $this->proyek->id)->count())->toBe(1)
+        ->and((float) $report->planned_percentage)->toBe(8.0)
+        ->and((float) $report->weekly_realization)->toBe(6.0)
+        ->and((float) $report->actual_cumulative_override)->toBe(7.5)
+        ->and((float) $report->cumulative_deviation_override)->toBe(-0.5)
+        ->and($curve['plannedWeekly'][0])->toBe(8.0)
+        ->and($curve['actualCumulative'][0])->toBe(7.5)
+        ->and($curve['weeks'][0]['deviation'])->toBe(-0.5);
+});
+
+it('prevents weekly plan or realization totals from exceeding one hundred percent', function (): void {
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 1,
+            'planned_percentage' => 70,
+            'weekly_realization' => 80,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 2,
+            'planned_percentage' => 31,
+            'weekly_realization' => 21,
+        ])
+        ->assertSessionHasErrors(['planned_percentage', 'weekly_realization']);
+
+    expect(ProgressProyek::query()->where('proyek_id', $this->proyek->id)->count())->toBe(1);
+});
+
+it('adds a weekly period without changing earlier data or creating duplicate reports', function (): void {
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 1,
+            'planned_percentage' => 5,
+            'weekly_realization' => 3,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 2,
+            'initialize_week' => 1,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($this->user)
+        ->post(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 2,
+            'initialize_week' => 1,
+        ])
+        ->assertRedirect();
+
+    expect(ProgressProyek::query()->where('proyek_id', $this->proyek->id)->count())->toBe(2)
+        ->and((float) ProgressProyek::query()->where('proyek_id', $this->proyek->id)->where('week_number', 1)->value('planned_percentage'))->toBe(5.0)
+        ->and((float) ProgressProyek::query()->where('proyek_id', $this->proyek->id)->where('week_number', 1)->value('weekly_realization'))->toBe(3.0);
 });
 
 it('rejects invalid progress input', function (): void {
@@ -217,7 +391,7 @@ it('deletes documentation records and files when a report is deleted', function 
 
     $this->actingAs($this->user)
         ->delete(route('progress-proyek.destroy', $progress))
-        ->assertRedirect(route('progress-proyek.index'))
+        ->assertRedirect(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertSessionHas('success');
 
     $this->assertDatabaseMissing('progress_proyek', ['id' => $progress->id]);
@@ -225,7 +399,7 @@ it('deletes documentation records and files when a report is deleted', function 
     Storage::disk('local')->assertMissing($path);
 });
 
-it('renders the S-Curve with database progress and an explicit estimated baseline', function (): void {
+it('renders the S-Curve with database progress and no fabricated baseline', function (): void {
     $progress = ProgressProyek::create(progressPayload($this->proyek->id) + [
         'user_id' => $this->user->id,
     ]);
@@ -234,7 +408,7 @@ it('renders the S-Curve with database progress and an explicit estimated baselin
         ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertOk()
         ->assertSee('Kurva S Progress')
-        ->assertSee('Rencana kumulatif (baseline estimasi)')
+        ->assertSee('laporan legacy yang tersimpan')
         ->assertSee('Minggu 1')
         ->assertSee((string) $progress->persentase_progress);
 });
@@ -263,4 +437,34 @@ it('filters the documentation report by project, date, and file name', function 
         ->assertSee($documentation->nama_file_asli)
         ->assertSee($progress->proyek->nama_proyek)
         ->assertSee('Dokumentasi filter.');
+});
+
+it('hides progress documentation from users without project access', function (): void {
+    $outsider = User::factory()->create(['email_verified_at' => now()]);
+    $progress = ProgressProyek::create(progressPayload($this->proyek->id) + [
+        'user_id' => $this->user->id,
+    ]);
+    $path = 'progress-dokumentasi/'.$progress->id.'/private.pdf';
+    Storage::disk('local')->put($path, '%PDF-1.4 private');
+    $documentation = ProgressDokumentasi::create([
+        'progress_proyek_id' => $progress->id,
+        'nama_file_asli' => 'private.pdf',
+        'path_file' => $path,
+    ]);
+
+    $this->actingAs($outsider)
+        ->get(route('laporan-dokumentasi.index'))
+        ->assertOk()
+        ->assertDontSee('private.pdf')
+        ->assertDontSee($this->proyek->nama_proyek);
+
+    $this->actingAs($outsider)
+        ->get(route('progress-proyek.dokumentasi.download', [$progress, $documentation]))
+        ->assertForbidden();
+
+    $this->actingAs($outsider)
+        ->post(route('progress-proyek.dokumentasi.store', $progress), [
+            'dokumentasi_file' => UploadedFile::fake()->create('blocked.pdf', 20, 'application/pdf'),
+        ])
+        ->assertForbidden();
 });

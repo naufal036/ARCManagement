@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ContractAddendumRequest;
 use App\Models\Contract;
 use App\Models\ContractAddendum;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class ContractAddendumController extends Controller
 {
     public function store(ContractAddendumRequest $request, Contract $contract)
     {
+        Gate::authorize('update', $contract);
         $validated = $request->validated();
         $file = $validated['file_addendum'] ?? null;
         unset($validated['file_addendum']);
@@ -39,6 +41,7 @@ class ContractAddendumController extends Controller
         Contract $contract,
         ContractAddendum $contractAddendum
     ) {
+        Gate::authorize('update', $contract);
         $addendum = $contract->contractAddendums()->findOrFail($contractAddendum->id);
         $validated = $request->validated();
         $file = $validated['file_addendum'] ?? null;
@@ -71,6 +74,7 @@ class ContractAddendumController extends Controller
 
     public function destroy(Contract $contract, ContractAddendum $contractAddendum)
     {
+        Gate::authorize('delete', $contract);
         $addendum = $contract->contractAddendums()->findOrFail($contractAddendum->id);
 
         if ($addendum->file_path !== null && ! Storage::disk('local')->delete($addendum->file_path)) {
@@ -85,6 +89,7 @@ class ContractAddendumController extends Controller
 
     public function download(Contract $contract, ContractAddendum $contractAddendum)
     {
+        Gate::authorize('view', $contract);
         $addendum = $contract->contractAddendums()->findOrFail($contractAddendum->id);
         abort_unless(
             $addendum->file_path !== null && Storage::disk('local')->exists($addendum->file_path),

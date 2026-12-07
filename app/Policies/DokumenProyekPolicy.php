@@ -2,16 +2,22 @@
 
 namespace App\Policies;
 
+use App\Enums\DokumenVerificationStatus;
+use App\Models\ActivityLog;
 use App\Models\DokumenProyek;
-use App\Models\Proyek;
 use App\Models\ProjectAssignment;
+use App\Models\Proyek;
 use App\Models\User;
 
 class DokumenProyekPolicy
 {
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($user->role?->nama_role, ['Admin', 'Direktur'], true) ? true : null;
+        if (in_array($ability, ['submitForReview', 'review', 'finalize'], true)) {
+            return $user->role?->name === 'Admin' ? true : null;
+        }
+
+        return in_array($user->role?->name, ['Admin', 'Direktur'], true) ? true : null;
     }
 
     public function view(User $user, DokumenProyek $dokumenProyek): bool
@@ -31,7 +37,8 @@ class DokumenProyekPolicy
 
     public function delete(User $user, DokumenProyek $dokumenProyek): bool
     {
-        return $this->hasProjectAccess($user, $dokumenProyek->proyek_id);
+        return $user->role?->name === 'Staff Administrasi'
+            && $this->hasProjectAccess($user, $dokumenProyek->proyek_id);
     }
 
     public function uploadVersion(User $user, DokumenProyek $dokumenProyek): bool
@@ -44,8 +51,49 @@ class DokumenProyekPolicy
         return $this->hasProjectAccess($user, $dokumenProyek->proyek_id);
     }
 
+    public function submitForReview(User $user, DokumenProyek $dokumenProyek): bool
+    {
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true)
+            && $this->hasProjectAccess($user, $dokumenProyek->proyek_id)
+            && in_array($dokumenProyek->status_verifikasi, [
+                DokumenVerificationStatus::Draft,
+                DokumenVerificationStatus::Rejected,
+                DokumenVerificationStatus::RevisionRequired,
+            ], true);
+    }
+
+    public function review(User $user, DokumenProyek $dokumenProyek): bool
+    {
+        $isReviewer = $user->role?->name === 'Direktur'
+            || ($user->role?->name === 'Pengawas Lapangan' && $this->hasProjectAccess($user, $dokumenProyek->proyek_id));
+
+        return $isReviewer
+            && $dokumenProyek->status_verifikasi === DokumenVerificationStatus::PendingReview
+            && ActivityLog::hasPropertiesColumn()
+            && ! ActivityLog::query()
+                ->where('subject_type', class_basename(DokumenProyek::class))
+                ->where('subject_id', $dokumenProyek->getKey())
+                ->whereIn('activity', [
+                    'document_review_pass',
+                    'document_review_revision_required',
+                    'document_review_rejected',
+                ])
+                ->where('properties->verification_cycle', $dokumenProyek->verification_cycle)
+                ->exists();
+    }
+
+    public function finalize(User $user, DokumenProyek $dokumenProyek): bool
+    {
+        return $user->role?->name === 'Direktur'
+            && $dokumenProyek->status_verifikasi === DokumenVerificationStatus::PendingReview;
+    }
+
     private function hasProjectAccess(User $user, int $projectId): bool
     {
+        if (in_array($user->role?->name, ['Staff Administrasi', 'Manager'], true)) {
+            return true;
+        }
+
         return ProjectAssignment::query()
             ->where('project_id', $projectId)
             ->where('user_id', $user->getKey())

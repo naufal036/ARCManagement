@@ -4,18 +4,18 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
     /**
      * Handle an incoming request.
      */
-    public function handle(Request $request, Closure $next, ...$roles): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         // Pastikan user sudah login
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect('login');
         }
 
@@ -23,7 +23,7 @@ class CheckRole
         $userRole = Auth::user()->role?->name ?? '';
 
         // Cek apakah role user ada di dalam daftar role yang diizinkan ($roles)
-        if (in_array($userRole, $roles)) {
+        if (in_array($userRole, $roles, true)) {
             return $next($request);
         }
 

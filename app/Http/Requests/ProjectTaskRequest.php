@@ -2,27 +2,43 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ProjectTask;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class ProjectTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $task = $this->route('projectTask') ?? $this->route('project_task');
+
+        return $this->user()?->can(
+            $task instanceof ProjectTask ? 'update' : 'create',
+            $task instanceof ProjectTask ? $task : ProjectTask::class,
+        ) ?? false;
     }
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'project_assignment_id' => ['required', 'integer', 'exists:project_assignments,id'],
             'task_name' => ['required', 'string', 'max:255'],
             'task_description' => ['nullable', 'string'],
-            'start_date' => ['required', 'date'],
-            'due_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
+            'due_date' => ['required', 'date'],
             'status' => ['required', Rule::in(['pending', 'in_progress', 'completed', 'cancelled'])],
         ];
+
+        if (Schema::hasColumn('project_tasks', 'start_date')) {
+            $rules['start_date'] = ['required', 'date'];
+            $rules['due_date'][] = 'after_or_equal:start_date';
+        }
+
+        if (Schema::hasColumn('project_tasks', 'priority')) {
+            $rules['priority'] = ['required', Rule::in(['low', 'medium', 'high'])];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
