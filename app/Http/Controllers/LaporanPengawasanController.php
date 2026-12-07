@@ -6,9 +6,11 @@ use App\Models\LaporanPengawasan;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -19,32 +21,54 @@ class LaporanPengawasanController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
     {
-        if (! $request->filled('project_id')) {
-            return redirect()->route('project-selection.index', 'laporan-pengawasan');
-        }
+        Gate::authorize('viewAny', LaporanPengawasan::class);
+
+        $filters = $request->validate([
+            'project_id' => ['nullable', 'integer', 'exists:proyek,id'],
+            'jenis_laporan' => ['nullable', 'in:Harian,Mingguan,Bulanan'],
+            'status' => ['nullable', 'in:Draft,Diajukan,Disetujui,Perlu Perbaikan'],
+            'search' => ['nullable', 'string', 'max:150'],
+            'period_from' => ['nullable', 'date'],
+            'period_to' => ['nullable', 'date', 'after_or_equal:period_from'],
+        ]);
         $reportingAvailable = Schema::hasTable('laporan_pengawasans');
         $projects = $this->accessibleProjects();
-        $selectedProject = $projects->firstWhere('id', $request->integer('project_id'));
-        abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
-        $reports = $reportingAvailable
-            ? LaporanPengawasan::with(['proyek', 'user'])
-                ->where('proyek_id', $selectedProject->getKey())
-                ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')->toString()))
-                ->when($request->filled('jenis_laporan'), fn (Builder $query) => $query->where('jenis_laporan', $request->string('jenis_laporan')->toString()))
-                ->when($request->filled('search'), fn (Builder $query) => $query->where(function (Builder $searchQuery) use ($request): void {
-                    $term = '%'.$request->string('search')->toString().'%';
+        $selectedProject = isset($filters['project_id'])
+            ? $projects->firstWhere('id', (int) $filters['project_id'])
+            : null;
+        if (isset($filters['project_id'])) {
+            abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
+            Gate::authorize('view', $selectedProject);
+            $selectedProject->load([
+                'progressProyek' => fn ($query) => $query->latest('tanggal_laporan')->limit(1),
+            ]);
+        }
+
+        $reports = $reportingAvailable && $selectedProject !== null
+            ? LaporanPengawasan::query()
+                ->with(['proyek', 'user'])
+                ->whereBelongsTo($selectedProject, 'proyek')
+                ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+                ->when($filters['jenis_laporan'] ?? null, fn (Builder $query, string $type) => $query->where('jenis_laporan', $type))
+                ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(function (Builder $searchQuery) use ($search): void {
+                    $term = '%'.$search.'%';
                     $searchQuery->where('jenis_laporan', 'like', $term)
                         ->orWhere('nama_pengawas', 'like', $term)
-                        ->orWhereHas('proyek', fn (Builder $projectQuery) => $projectQuery->where('nama_proyek', 'like', $term));
+                        ->orWhere('catatan', 'like', $term)
+                        ->orWhere('issues', 'like', $term)
+                        ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', $term));
                 }))
-                ->when($request->filled('period_from'), fn (Builder $query) => $query->whereDate('periode_mulai', '>=', $request->date('period_from')))
-                ->when($request->filled('period_to'), fn (Builder $query) => $query->whereDate('periode_selesai', '<=', $request->date('period_to')))
+                ->when($filters['period_from'] ?? null, fn (Builder $query, string $date) => $query->whereDate('periode_mulai', '>=', $date))
+                ->when($filters['period_to'] ?? null, fn (Builder $query, string $date) => $query->whereDate('periode_selesai', '<=', $date))
                 ->latest('periode_mulai')
                 ->paginate(12)
                 ->withQueryString()
-            : new LengthAwarePaginator([], 0, 12, 1, ['path' => $request->url()]);
+            : new LengthAwarePaginator([], 0, 12, 1, [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]);
 
-        $summaryQuery = $reportingAvailable
+        $summaryQuery = $reportingAvailable && $selectedProject !== null
             ? LaporanPengawasan::query()->where('proyek_id', $selectedProject->getKey())
             : null;
 
@@ -52,11 +76,12 @@ class LaporanPengawasanController extends Controller
             'reports' => $reports,
             'projects' => $projects,
             'selectedProject' => $selectedProject,
+            'latestProgress' => $selectedProject?->progressProyek->first(),
             'reportingAvailable' => $reportingAvailable,
             'totalReports' => $summaryQuery?->count() ?? 0,
             'draftReports' => $summaryQuery ? (clone $summaryQuery)->where('status', 'Draft')->count() : 0,
             'submittedReports' => $summaryQuery ? (clone $summaryQuery)->whereIn('status', ['Diajukan', 'Disetujui'])->count() : 0,
-            'filters' => $request->only(['project_id', 'status', 'jenis_laporan', 'search', 'period_from', 'period_to']),
+            'filters' => $filters,
         ]);
     }
 
@@ -125,6 +150,7 @@ class LaporanPengawasanController extends Controller
     {
         $laporanPengawasan = $this->findReport($laporanPengawasan);
         Gate::authorize('delete', $laporanPengawasan);
+        $projectId = $laporanPengawasan->proyek_id;
         foreach ($laporanPengawasan->photo_references ?? [] as $photo) {
             if (! empty($photo['path'])) {
                 Storage::disk('private')->delete($photo['path']);
@@ -132,7 +158,7 @@ class LaporanPengawasanController extends Controller
         }
         $laporanPengawasan->delete();
 
-        return redirect()->route('laporan-pengawasan.index')->with('success', 'Laporan pengawasan berhasil dihapus.');
+        return redirect()->route('laporan-pengawasan.index', ['project_id' => $projectId])->with('success', 'Laporan pengawasan berhasil dihapus.');
     }
 
     private function rules(bool $withProject = true): array
@@ -161,9 +187,9 @@ class LaporanPengawasanController extends Controller
         ];
     }
 
-    private function accessibleProjects()
+    private function accessibleProjects(): Collection
     {
-        $user = request()->user();
+        $user = Auth::user();
 
         return Proyek::query()
             ->with(['klien'])

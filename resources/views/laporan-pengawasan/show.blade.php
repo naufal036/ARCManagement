@@ -6,7 +6,7 @@
                 <h2 class="text-2xl font-bold text-[#0A2342]">{{ $report->jenis_laporan }} — Laporan Pengawasan</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('laporan-pengawasan.index') }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
+                <a href="{{ route('laporan-pengawasan.index', ['project_id' => $report->proyek_id]) }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
                     Kembali
                 </a>
                 <button type="button" onclick="window.print()" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
@@ -171,7 +171,7 @@
         </section>
 
         <div class="flex items-center justify-between border-t border-[#E3E8EF] pt-4">
-            <a href="{{ route('laporan-pengawasan.index') }}" class="text-sm font-semibold text-[#2563EB] hover:underline">
+            <a href="{{ route('laporan-pengawasan.index', ['project_id' => $report->proyek_id]) }}" class="text-sm font-semibold text-[#2563EB] hover:underline">
                 ← Kembali ke laporan
             </a>
             <form method="POST" action="{{ route('laporan-pengawasan.destroy', $report) }}" onsubmit="return confirm('Hapus laporan ini?');">

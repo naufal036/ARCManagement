@@ -16,13 +16,13 @@ class LaporanPengawasanPolicy
 
     public function viewAny(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return $user->role?->name === 'Direktur'
-            || $this->hasProjectAccess($user, $laporanPengawasan->proyek);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
+            && ($user->role?->name === 'Direktur' || $this->hasProjectAccess($user, $laporanPengawasan->proyek));
     }
 
     public function create(User $user, Proyek $proyek): bool

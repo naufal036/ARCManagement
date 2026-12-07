@@ -19,7 +19,7 @@
         return match ($key) {
             'team' => auth()->user()?->can('viewAny', \App\Models\ProjectAssignment::class) ?? false,
             'contracts' => auth()->user()?->can('viewAny', \App\Models\Contract::class) ?? false,
-            'reports' => in_array(auth()->user()?->role?->name, ['Admin', 'Direktur', 'Pengawas Lapangan'], true),
+            'reports' => auth()->user()?->can('viewAny', \App\Models\LaporanPengawasan::class) ?? false,
             default => auth()->user()?->can('view', $proyek) ?? false,
         };
     };
