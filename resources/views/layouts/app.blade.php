@@ -25,23 +25,19 @@
             @include('layouts.navigation')
 
             <div class="app-main" :class="sidebarCollapsed ? 'app-main--collapsed' : ''">
-                @isset($header)
-                    <header class="border-b border-[#E2E8F0] bg-white">
-                        <div class="px-4 py-5 sm:px-6 lg:px-8">
+                <main class="pb-20 lg:pb-0">
+                    @isset($header)
+                        <div class="px-4 pt-6 sm:px-6 lg:px-8">
                             {{ $header }}
                         </div>
-                    </header>
-                @else
-                    @hasSection('header')
-                        <header class="border-b border-[#E3E8EF] bg-white">
-                            <div class="px-4 py-5 sm:px-6 lg:px-8">
+                    @else
+                        @hasSection('header')
+                            <div class="px-4 pt-6 text-lg font-bold text-[#142D50] sm:px-6 lg:px-8">
                                 @yield('header')
                             </div>
-                        </header>
-                    @endif
-                @endisset
+                        @endif
+                    @endisset
 
-                <main class="pb-20 lg:pb-0">
                     @isset($slot)
                         {{ $slot }}
                     @else

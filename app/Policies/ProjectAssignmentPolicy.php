@@ -19,8 +19,7 @@ class ProjectAssignmentPolicy
 
     public function view(User $user, ProjectAssignment $assignment): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
-            || $assignment->user_id === $user->getKey();
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 
     public function create(User $user): bool

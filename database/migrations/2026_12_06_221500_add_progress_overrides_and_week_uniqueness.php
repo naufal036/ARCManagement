@@ -30,10 +30,14 @@ return new class extends Migration
         });
 
         if (Schema::hasIndex('progress_proyek', 'progress_proyek_project_week_index')) {
-            Schema::table('progress_proyek', fn (Blueprint $table): Blueprint => $table->dropIndex('progress_proyek_project_week_index'));
+            Schema::table('progress_proyek', function (Blueprint $table): void {
+                $table->dropIndex('progress_proyek_project_week_index');
+            });
         }
         if (! Schema::hasIndex('progress_proyek', 'progress_proyek_project_week_unique')) {
-            Schema::table('progress_proyek', fn (Blueprint $table): Blueprint => $table->unique(['proyek_id', 'week_number'], 'progress_proyek_project_week_unique'));
+            Schema::table('progress_proyek', function (Blueprint $table): void {
+                $table->unique(['proyek_id', 'week_number'], 'progress_proyek_project_week_unique');
+            });
         }
     }
 
@@ -44,10 +48,14 @@ return new class extends Migration
         }
 
         if (Schema::hasIndex('progress_proyek', 'progress_proyek_project_week_unique')) {
-            Schema::table('progress_proyek', fn (Blueprint $table): Blueprint => $table->dropUnique('progress_proyek_project_week_unique'));
+            Schema::table('progress_proyek', function (Blueprint $table): void {
+                $table->dropUnique('progress_proyek_project_week_unique');
+            });
         }
         if (Schema::hasColumn('progress_proyek', 'week_number') && ! Schema::hasIndex('progress_proyek', 'progress_proyek_project_week_index')) {
-            Schema::table('progress_proyek', fn (Blueprint $table): Blueprint => $table->index(['proyek_id', 'week_number'], 'progress_proyek_project_week_index'));
+            Schema::table('progress_proyek', function (Blueprint $table): void {
+                $table->index(['proyek_id', 'week_number'], 'progress_proyek_project_week_index');
+            });
         }
 
         Schema::table('progress_proyek', function (Blueprint $table): void {

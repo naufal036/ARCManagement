@@ -48,14 +48,19 @@
         <div class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
             <form method="GET" action="{{ route('project-assignment.index') }}" class="flex flex-wrap items-center gap-3">
                 <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari proyek, kode, anggota, atau role" class="min-w-[240px] flex-1 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
-                <select name="project_id" class="min-w-[200px] flex-1 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB] sm:flex-initial">
-                    <option value="">Semua proyek</option>
-                    @foreach ($proyeks as $proyek)
-                        <option value="{{ $proyek->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $proyek->id)>
-                            {{ $proyek->nama_proyek }}
-                        </option>
-                    @endforeach
-                </select>
+                @if ($selectedProject)
+                    <input type="hidden" name="project_id" value="{{ $selectedProject->id }}">
+                    <p class="rounded-xl border border-[#E2E7EF] bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#142D50]">{{ $selectedProject->nama_proyek }}</p>
+                @else
+                    <select name="project_id" class="min-w-[200px] flex-1 rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB] sm:flex-initial">
+                        <option value="">Semua proyek</option>
+                        @foreach ($proyeks as $proyek)
+                            <option value="{{ $proyek->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $proyek->id)>
+                                {{ $proyek->nama_proyek }}
+                            </option>
+                        @endforeach
+                    </select>
+                @endif
 
                 <select name="status" class="rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] focus:border-[#2563EB] focus:ring-[#2563EB]">
                     <option value="">Semua status</option>
@@ -70,7 +75,7 @@
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
                         Filter
                     </button>
-                    <a href="{{ route('project-assignment.index') }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
+                    <a href="{{ route('project-assignment.index', $selectedProject ? ['project_id' => $selectedProject->id] : []) }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
                         Atur Ulang
                     </a>
                 </div>
@@ -105,13 +110,17 @@
                                 <td class="px-5 py-4 text-center">
                                     <div class="inline-flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
                                         <a href="{{ route('project-assignment.show', $assignment) }}" class="text-[#2563EB] hover:underline">Detail</a>
-                                        <a href="{{ route('project-assignment.edit', $assignment) }}" class="text-indigo-600 hover:underline">Ubah</a>
-                                        <form action="{{ route('project-assignment.destroy', $assignment) }}" method="POST" class="inline"
-                                            onsubmit="return confirm('Yakin ingin menghapus penugasan ini beserta tugasnya?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:underline">Hapus</button>
-                                        </form>
+                                        @can('update', $assignment)
+                                            <a href="{{ route('project-assignment.edit', $assignment) }}" class="text-indigo-600 hover:underline">Ubah</a>
+                                        @endcan
+                                        @can('delete', $assignment)
+                                            <form action="{{ route('project-assignment.destroy', $assignment) }}" method="POST" class="inline"
+                                                onsubmit="return confirm('Yakin ingin menghapus penugasan ini beserta tugasnya?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

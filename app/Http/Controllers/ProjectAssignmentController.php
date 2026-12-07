@@ -32,12 +32,16 @@ class ProjectAssignmentController extends Controller
             Gate::authorize('view', $selectedProject);
         }
 
-        $query = ProjectAssignment::with(['proyek', 'user'])->latest();
-        if ($request->user()?->role?->name === 'Pengawas Lapangan') {
+        $query = ProjectAssignment::query()
+            ->with(['proyek', 'user'])
+            ->when($selectedProject !== null, fn ($assignmentQuery) => $assignmentQuery->whereBelongsTo($selectedProject, 'proyek'))
+            ->latest();
+
+        if ($request->user()?->role?->name === 'Pengawas Lapangan' && $selectedProject === null) {
             $query->where('user_id', $request->user()->getKey());
         }
 
-        if ($filters['project_id'] ?? null) {
+        if (($filters['project_id'] ?? null) && $selectedProject === null) {
             $query->where('project_id', (int) $filters['project_id']);
         }
 

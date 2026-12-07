@@ -15,6 +15,15 @@
         ['key' => 'contracts', 'label' => 'Kontrak', 'route' => 'contract.index', 'parameters' => ['project_id' => $proyek->id]],
     ];
 
+    $canViewProjectTab = static function (string $key) use ($proyek): bool {
+        return match ($key) {
+            'team' => auth()->user()?->can('viewAny', \App\Models\ProjectAssignment::class) ?? false,
+            'contracts' => auth()->user()?->can('viewAny', \App\Models\Contract::class) ?? false,
+            'reports' => in_array(auth()->user()?->role?->name, ['Admin', 'Direktur', 'Pengawas Lapangan'], true),
+            default => auth()->user()?->can('view', $proyek) ?? false,
+        };
+    };
+
     if (! $projectTypeAvailable || $proyek->project_type === 'Pengawasan') {
         $tabs[] = ['key' => 'reports', 'label' => 'Laporan Pengawasan', 'route' => 'laporan-pengawasan.index', 'parameters' => ['project_id' => $proyek->id]];
         $tabs[] = ['key' => 'photos', 'label' => 'Foto Dokumentasi', 'route' => 'weekly-documentation.index', 'parameters' => ['project_id' => $proyek->id]];
@@ -67,7 +76,7 @@
 
     <nav class="arc-project-tabs" aria-label="Navigasi proyek">
         @foreach ($tabs as $tab)
-            @if (Route::has($tab['route']))
+            @if (Route::has($tab['route']) && $canViewProjectTab($tab['key']))
                 <a href="{{ route($tab['route'], $tab['parameters']) }}" class="arc-project-tab {{ $activeTab === $tab['key'] ? 'arc-project-tab--active' : '' }}" @if ($activeTab === $tab['key']) aria-current="page" @endif>
                     {{ $tab['label'] }}
                 </a>
