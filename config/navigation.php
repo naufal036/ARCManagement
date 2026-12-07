@@ -26,6 +26,7 @@ return [
         'contract.*' => 'professional',
         'project-rab.*' => 'professional',
         'project-schedule.*' => 'professional',
+        'kurva-s.*' => 'professional',
         'project-task.*' => 'professional',
         'dokumen-proyek.*' => 'supervision',
         'project-document-template.*' => 'supervision',

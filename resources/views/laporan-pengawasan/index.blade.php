@@ -42,9 +42,9 @@
         @if ($selectedProject && $reportingAvailable)
             <section class="grid gap-4 sm:grid-cols-3" aria-label="Statistik laporan proyek">
                 @foreach ([
-                    ['label' => 'Total Laporan', 'value' => $totalReports, 'tone' => 'border-l-[#142D50]', 'icon' => 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6'],
-                    ['label' => 'Draft', 'value' => $draftReports, 'tone' => 'border-l-[#D99018]', 'icon' => 'M12 8v4l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
-                    ['label' => 'Diajukan / Disetujui', 'value' => $submittedReports, 'tone' => 'border-l-[#16836D]', 'icon' => 'm5 12 4 4L19 6'],
+                    ['label' => 'Total Laporan', 'value' => number_format($totalReports), 'tone' => 'border-l-[#142D50]', 'icon' => 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6'],
+                    ['label' => 'Progress Fisik Terbaru', 'value' => $curveProgress === null ? '—' : number_format($curveProgress, 2).'%', 'tone' => 'border-l-[#16836D]', 'icon' => 'm5 12 4 4L19 6'],
+                    ['label' => 'Periode Proyek', 'value' => $selectedProject->tanggal_mulai?->format('d M Y').' — '.($selectedProject->tanggal_selesai?->format('d M Y') ?? '—'), 'tone' => 'border-l-[#2864D9]', 'icon' => 'M8 3v4m8-4v4M4 9h16M5 5h14v15H5z'],
                 ] as $summary)
                     <article class="flex items-center gap-4 rounded-2xl border border-[#E2E7EF] border-l-4 {{ $summary['tone'] }} bg-white p-5 shadow-sm">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F2F6FC] text-[#2864D9]">
@@ -52,48 +52,26 @@
                         </span>
                         <div>
                             <p class="text-sm font-medium text-[#68758A]">{{ $summary['label'] }}</p>
-                            <p class="mt-1 text-2xl font-bold tracking-tight text-[#142D50]">{{ number_format($summary['value']) }}</p>
+                            <p class="mt-1 text-2xl font-bold tracking-tight text-[#142D50]">{{ $summary['value'] }}</p>
                         </div>
                     </article>
                 @endforeach
             </section>
 
-            <section class="rounded-2xl border border-[#E2E7EF] bg-white p-5 shadow-sm">
-                <form method="GET" action="{{ route('laporan-pengawasan.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <section class="overflow-x-auto rounded-2xl border border-[#E2E7EF] bg-white p-5 shadow-sm">
+                <form method="GET" action="{{ route('laporan-pengawasan.index') }}" class="grid min-w-[640px] grid-cols-[2fr_1.2fr_auto] items-end gap-3">
                     <input type="hidden" name="project_id" value="{{ $selectedProject->id }}">
                     <div>
-                        <label for="jenis_laporan" class="mb-1 block text-xs font-semibold text-[#68758A]">Periode laporan</label>
-                        <select id="jenis_laporan" name="jenis_laporan" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50] focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                            <option value="">Semua periode</option>
-                            @foreach (['Harian', 'Mingguan', 'Bulanan'] as $type)
-                                <option value="{{ $type }}" @selected(($filters['jenis_laporan'] ?? '') === $type)>{{ $type }}</option>
-                            @endforeach
-                        </select>
+                        <label for="nama_laporan" class="mb-1 block text-xs font-semibold text-[#68758A]">Nama Laporan</label>
+                        <input id="nama_laporan" type="search" name="nama_laporan" value="{{ $filters['nama_laporan'] ?? '' }}" placeholder="Cari nama laporan" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50]">
                     </div>
                     <div>
-                        <label for="status" class="mb-1 block text-xs font-semibold text-[#68758A]">Status laporan</label>
-                        <select id="status" name="status" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50] focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                            <option value="">Semua status</option>
-                            @foreach (['Draft', 'Diajukan', 'Disetujui', 'Perlu Perbaikan'] as $status)
-                                <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ $status }}</option>
-                            @endforeach
-                        </select>
+                        <label for="laporan_ke" class="mb-1 block text-xs font-semibold text-[#68758A]">Laporan Ke-</label>
+                        <input id="laporan_ke" type="search" name="laporan_ke" value="{{ $filters['laporan_ke'] ?? '' }}" placeholder="Harian Ke-1" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50]">
                     </div>
-                    <div class="sm:col-span-2">
-                        <label for="search" class="mb-1 block text-xs font-semibold text-[#68758A]">Cari laporan / pengawas</label>
-                        <input id="search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Jenis laporan, catatan, nama pengawas" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50] placeholder:text-[#94A3B8] focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                    </div>
-                    <div>
-                        <label for="period_from" class="mb-1 block text-xs font-semibold text-[#68758A]">Tanggal mulai</label>
-                        <input id="period_from" type="date" name="period_from" value="{{ $filters['period_from'] ?? '' }}" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50] focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                    </div>
-                    <div>
-                        <label for="period_to" class="mb-1 block text-xs font-semibold text-[#68758A]">Tanggal akhir</label>
-                        <input id="period_to" type="date" name="period_to" value="{{ $filters['period_to'] ?? '' }}" class="min-h-11 w-full rounded-xl border-[#D7E0EA] text-sm text-[#142D50] focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                    </div>
-                    <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-6 lg:justify-end">
+                    <div class="flex items-end gap-2">
                         <button type="submit" class="min-h-11 rounded-xl bg-[#142D50] px-5 text-sm font-semibold text-white transition hover:bg-[#1B355A]">Filter</button>
-                        <a href="{{ route('laporan-pengawasan.index', ['project_id' => $selectedProject->id]) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7E0EA] bg-white px-5 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">Atur Ulang</a>
+                        <a href="{{ route('laporan-pengawasan.index', ['project_id' => $selectedProject->id]) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D7E0EA] bg-white px-5 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">Reset Filter</a>
                     </div>
                 </form>
             </section>
@@ -159,8 +137,9 @@
                             <article class="rounded-2xl border border-[#E2E7EF] bg-white p-5 shadow-sm transition hover:border-[#CBD5E1]">
                                 <div class="flex flex-wrap items-start justify-between gap-3">
                                     <div>
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#68758A]">{{ $report->jenis_laporan }} · {{ $report->periode_mulai?->format('d M Y') }} — {{ $report->periode_selesai?->format('d M Y') }}</p>
-                                        <h3 class="mt-1 text-base font-bold text-[#142D50]">{{ $selectedProject->nama_proyek }}</h3>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#68758A]">{{ $report->laporan_ke }} · {{ $report->jenis_laporan }} · {{ $report->periode_mulai?->format('d M Y') }} — {{ $report->periode_selesai?->format('d M Y') }}</p>
+                                        <h3 class="mt-1 text-base font-bold text-[#142D50]">{{ $report->nama_laporan }}</h3>
+                                        <p class="mt-1 text-xs text-[#68758A]">{{ $selectedProject->nama_proyek }}</p>
                                         <p class="mt-1 text-sm text-[#68758A]">Pengawas: {{ $report->nama_pengawas ?: ($report->user?->name ?? '—') }}</p>
                                     </div>
                                     <span class="rounded-full border px-3 py-1 text-xs font-semibold {{ $statusBadge }}">{{ $report->status }}</span>

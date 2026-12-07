@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ChecklistItem;
 use App\Models\Proyek;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,13 +16,15 @@ class ChecklistItemController extends Controller
     public function index(Proyek $proyek): View
     {
         $this->authorizeProject($proyek);
+        $items = ChecklistItem::whereBelongsTo($proyek)
+            ->with('user')
+            ->latest()
+            ->get();
 
         return view('checklist.index', [
             'proyek' => $proyek,
-            'items' => ChecklistItem::whereBelongsTo($proyek)
-                ->with('user')
-                ->latest()
-                ->get(),
+            'items' => $items,
+            'checklistStats' => $this->stats($items),
         ]);
     }
 
@@ -30,15 +34,15 @@ class ChecklistItemController extends Controller
 
         $data = $request->validate([
             'nama_kegiatan' => ['required', 'string', 'max:255'],
-            'kategori' => ['nullable', 'string', 'max:100'],
-            'level_urgent' => ['required', 'in:Prioritas I,Prioritas II,Prioritas III,High Urgent,Low Urgent'],
+            'catatan' => ['nullable', 'string', 'max:5000'],
             'deadline' => ['nullable', 'date'],
-            'catatan' => ['nullable', 'string'],
+            'status' => ['required', 'in:not_started,in_progress,completed'],
         ]);
 
         $proyek->checklistItems()->create([
             ...$data,
             'user_id' => Auth::id(),
+            'is_completed' => $data['status'] === 'completed',
         ]);
 
         return back()->with('success', 'Checklist berhasil ditambahkan.');
@@ -56,22 +60,20 @@ class ChecklistItemController extends Controller
         if ($isManager || $isOwner) {
             $validated = $request->validate([
                 'nama_kegiatan' => ['sometimes', 'required', 'string', 'max:255'],
-                'kategori' => ['nullable', 'string', 'max:100'],
-                'level_urgent' => ['sometimes', 'required', 'in:Prioritas I,Prioritas II,Prioritas III,High Urgent,Low Urgent'],
+                'catatan' => ['nullable', 'string', 'max:5000'],
                 'deadline' => ['nullable', 'date'],
-                'catatan' => ['nullable', 'string'],
-                'is_completed' => ['sometimes', 'boolean'],
+                'status' => ['sometimes', 'required', 'in:not_started,in_progress,completed'],
             ]);
-
-            $checklist->update($validated);
         } else {
-            // Staf Teknis / Pengawas Lapangan hanya boleh mencentang status selesai pada item milik anggota lain
             $validated = $request->validate([
-                'is_completed' => ['required', 'boolean'],
+                'status' => ['required', 'in:not_started,in_progress,completed'],
             ]);
-
-            $checklist->update($validated);
         }
+
+        if (array_key_exists('status', $validated)) {
+            $validated['is_completed'] = $validated['status'] === 'completed';
+        }
+        $checklist->update($validated);
 
         return back()->with('success', 'Checklist diperbarui.');
     }
@@ -105,5 +107,23 @@ class ChecklistItemController extends Controller
             403,
             'Anda tidak memiliki akses ke checklist proyek ini.'
         );
+    }
+
+    /**
+     * @param  Collection<int, ChecklistItem>  $items
+     * @return array{total: int, completed: int, in_progress: int, not_started: int, percentage: float}
+     */
+    private function stats(EloquentCollection $items): array
+    {
+        $total = $items->count();
+        $completed = $items->where('status', 'completed')->count();
+
+        return [
+            'total' => $total,
+            'completed' => $completed,
+            'in_progress' => $items->where('status', 'in_progress')->count(),
+            'not_started' => $items->where('status', 'not_started')->count(),
+            'percentage' => $total > 0 ? round($completed / $total * 100, 2) : 0.0,
+        ];
     }
 }

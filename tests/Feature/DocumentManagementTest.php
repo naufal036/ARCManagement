@@ -224,11 +224,6 @@ it('runs the review and director decision workflow and resets approval on a new 
     ]);
 
     $document = $document->fresh();
-    $this->actingAs($this->staff)
-        ->post(route('dokumen-proyek.workflow.submit', $document), ['lock_version' => $document->lock_version])
-        ->assertRedirect(route('dokumen-proyek.show', $document));
-
-    $document = $document->fresh();
     expect($document->status_verifikasi->value)->toBe('pending_review')
         ->and($document->verification_cycle)->toBe(1);
 
@@ -284,7 +279,7 @@ it('runs the review and director decision workflow and resets approval on a new 
         ])
         ->assertRedirect(route('dokumen-proyek.show', $document));
 
-    expect($document->fresh()->status_verifikasi->value)->toBe('draft')
+    expect($document->fresh()->status_verifikasi->value)->toBe('pending_review')
         ->and($document->fresh()->versiDokumen)->toHaveCount(2);
 
     $this->actingAs($this->staff)
@@ -303,11 +298,6 @@ it('requires revision notes and allows a new verification cycle', function (): v
         ->post(route('dokumen-proyek.versi.store', $document), [
             'files' => [dmsFakeFile('submission.pdf', '%PDF-1.4 submission', 'application/pdf')],
         ])
-        ->assertRedirect(route('dokumen-proyek.show', $document));
-
-    $document = $document->fresh();
-    $this->actingAs($this->staff)
-        ->post(route('dokumen-proyek.workflow.submit', $document), ['lock_version' => $document->lock_version])
         ->assertRedirect(route('dokumen-proyek.show', $document));
 
     $supervisor = User::factory()->create([
@@ -367,7 +357,7 @@ it('rejects stale document edits with a conflict response', function (): void {
     ]);
 });
 
-it('keeps existing documents editable when their category is inactive but blocks new use', function (): void {
+it('keeps existing documents editable after categories are removed from new documents', function (): void {
     $document = createDmsDocument();
     KategoriDokumen::query()->whereKey($this->category->getKey())->update(['status' => 'inactive']);
 
@@ -389,13 +379,17 @@ it('keeps existing documents editable when their category is inactive but blocks
         ->from(route('dokumen-proyek.create'))
         ->post(route('dokumen-proyek.store'), [
             'proyek_id' => $this->project->id,
-            'kategori_dokumen_id' => $this->category->id,
             'nama_dokumen' => 'Dokumen kategori nonaktif',
+            'files' => [dmsFakeFile('new-document.pdf', '%PDF-1.4 document', 'application/pdf')],
         ])
-        ->assertRedirect(route('dokumen-proyek.create'))
-        ->assertSessionHasErrors('kategori_dokumen_id');
+        ->assertRedirect();
 
-    $this->assertDatabaseCount('dokumen_proyek', 1);
+    $this->assertDatabaseHas('dokumen_proyek', [
+        'proyek_id' => $this->project->id,
+        'nama_dokumen' => 'Dokumen kategori nonaktif',
+        'kategori_dokumen_id' => null,
+    ]);
+    $this->assertDatabaseCount('dokumen_proyek', 2);
 });
 
 it('prevents categories from being their own or a descendant parent', function (): void {
@@ -435,7 +429,7 @@ it('shows only authorized archive records and exports filtered results', functio
         ->assertRedirect(route('dokumen-proyek.show', $document));
 
     $this->actingAs($this->staff)
-        ->get(route('laporan-arsip-dokumen.index', ['status' => 'draft']))
+        ->get(route('laporan-arsip-dokumen.index', ['status' => 'pending_review']))
         ->assertOk()
         ->assertSee($document->nomor_dokumen)
         ->assertSee('document version uploaded');
@@ -446,12 +440,12 @@ it('shows only authorized archive records and exports filtered results', functio
         ->assertDontSee($document->nomor_dokumen);
 
     $this->actingAs($this->admin)
-        ->get(route('laporan-arsip-dokumen.export.xlsx', ['status' => 'draft']))
+        ->get(route('laporan-arsip-dokumen.export.xlsx', ['status' => 'pending_review']))
         ->assertOk()
         ->assertDownload();
 
     $this->actingAs($this->admin)
-        ->get(route('laporan-arsip-dokumen.export.pdf', ['status' => 'draft']))
+        ->get(route('laporan-arsip-dokumen.export.pdf', ['status' => 'pending_review']))
         ->assertDownload();
 });
 
@@ -643,7 +637,7 @@ it('rejects batches above the file count and total size limits', function (): vo
         ->assertSessionHasErrors('files');
 
     $tooLarge = array_map(
-        fn (int $index): UploadedFile => UploadedFile::fake()->create("large-{$index}.dwg", 40 * 1024, 'application/octet-stream'),
+        fn (int $index): UploadedFile => UploadedFile::fake()->create("large-{$index}.dwg", 90 * 1024, 'application/octet-stream'),
         range(1, 3)
     );
     $this->actingAs($this->staff)

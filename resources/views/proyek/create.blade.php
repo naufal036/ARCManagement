@@ -18,6 +18,10 @@
                         <div><x-input-label for="nama_kegiatan" value="Nama Kegiatan" /><x-text-input id="nama_kegiatan" name="nama_kegiatan" class="mt-1 block w-full" value="{{ old('nama_kegiatan') }}" /></div>
                         <div><x-input-label for="instansi" value="Instansi" /><x-text-input id="instansi" name="instansi" class="mt-1 block w-full" value="{{ old('instansi') }}" /></div>
                         <div><x-input-label for="lokasi" value="Lokasi" /><x-text-input id="lokasi" name="lokasi" class="mt-1 block w-full" value="{{ old('lokasi') }}" /></div>
+                        @if ($projectFieldsAvailable['kabupaten_kota'] ?? false)
+                            <div><x-input-label for="kabupaten_kota" value="Kabupaten / Kota" /><x-text-input id="kabupaten_kota" name="kabupaten_kota" maxlength="150" class="mt-1 block w-full" value="{{ old('kabupaten_kota') }}" /></div>
+                            <div><x-input-label for="provinsi" value="Provinsi" /><x-text-input id="provinsi" name="provinsi" maxlength="150" class="mt-1 block w-full" value="{{ old('provinsi') }}" /></div>
+                        @endif
                         @if ($projectTypeAvailable)
                             <div><x-input-label for="project_type" value="Klasifikasi Proyek" /><select id="project_type" name="project_type" required class="mt-1 block w-full rounded-xl border-[#D7DFE8]"><option value="Perencanaan">Perencanaan</option><option value="Pengawasan" @selected(old('project_type') === 'Pengawasan')>Pengawasan</option></select></div>
                         @endif

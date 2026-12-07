@@ -49,6 +49,9 @@
                 @can('create', \App\Models\ProgressProyek::class)
                     <a href="{{ route('progress-proyek.create', ['project_id' => $selectedProject->id, 'week_number' => $sCurve['totalWeeks'] + 1]) }}" class="arc-button arc-button--primary">Tambah Progress</a>
                 @endcan
+                @if ($sCurve['hasWorkItems'])
+                    <a href="{{ route('kurva-s.show', $selectedProject) }}" class="arc-button arc-button--secondary">Kelola Kurva S per Uraian</a>
+                @endif
                 <a href="{{ route('project-selection.index', 'progress-perencanaan') }}" class="arc-button arc-button--ghost">Ganti proyek</a>
             </div>
         </section>
@@ -106,7 +109,9 @@
                     <p class="mt-1 text-sm text-[#68758A]">Isi rencana dan tambahan realisasi per minggu. Kumulatif dan deviasi dihitung dari nilai tersimpan; override manual ditandai terpisah.</p>
                 </div>
                 @can('create', \App\Models\ProgressProyek::class)
-                    @if ($sCurve['weeklyFieldsAvailable'])
+                    @if ($sCurve['hasWorkItems'])
+                        <a href="{{ route('kurva-s.show', $selectedProject) }}" class="arc-button arc-button--primary">Input per Uraian Pekerjaan</a>
+                    @elseif ($sCurve['weeklyFieldsAvailable'])
                         <form method="POST" action="{{ route('progress-proyek.weekly.store') }}" onsubmit="return confirm('Tambahkan periode Minggu {{ $sCurve['totalWeeks'] + 1 }}?')">
                             @csrf
                             <input type="hidden" name="proyek_id" value="{{ $selectedProject->id }}">
@@ -120,7 +125,33 @@
                 @endcan
             </div>
 
-            @if ($sCurve['weeklyFieldsAvailable'])
+            @if ($sCurve['hasWorkItems'])
+                <div class="overflow-x-auto p-5 sm:p-6">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="bg-[#F8FAFC] text-xs uppercase tracking-wide text-[#68758A]">
+                            <tr><th class="px-4 py-3">Minggu</th><th class="px-4 py-3">Periode</th><th class="px-4 py-3 text-right">Rencana Mingguan</th><th class="px-4 py-3 text-right">Realisasi Mingguan</th><th class="px-4 py-3 text-right">Rencana Kumulatif</th><th class="px-4 py-3 text-right">Realisasi Kumulatif</th><th class="px-4 py-3 text-right">Deviasi</th><th class="px-4 py-3">Waktu Input</th><th class="px-4 py-3">Penginput</th><th class="px-4 py-3">Keterangan</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($sCurve['weeks'] as $week)
+                                <tr class="border-t border-[#E2E7EF]">
+                                    <td class="whitespace-nowrap px-4 py-3 font-semibold text-[#142D50]">{{ $week['label'] }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-[#68758A]">{{ $week['start']->format('d/m/Y') }}–{{ $week['end']->format('d/m/Y') }}</td>
+                                    <td class="px-4 py-3 text-right text-[#2864D9]">{{ number_format($week['planned'], 2) }}%</td>
+                                    <td class="px-4 py-3 text-right text-[#16836D]">{{ number_format($week['actual'], 2) }}%</td>
+                                    <td class="px-4 py-3 text-right text-[#2864D9]">{{ number_format($week['plannedCumulative'], 2) }}%</td>
+                                    <td class="px-4 py-3 text-right text-[#16836D]">{{ number_format($week['actualCumulative'], 2) }}%</td>
+                                    <td class="px-4 py-3 text-right {{ $week['deviation'] < 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ number_format($week['deviation'], 2) }}%</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-xs text-[#68758A]">{{ $week['enteredAt']?->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td class="px-4 py-3">{{ $week['enteredBy'] ?? '—' }}</td>
+                                    <td class="px-4 py-3">{{ $week['hasEntries'] ? 'Tercatat' : 'Belum ada input' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="10" class="px-4 py-8 text-center text-sm text-[#68758A]">Tanggal proyek belum tersedia untuk membentuk periode mingguan.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @elseif ($sCurve['weeklyFieldsAvailable'])
                 <div class="arc-table-scroll max-w-full overflow-x-auto" tabindex="0" aria-label="Tabel mingguan. Geser horizontal untuk melihat seluruh periode.">
                     <table id="weekly-progress-table" class="arc-table min-w-[1100px] border-separate border-spacing-0">
                         <thead>
@@ -147,7 +178,7 @@
                                         <td class="min-w-36 text-center">
                                             <div class="flex flex-col items-center gap-1">
                                                 <span data-curve-value="{{ $metric['key'] }}" data-week-number="{{ $week['number'] }}" class="text-sm {{ $valueClass }}">{{ number_format($displayValue, 2) }}%</span>
-                                                @if ($canEditWeek && (! $metric['override'] || $weeklyOverridesAvailable))
+                                                @if ($canEditWeek && ! $sCurve['hasWorkItems'] && (! $metric['override'] || $weeklyOverridesAvailable))
                                                     <form method="POST" action="{{ $formAction }}" class="flex items-center gap-1">
                                                         @csrf
                                                         @if ($report)
@@ -223,7 +254,7 @@
                                 <td class="whitespace-nowrap">Minggu {{ $weekNumber ?? '—' }}<span class="mt-1 block text-[10px] text-[#94A3B8]">{{ $statusLabel }}</span></td>
                                 <td class="whitespace-nowrap">{{ $progress->weekly_start?->format('d M Y') }} — {{ $progress->weekly_end?->format('d M Y') }}</td>
                                 <td>
-                                    @can('update', $progress)
+                                    @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
                                         <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="flex items-center gap-1">
                                             @csrf @method('PATCH')
                                             <input type="number" name="planned_percentage" value="{{ $progress->weekly_planned === null ? '' : number_format($progress->weekly_planned, 2, '.', '') }}" min="0" max="100" step="0.01" aria-label="Rencana minggu {{ $weekNumber }}" data-progress-field="planned_percentage" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
@@ -231,10 +262,10 @@
                                         </form>
                                     @else
                                         {{ $progress->weekly_planned === null ? '—' : number_format($progress->weekly_planned, 2).'%' }}
-                                    @endcan
+                                    @endif
                                 </td>
                                 <td>
-                                    @can('update', $progress)
+                                    @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
                                         <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="flex items-center gap-1">
                                             @csrf @method('PATCH')
                                             <input type="number" name="weekly_realization" value="{{ number_format($progress->weekly_actual, 2, '.', '') }}" min="0" max="100" step="0.01" aria-label="Realisasi minggu {{ $weekNumber }}" data-progress-field="weekly_realization" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
@@ -242,30 +273,30 @@
                                         </form>
                                     @else
                                         {{ number_format($progress->weekly_actual, 2) }}%
-                                    @endcan
+                                    @endif
                                 </td>
                                 <td>
                                     <span data-curve-value="actual" data-week-number="{{ $weekNumber }}" class="font-semibold">{{ number_format($progress->weekly_cumulative, 2) }}%</span>
                                     @if ($weeklyOverridesAvailable)
-                                        @can('update', $progress)
+                                        @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
                                             <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="mt-1 flex items-center gap-1">
                                                 @csrf @method('PATCH')
                                                 <input type="number" name="actual_cumulative_override" value="{{ $progress->actual_cumulative_override === null ? '' : number_format((float) $progress->actual_cumulative_override, 2, '.', '') }}" min="0" max="100" step="0.01" placeholder="Otomatis" aria-label="Override kumulatif minggu {{ $weekNumber }}" data-progress-field="actual_cumulative_override" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
                                                 <button type="submit" title="Simpan override kumulatif" aria-label="Simpan override kumulatif minggu {{ $weekNumber }}" class="rounded p-1 text-[#2864D9] hover:bg-[#EAF1FF]">✓</button>
                                             </form>
-                                        @endcan
+                                        @endif
                                     @endif
                                 </td>
                                 <td>
                                     <span data-curve-value="deviation" data-week-number="{{ $weekNumber }}" class="font-semibold {{ $progress->weekly_deviation < 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ number_format($progress->weekly_deviation, 2) }}%</span>
                                     @if ($weeklyOverridesAvailable)
-                                        @can('update', $progress)
+                                        @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
                                             <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="mt-1 flex items-center gap-1">
                                                 @csrf @method('PATCH')
                                                 <input type="number" name="cumulative_deviation_override" value="{{ $progress->cumulative_deviation_override === null ? '' : number_format((float) $progress->cumulative_deviation_override, 2, '.', '') }}" min="-100" max="100" step="0.01" placeholder="Otomatis" aria-label="Override deviasi minggu {{ $weekNumber }}" data-progress-field="cumulative_deviation_override" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
                                                 <button type="submit" title="Simpan override deviasi" aria-label="Simpan override deviasi minggu {{ $weekNumber }}" class="rounded p-1 text-[#2864D9] hover:bg-[#EAF1FF]">✓</button>
                                             </form>
-                                        @endcan
+                                        @endif
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap">{{ $progress->user?->name ?? '—' }}</td>
