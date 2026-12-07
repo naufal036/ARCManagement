@@ -125,16 +125,16 @@
                     <table id="weekly-progress-table" class="arc-table min-w-[1100px] border-separate border-spacing-0">
                         <thead>
                             <tr>
-                                <th class="sticky left-0 z-20 min-w-56 bg-[#F8FAFC]">Indikator</th>
+                                <th class="sticky left-0 !top-auto z-[2] min-w-56 bg-[#F8FAFC]">Indikator</th>
                                 @foreach ($sCurve['weeklyRows'] as $week)
-                                    <th class="min-w-36 text-center">M-{{ $week['number'] }}</th>
+                                    <th class="!top-auto min-w-36 text-center">M-{{ $week['number'] }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($weeklyMetrics as $metric)
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-10 whitespace-nowrap bg-white text-left font-semibold normal-case tracking-normal text-[#43546A]">{{ $metric['label'] }}</th>
+                                    <th scope="row" class="sticky left-0 z-[1] whitespace-nowrap bg-white text-left font-semibold normal-case tracking-normal text-[#43546A]">{{ $metric['label'] }}</th>
                                     @foreach ($sCurve['weeklyRows'] as $week)
                                         @php
                                             $report = $week['report'];
