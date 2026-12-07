@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -35,7 +36,20 @@ return new class extends Migration
             });
         }
         if (! Schema::hasIndex('progress_proyek', 'progress_proyek_project_week_unique')) {
-            Schema::table('progress_proyek', function (Blueprint $table): void {
+            $hasDuplicateWeeks = DB::table('progress_proyek')
+                ->select('proyek_id', 'week_number')
+                ->whereNotNull('week_number')
+                ->groupBy('proyek_id', 'week_number')
+                ->havingRaw('COUNT(*) > 1')
+                ->exists();
+
+            Schema::table('progress_proyek', function (Blueprint $table) use ($hasDuplicateWeeks): void {
+                if ($hasDuplicateWeeks) {
+                    $table->index(['proyek_id', 'week_number'], 'progress_proyek_project_week_index');
+
+                    return;
+                }
+
                 $table->unique(['proyek_id', 'week_number'], 'progress_proyek_project_week_unique');
             });
         }

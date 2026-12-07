@@ -6,8 +6,8 @@ use App\Models\ProgressProyek;
 use App\Models\Proyek;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class ProgressAnalyticsService
 {
@@ -16,20 +16,21 @@ class ProgressAnalyticsService
     {
         $empty = [
             'labels' => [], 'planned' => [], 'actual' => [], 'plannedWeekly' => [], 'plannedCumulative' => [],
-            'actualWeekly' => [], 'actualCumulative' => [], 'currentWeek' => 0, 'plannedProgress' => null,
+            'actualWeekly' => [], 'actualCumulative' => [], 'plannedOverrides' => [], 'actualOverrides' => [],
+            'weeklyDeviationOverrides' => [], 'cumulativeDeviationOverrides' => [], 'currentWeek' => 0, 'plannedProgress' => null,
             'actualProgress' => 0.0, 'deviation' => null, 'pendingReports' => null, 'totalWeeks' => 0,
             'baselineLabel' => 'Jadwal proyek belum lengkap.', 'weeks' => [], 'weeklyRows' => [],
             'latestReportDate' => null, 'projectionDate' => null, 'largestDeviation' => null,
             'trend' => 'Belum cukup data', 'weeklyFieldsAvailable' => $this->weeklyFieldsAvailable(),
         ];
 
-        if ($project->tanggal_mulai === null || $project->tanggal_selesai === null) {
+        if ($project->tanggal_mulai === null) {
             return $empty;
         }
 
         $start = CarbonImmutable::parse($project->tanggal_mulai)->startOfDay();
-        $end = CarbonImmutable::parse($project->tanggal_selesai)->startOfDay();
-        if ($end->lessThan($start)) {
+        $end = $project->tanggal_selesai === null ? null : CarbonImmutable::parse($project->tanggal_selesai)->startOfDay();
+        if ($end?->lessThan($start)) {
             $empty['baselineLabel'] = 'Baseline tidak valid karena tanggal selesai mendahului tanggal mulai.';
 
             return $empty;
@@ -40,18 +41,23 @@ class ProgressAnalyticsService
             $reportsQuery->orderBy('week_number');
         }
         $reports = $reportsQuery->orderBy('tanggal_laporan')->orderBy('id')->get();
-        $totalWeeks = max(1, (int) ceil($start->diffInDays($end) / 7) + 1, (int) ($reports->max('week_number') ?? 0));
+        $today = CarbonImmutable::today();
+        $scheduledWeeks = $end === null
+            ? ($today->lt($start) ? 1 : max(1, (int) floor($start->diffInDays($today) / 7) + 1))
+            : (int) ceil($start->diffInDays($end) / 7) + 1;
+        $totalWeeks = max(1, $scheduledWeeks, (int) ($reports->max('week_number') ?? 0));
         $reportsByWeek = $this->reportsByWeek($reports, $start, $totalWeeks);
         $usesWeeklyInput = $this->weeklyFieldsAvailable();
-        $labels = $planned = $actual = $plannedWeekly = $actualWeekly = $plannedCumulative = $actualCumulative = $weeks = [];
+        $labels = $planned = $actual = $plannedWeekly = $actualWeekly = $plannedCumulative = $actualCumulative = [];
+        $plannedOverrides = $actualOverrides = $weeklyDeviationOverrides = $cumulativeDeviationOverrides = $weeks = [];
         $plannedTotal = 0.0;
         $actualTotal = 0.0;
 
         for ($number = 1; $number <= $totalWeeks; $number++) {
             $period = $this->periodForWeek($project, $number);
             $report = $reportsByWeek->get($number);
-            $weeklyPlan = $report?->planned_percentage !== null ? (float) $report->planned_percentage : ($usesWeeklyInput ? 0.0 : $this->defaultPlannedWeekly($totalWeeks));
-            $weeklyActual = $report?->weekly_realization !== null ? (float) $report->weekly_realization : ($usesWeeklyInput ? 0.0 : $this->legacyWeeklyActual($report, $actualTotal));
+            $weeklyPlan = $report?->planned_percentage !== null ? (float) $report->planned_percentage : 0.0;
+            $weeklyActual = $report?->weekly_realization !== null ? (float) $report->weekly_realization : $this->legacyWeeklyActual($report, $actualTotal);
             $plannedTotal = $this->bounded($report?->planned_cumulative_override ?? ($plannedTotal + $weeklyPlan));
             $actualTotal = $this->bounded($report?->actual_cumulative_override ?? ($actualTotal + $weeklyActual));
             $weeklyDeviation = $this->boundedDeviation($report?->weekly_deviation_override ?? ($weeklyActual - $weeklyPlan));
@@ -64,6 +70,10 @@ class ProgressAnalyticsService
             $actualWeekly[] = $this->number($weeklyActual);
             $plannedCumulative[] = $plannedTotal;
             $actualCumulative[] = $actualTotal;
+            $plannedOverrides[] = $report?->planned_cumulative_override === null ? null : (float) $report->planned_cumulative_override;
+            $actualOverrides[] = $report?->actual_cumulative_override === null ? null : (float) $report->actual_cumulative_override;
+            $weeklyDeviationOverrides[] = $report?->weekly_deviation_override === null ? null : (float) $report->weekly_deviation_override;
+            $cumulativeDeviationOverrides[] = $report?->cumulative_deviation_override === null ? null : (float) $report->cumulative_deviation_override;
             $weeks[] = [
                 'number' => $number, 'start' => $period['start'], 'end' => $period['end'],
                 'plannedWeekly' => $this->number($weeklyPlan), 'planned' => $plannedTotal,
@@ -72,7 +82,6 @@ class ProgressAnalyticsService
             ];
         }
 
-        $today = CarbonImmutable::today();
         $currentWeek = $today->lt($start) ? 0 : min($totalWeeks, (int) floor($start->diffInDays($today) / 7) + 1);
         $currentIndex = max(0, min($totalWeeks - 1, $currentWeek - 1));
         $latestReport = $reports->sortBy('tanggal_laporan')->last();
@@ -83,13 +92,15 @@ class ProgressAnalyticsService
             'labels' => $labels, 'planned' => $planned, 'actual' => $actual,
             'plannedWeekly' => $plannedWeekly, 'plannedCumulative' => $plannedCumulative,
             'actualWeekly' => $actualWeekly, 'actualCumulative' => $actualCumulative,
+            'plannedOverrides' => $plannedOverrides, 'actualOverrides' => $actualOverrides,
+            'weeklyDeviationOverrides' => $weeklyDeviationOverrides, 'cumulativeDeviationOverrides' => $cumulativeDeviationOverrides,
             'currentWeek' => $currentWeek,
             'plannedProgress' => $currentWeek > 0 ? $planned[$currentIndex] : 0.0,
             'actualProgress' => $currentWeek > 0 ? $actual[$currentIndex] : 0.0,
             'deviation' => $currentWeek > 0 ? $weeks[$currentIndex]['deviation'] : null,
             'pendingReports' => $currentWeek > 0 ? max(0, $currentWeek - $reportsByWeek->count()) : 0,
             'totalWeeks' => $totalWeeks,
-            'baselineLabel' => $usesWeeklyInput ? 'Baseline dan realisasi berasal dari input mingguan tersimpan; kumulatif dihitung dari urutan minggu.' : 'Migration input mingguan belum diterapkan; tampilan masih membaca laporan legacy.',
+            'baselineLabel' => $usesWeeklyInput ? 'Rencana berasal dari input mingguan; realisasi menggunakan input mingguan atau laporan legacy yang tersimpan. Kumulatif dihitung dari data tersimpan dan override.' : 'Kolom input mingguan belum tersedia; baseline rencana tidak ditampilkan sebagai angka estimasi.',
             'weeks' => $weeks, 'weeklyRows' => $weeks, 'latestReportDate' => $latestReport?->tanggal_laporan,
             'projectionDate' => $this->projectionDate($reports, $actualTotal), 'largestDeviation' => $largestDeviation,
             'trend' => $observedActuals->count() < 2 ? 'Belum cukup data' : ($observedActuals->last() >= $observedActuals->first() ? 'Meningkat' : 'Menurun'),
@@ -125,6 +136,14 @@ class ProgressAnalyticsService
         return Schema::hasColumn('progress_proyek', 'week_number') && Schema::hasColumn('progress_proyek', 'planned_percentage') && Schema::hasColumn('progress_proyek', 'weekly_realization');
     }
 
+    public function weeklyOverridesAvailable(): bool
+    {
+        return Schema::hasColumn('progress_proyek', 'planned_cumulative_override')
+            && Schema::hasColumn('progress_proyek', 'actual_cumulative_override')
+            && Schema::hasColumn('progress_proyek', 'weekly_deviation_override')
+            && Schema::hasColumn('progress_proyek', 'cumulative_deviation_override');
+    }
+
     /** @param EloquentCollection<int, ProgressProyek> $reports */
     private function reportsByWeek(EloquentCollection $reports, CarbonImmutable $start, int $totalWeeks): Collection
     {
@@ -138,11 +157,6 @@ class ProgressAnalyticsService
     private function legacyWeeklyActual(?ProgressProyek $report, float $previous): float
     {
         return $report === null ? 0.0 : max(0.0, (float) $report->persentase_progress - $previous);
-    }
-
-    private function defaultPlannedWeekly(int $totalWeeks): float
-    {
-        return round(100 / max(1, $totalWeeks), 2);
     }
 
     private function bounded(float|int|string $value): float

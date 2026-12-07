@@ -206,4 +206,15 @@
         .arc-project-header__main > .flex { width: 100%; }
         .arc-project-header__main > .flex .arc-button { flex: 1; }
     }
+
+    .arc-table-scroll {
+        overscroll-behavior-x: contain;
+        scrollbar-color: #A9B8CC #F1F5F9;
+        scrollbar-width: thin;
+    }
+
+    .arc-table-scroll::-webkit-scrollbar { height: .625rem; }
+    .arc-table-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 999px; }
+    .arc-table-scroll::-webkit-scrollbar-thumb { background: #A9B8CC; border: 2px solid #F1F5F9; border-radius: 999px; }
+    .arc-table-scroll::-webkit-scrollbar-thumb:hover { background: #778AA4; }
 }

@@ -15,7 +15,7 @@ class ProgressProyekPolicy
 
     public function viewAny(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, ProgressProyek $progressProyek): bool
@@ -25,7 +25,7 @@ class ProgressProyekPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
     }
 
     public function update(User $user, ProgressProyek $progressProyek): bool
@@ -61,6 +61,10 @@ class ProgressProyekPolicy
 
     private function canAccessProject(User $user, ProgressProyek $progressProyek): bool
     {
+        if (! in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)) {
+            return false;
+        }
+
         if (in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true)) {
             return true;
         }
