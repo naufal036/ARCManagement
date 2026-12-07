@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Proyek extends Model
 {
@@ -73,8 +74,28 @@ class Proyek extends Model
         return $this->hasMany(DokumenProyek::class, 'proyek_id');
     }
 
-    public function checklistItems(): HasMany { return $this->hasMany(ChecklistItem::class, 'proyek_id'); }
-    public function weeklyDocumentations(): HasMany { return $this->hasMany(WeeklyDocumentation::class, 'proyek_id'); }
-    public function userReports(): HasMany { return $this->hasMany(UserReport::class, 'proyek_id'); }
-    public function laporanPengawasan(): HasMany { return $this->hasMany(LaporanPengawasan::class, 'proyek_id'); }
+    public function rab(): HasOne
+    {
+        return $this->hasOne(Rab::class, 'proyek_id');
+    }
+
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class, 'proyek_id');
+    }
+
+    public function weeklyDocumentations(): HasMany
+    {
+        return $this->hasMany(WeeklyDocumentation::class, 'proyek_id');
+    }
+
+    public function userReports(): HasMany
+    {
+        return $this->hasMany(UserReport::class, 'proyek_id');
+    }
+
+    public function laporanPengawasan(): HasMany
+    {
+        return $this->hasMany(LaporanPengawasan::class, 'proyek_id');
+    }
 }

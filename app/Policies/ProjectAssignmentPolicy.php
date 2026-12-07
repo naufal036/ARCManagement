@@ -14,17 +14,17 @@ class ProjectAssignmentPolicy
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, ProjectAssignment $assignment): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager'], true);
     }
 
     public function update(User $user, ProjectAssignment $assignment): bool

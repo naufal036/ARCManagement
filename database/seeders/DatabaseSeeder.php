@@ -15,11 +15,12 @@ class DatabaseSeeder extends Seeder
         $roles = [
             ['name' => 'Admin', 'description' => 'Administrator Sistem'],
             ['name' => 'Direktur', 'description' => 'Direktur Perusahaan'],
+            ['name' => 'Manager', 'description' => 'Manager proyek'],
             ['name' => 'Pengawas Lapangan', 'description' => 'Pengawas Lapangan'],
             ['name' => 'Staf Teknis', 'description' => 'Staf Teknis Proyek'],
         ];
 
-        $roleNameColumn = Schema::hasColumn('roles', 'nama_role') ? 'nama_role' : 'name';
+        $roleNameColumn = Schema::hasColumn('roles', 'name') ? 'name' : 'nama_role';
 
         foreach ($roles as $role) {
             $attributes = [$roleNameColumn => $role['name'], 'description' => $role['description']];

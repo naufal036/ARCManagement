@@ -259,7 +259,7 @@ class DokumenArsipReportService
     {
         $query = Proyek::query()->select('id');
 
-        if (! in_array($user->role?->nama_role, ['Admin', 'Direktur'], true)) {
+        if (! in_array($user->role?->nama_role, ['Admin', 'Direktur', 'Manager', 'Staff Administrasi'], true)) {
             $query->whereIn('id', ProjectAssignment::query()
                 ->where('user_id', $user->getKey())
                 ->select('project_id'));

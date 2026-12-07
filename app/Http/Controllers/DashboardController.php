@@ -23,7 +23,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $isFullAccess = $user->role?->name !== null
-            && in_array($user->role->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
+            && in_array($user->role->name, ['Admin', 'Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik', 'Staff Administrasi'], true);
 
         $visibleProjects = Proyek::query()
             ->when(! $isFullAccess, fn ($query) => $query->whereHas('projectAssignments', fn ($assignmentQuery) => $assignmentQuery->where('user_id', $user->id)));

@@ -194,7 +194,7 @@ class LaporanPengawasanController extends Controller
         return Proyek::query()
             ->with(['klien'])
             ->withMax('progressProyek', 'persentase_progress')
-            ->when(! in_array($user->role?->name, ['Admin', 'Direktur'], true), fn (Builder $query) => $query->whereIn('id', ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')))
+            ->when(! in_array($user->role?->name, ['Admin', 'Direktur', 'Manager'], true), fn (Builder $query) => $query->whereIn('id', ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')))
             ->orderBy('nama_proyek')
             ->get();
     }

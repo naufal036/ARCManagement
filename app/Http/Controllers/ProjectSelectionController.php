@@ -16,6 +16,7 @@ class ProjectSelectionController extends Controller
     /** @var array<string, array{label: string, description: string, route: string, parameter: string|null}> */
     private const TARGETS = [
         'rab' => ['label' => 'RAB', 'description' => 'Pilih proyek untuk membuka rencana anggaran biaya.', 'route' => 'project-rab.show', 'parameter' => null],
+        'rekapitulasi' => ['label' => 'Rekapitulasi', 'description' => 'Pilih proyek untuk membuka ringkasan anggaran dan kontrak.', 'route' => 'project-rab.show', 'parameter' => null],
         'jadwal-kegiatan' => ['label' => 'Jadwal Kegiatan', 'description' => 'Pilih proyek untuk melihat jadwal dan milestone pekerjaan.', 'route' => 'project-schedule.show', 'parameter' => null],
         'progress-perencanaan' => ['label' => 'Progress Perencanaan', 'description' => 'Pilih proyek untuk melihat progress perencanaan yang terkait.', 'route' => 'progress-proyek.index', 'parameter' => 'project_id'],
         'dokumen' => ['label' => 'Dokumen', 'description' => 'Pilih proyek untuk mengakses dokumen proyek secara aman.', 'route' => 'dokumen-proyek.index', 'parameter' => 'proyek_id'],
@@ -55,6 +56,6 @@ class ProjectSelectionController extends Controller
     {
         $role = auth()->user()?->role?->name;
 
-        return Proyek::query()->when(! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true), fn (Builder $query): Builder => $query->whereIn('id', ProjectAssignment::query()->where('user_id', auth()->id())->select('project_id')));
+        return Proyek::query()->when(! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staff Administrasi', 'Staf Teknis'], true), fn (Builder $query): Builder => $query->whereIn('id', ProjectAssignment::query()->where('user_id', auth()->id())->select('project_id')));
     }
 }

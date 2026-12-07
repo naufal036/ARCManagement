@@ -53,7 +53,7 @@ class DokumenProyekPolicy
 
     public function submitForReview(User $user, DokumenProyek $dokumenProyek): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true)
             && $this->hasProjectAccess($user, $dokumenProyek->proyek_id)
             && in_array($dokumenProyek->status_verifikasi, [
                 DokumenVerificationStatus::Draft,
@@ -90,7 +90,7 @@ class DokumenProyekPolicy
 
     private function hasProjectAccess(User $user, int $projectId): bool
     {
-        if ($user->role?->name === 'Staff Administrasi') {
+        if (in_array($user->role?->name, ['Staff Administrasi', 'Manager'], true)) {
             return true;
         }
 

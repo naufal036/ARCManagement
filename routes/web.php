@@ -16,6 +16,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressProyekController;
 use App\Http\Controllers\ProjectAssignmentController;
 use App\Http\Controllers\ProjectRabController;
+use App\Http\Controllers\ProjectRecapController;
 use App\Http\Controllers\ProjectScheduleController;
 use App\Http\Controllers\ProjectSelectionController;
 use App\Http\Controllers\ProjectTaskController;
@@ -34,27 +35,36 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'navigation.access'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'navigation.access'])->group(function () {
     Route::model('dokumentasi', ProgressDokumentasi::class);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/locale', [ProfileController::class, 'updateLocale'])->name('profile.locale.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/project-selection/{target}', [ProjectSelectionController::class, 'index'])->name('project-selection.index');
     Route::get('/project-selection/{target}/{proyek}/open', [ProjectSelectionController::class, 'open'])->name('project-selection.open');
     Route::get('/proyek/{proyek}/rab', [ProjectRabController::class, 'show'])->name('project-rab.show');
+    Route::put('/proyek/{proyek}/rab', [ProjectRabController::class, 'update'])->name('project-rab.update');
+    Route::post('/proyek/{proyek}/rab/submit', [ProjectRabController::class, 'submit'])->name('project-rab.submit');
+    Route::post('/proyek/{proyek}/rab/validation', [ProjectRabController::class, 'validateRab'])->name('project-rab.validation');
     Route::get('/proyek/{proyek}/jadwal-kegiatan', [ProjectScheduleController::class, 'show'])->name('project-schedule.show');
+    Route::get('/rekapitulasi', [ProjectRecapController::class, 'index'])
+        ->middleware('role:Admin,Direktur,Manager,Staf Teknis,Staff Teknik,Staff Administrasi')
+        ->name('project-recap.index');
 
-    Route::middleware('role:Admin')->group(function () {
+    Route::middleware('role:Admin,Direktur')->group(function () {
         Route::resource('users', UserController::class);
     });
 
+    Route::get('/settings', [SystemConfigController::class, 'index'])
+        ->middleware('role:Admin,Direktur')
+        ->name('settings.index');
     Route::middleware('role:Admin,Direktur')->group(function () {
-        Route::get('/settings', [SystemConfigController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SystemConfigController::class, 'update'])->name('settings.update');
     });
 
@@ -110,6 +120,14 @@ Route::middleware('auth')->group(function () {
     Route::resource('kategori-dokumen', KategoriDokumenController::class)
         ->except(['show'])
         ->parameters(['kategori-dokumen' => 'kategoriDokumen']);
+    Route::put('kategori-dokumen/{kategoriDokumen}/template', [KategoriDokumenController::class, 'uploadTemplate'])
+        ->name('kategori-dokumen.template.update');
+    Route::delete('kategori-dokumen/{kategoriDokumen}/template', [KategoriDokumenController::class, 'deleteTemplate'])
+        ->name('kategori-dokumen.template.destroy');
+    Route::get('proyek/{proyek}/kategori-dokumen/{kategoriDokumen}/template/view', [KategoriDokumenController::class, 'viewTemplate'])
+        ->name('project-document-template.view');
+    Route::get('proyek/{proyek}/kategori-dokumen/{kategoriDokumen}/template/download', [KategoriDokumenController::class, 'downloadTemplate'])
+        ->name('project-document-template.download');
     Route::resource('dokumen-proyek', DokumenProyekController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->parameters(['dokumen-proyek' => 'dokumenProyek']);

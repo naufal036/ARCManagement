@@ -22,11 +22,20 @@ class KategoriDokumen extends Model
         'nama_kategori',
         'deskripsi',
         'status',
+        'template_path',
+        'template_name',
+        'template_mime',
+        'template_size',
     ];
 
     protected $attributes = [
         'status' => 'active',
     ];
+
+    protected function casts(): array
+    {
+        return ['template_size' => 'integer'];
+    }
 
     protected static function booted(): void
     {

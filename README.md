@@ -92,3 +92,21 @@ Backup dijalankan manual oleh operator yang berwenang; aplikasi tidak membuat ba
    ```
 
 4. Verifikasi status migration, jumlah record dokumen/versi, keberadaan file, dan checksum sebelum menyetujui cutover. Untuk cutover ke lingkungan aktif, hentikan penulisan, buat backup terbaru, dan lakukan persetujuan operator terpisah. Pertahankan backup sebelumnya sampai pemulihan berhasil dikonfirmasi.
+
+---
+
+# Retensi Activity Log
+
+Activity log yang lebih tua dari tujuh hari dibersihkan setiap hari oleh scheduler melalui perintah `activity-logs:prune`. Pembersihan menghapus bertahap hanya baris dari tabel `activity_logs`; batas tepat tujuh hari tetap dipertahankan. Perintah dapat dijalankan ulang dengan aman:
+
+```bash
+php artisan activity-logs:prune
+```
+
+Di server produksi, aktifkan cron Laravel Scheduler setiap menit (ganti path aplikasi sesuai lokasi deploy):
+
+```cron
+* * * * * cd /path/to/ARCManagement && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Untuk pengembangan lokal, jalankan worker scheduler dengan `php artisan schedule:work` selama aplikasi membutuhkan cleanup otomatis.

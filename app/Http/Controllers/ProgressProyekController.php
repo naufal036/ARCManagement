@@ -512,7 +512,7 @@ class ProgressProyekController extends Controller
 
         return Proyek::query()
             ->when(
-                ! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true),
+                ! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staff Administrasi', 'Staf Teknis'], true),
                 fn ($query) => $query->whereIn(
                     'id',
                     ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')

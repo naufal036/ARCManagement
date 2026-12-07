@@ -2,8 +2,8 @@
     <x-slot name="header">
         <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2563EB]">Ringkasan Ruang Kerja</p>
-                <h2 class="text-2xl font-bold tracking-tight text-[#172B4D]">Selamat Datang di ARC Management</h2>
+                <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2563EB]">{{ __('Ringkasan Ruang Kerja') }}</p>
+                <h2 class="text-2xl font-bold tracking-tight text-[#172B4D]">{{ __('Selamat Datang di ARC Management') }}</h2>
             </div>
             <div class="flex items-center gap-2 text-sm text-[#68758A]">
                 <svg class="h-4 w-4 text-[#2864D9]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
@@ -31,7 +31,7 @@
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $stat['icon'] }}" /></svg>
                         </span>
                     </div>
-                    <p class="mt-5 text-xs font-semibold text-[#2563EB] group-hover:text-[#172B4D]">Buka modul <span aria-hidden="true">→</span></p>
+                    <p class="mt-5 text-xs font-semibold text-[#2563EB] group-hover:text-[#172B4D]">{{ __('Buka modul') }} <span aria-hidden="true">→</span></p>
                 </a>
             @endforeach
         </div>
@@ -39,8 +39,8 @@
         <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-6">
             <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h3 class="font-bold text-[#0A2342]">Ringkasan Data Proyek</h3>
-                    <p class="mt-1 text-xs text-[#5B6B80]">Jumlah proyek pada setiap status saat ini.</p>
+                    <h3 class="font-bold text-[#0A2342]">{{ __('Ringkasan Data Proyek') }}</h3>
+                    <p class="mt-1 text-xs text-[#5B6B80]">{{ __('Jumlah proyek pada setiap status saat ini.') }}</p>
                 </div>
             </div>
             <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -50,7 +50,7 @@
                         <p class="mt-1 text-2xl font-bold text-[#0A2342]">{{ number_format($status->total) }}</p>
                     </div>
                 @empty
-                    <p class="text-sm text-[#5B6B80]">Belum ada data proyek.</p>
+                    <p class="text-sm text-[#5B6B80]">{{ __('Belum ada data proyek.') }}</p>
                 @endforelse
             </div>
         </section>
@@ -61,9 +61,9 @@
                 <div class="flex flex-col gap-1 border-b border-[#E2E7EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div>
                         <p class="arc-eyebrow">Portfolio analytics</p>
-                        <h3 class="mt-1 text-lg font-bold text-[#17243A]">Distribusi status proyek</h3>
+                        <h3 class="mt-1 text-lg font-bold text-[#17243A]">{{ __('Distribusi status proyek') }}</h3>
                     </div>
-                    <span class="text-xs font-medium text-[#68758A]">Data aktual sistem</span>
+                    <span class="text-xs font-medium text-[#68758A]">{{ __('Data aktual sistem') }}</span>
                 </div>
                 <div class="space-y-5 px-5 py-6 sm:px-6">
                     @forelse ($jumlahProyekPerStatus as $status)

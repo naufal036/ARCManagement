@@ -25,7 +25,7 @@ class TestingAccountsSeeder extends Seeder
             ['email' => 'staff.testing@arcmanagement.local', 'name' => 'Staff Testing', 'role' => 'Staf Teknis', 'password' => env('ARC_TEST_STAFF_PASSWORD')],
         ];
 
-        $roleNameColumn = Schema::hasColumn('roles', 'nama_role') ? 'nama_role' : 'name';
+        $roleNameColumn = Schema::hasColumn('roles', 'name') ? 'name' : 'nama_role';
 
         foreach ($accounts as $account) {
             if (! is_string($account['password']) || $account['password'] === '') {

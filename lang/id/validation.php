@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'accepted' => ':attribute harus diterima.',
+    'after_or_equal' => ':attribute harus berupa tanggal setelah atau sama dengan :date.',
+    'before_or_equal' => ':attribute harus berupa tanggal sebelum atau sama dengan :date.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'date' => ':attribute bukan tanggal yang valid.',
+    'email' => ':attribute harus berupa alamat email yang valid.',
+    'exists' => ':attribute yang dipilih tidak valid.',
+    'file' => ':attribute harus berupa berkas.',
+    'image' => ':attribute harus berupa gambar.',
+    'in' => ':attribute yang dipilih tidak valid.',
+    'integer' => ':attribute harus berupa bilangan bulat.',
+    'max' => [
+        'array' => ':attribute tidak boleh berisi lebih dari :max item.',
+        'file' => ':attribute tidak boleh lebih dari :max kilobita.',
+        'numeric' => ':attribute tidak boleh lebih dari :max.',
+        'string' => ':attribute tidak boleh lebih dari :max karakter.',
+    ],
+    'mimes' => ':attribute harus berupa berkas bertipe: :values.',
+    'min' => [
+        'array' => ':attribute minimal berisi :min item.',
+        'file' => ':attribute minimal berukuran :min kilobita.',
+        'numeric' => ':attribute minimal bernilai :min.',
+        'string' => ':attribute minimal berisi :min karakter.',
+    ],
+    'numeric' => ':attribute harus berupa angka.',
+    'password' => 'Kata sandi tidak benar.',
+    'required' => ':attribute wajib diisi.',
+    'required_with' => ':attribute wajib diisi ketika :values tersedia.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah digunakan.',
+    'attributes' => [
+        'email' => 'alamat email',
+        'locale' => 'bahasa',
+        'name' => 'nama',
+        'password' => 'kata sandi',
+    ],
+];
