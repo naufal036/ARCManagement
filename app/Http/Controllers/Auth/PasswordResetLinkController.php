@@ -28,18 +28,31 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
         $status = Password::sendResetLink(
             $request->only('email')
         );
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with([
+                'reset_link_sent' => true,
+                'reset_email' => $request->input('email'),
+                'status' => 'Tautan pengaturan ulang kata sandi telah dikirim ke email Anda.',
+            ]);
+        }
+
+        $errorMessage = match ($status) {
+            Password::INVALID_USER => 'Alamat email tersebut tidak terdaftar dalam sistem.',
+            Password::RESET_THROTTLED => 'Terlalu banyak percobaan. Silakan tunggu beberapa saat sebelum mencoba lagi.',
+            default => 'Gagal mengirim tautan pengaturan ulang kata sandi. Silakan coba lagi.',
+        };
+
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors(['email' => $errorMessage]);
     }
 }

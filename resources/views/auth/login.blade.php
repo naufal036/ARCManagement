@@ -170,7 +170,8 @@
 
         .login-password__toggle:focus-visible,
         .login-forgot:focus-visible,
-        .login-submit:focus-visible {
+        .login-submit:focus-visible,
+        .reset-modal__button:focus-visible {
             outline: 3px solid rgb(60 80 112 / 28%);
             outline-offset: 3px;
         }
@@ -350,6 +351,77 @@
             line-height: 1.55;
         }
 
+        .reset-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgb(17 34 80 / 62%);
+            backdrop-filter: blur(4px);
+        }
+
+        .reset-modal {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 420px;
+            padding: 32px 28px;
+            border: 1px solid var(--login-shellstone);
+            border-radius: 20px;
+            background: #FFFFFF;
+            text-align: center;
+            box-shadow: 0 24px 48px -12px rgb(17 34 80 / 28%);
+        }
+
+        .reset-modal__icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 16px;
+            border-radius: 9999px;
+            background: #ECFDF5;
+            color: #059669;
+        }
+
+        .reset-modal__title {
+            margin: 0;
+            color: var(--login-royal-blue);
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.3;
+        }
+
+        .reset-modal__text {
+            margin: 12px 0 24px;
+            color: var(--login-sapphire);
+            font-size: 14px;
+            line-height: 1.65;
+        }
+
+        .reset-modal__button {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--login-royal-blue);
+            color: var(--login-swan-wing);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 150ms ease;
+        }
+
+        .reset-modal__button:hover {
+            background: var(--login-sapphire);
+        }
+
         @media (max-width: 1023px) {
             .login-page {
                 display: block;
@@ -405,6 +477,11 @@
     </style>
 </head>
 <body class="login-body antialiased">
+    @php
+        $statusMessage = session('status');
+        $isPasswordResetSuccess = in_array($statusMessage, ['passwords.reset', __('passwords.reset')], true);
+    @endphp
+
     <div class="login-page">
         <main class="login-panel">
             <a href="{{ route('login') }}" class="login-brand" aria-label="ARC Management">
@@ -422,7 +499,9 @@
                         <p class="login-description">Masukkan email dan kata sandi Anda untuk mengakses akun.</p>
                     </div>
 
-                    <x-auth-session-status class="mb-4" :status="session('status')" />
+                    @if (! $isPasswordResetSuccess)
+                        <x-auth-session-status class="mb-4" :status="$statusMessage" />
+                    @endif
 
                     <form method="POST" action="{{ route('login') }}" class="login-form">
                         @csrf
@@ -523,6 +602,35 @@
         </aside>
     </div>
 
+    @if ($isPasswordResetSuccess)
+        <div id="password-reset-success-modal"
+             class="reset-modal-backdrop"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="password-reset-modal-title"
+             onclick="if (event.target === this) closeResetSuccessModal()">
+            <div class="reset-modal">
+                <div class="reset-modal__icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                </div>
+
+                <h2 id="password-reset-modal-title" class="reset-modal__title">
+                    Kata Sandi Berhasil Diperbarui
+                </h2>
+
+                <p class="reset-modal__text">
+                    Kata sandi akun Anda telah berhasil diubah melalui perangkat ini. Silakan masuk kembali menggunakan kata sandi baru Anda.
+                </p>
+
+                <button type="button" onclick="closeResetSuccessModal()" class="reset-modal__button">
+                    Oke
+                </button>
+            </div>
+        </div>
+    @endif
+
     <script>
         function togglePassword() {
             const pwdInput = document.getElementById("password");
@@ -538,6 +646,23 @@
                     `<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />`;
             }
         }
+
+        function closeResetSuccessModal() {
+            const modal = document.getElementById("password-reset-success-modal");
+            if (modal) {
+                modal.remove();
+            }
+            const emailInput = document.getElementById("email");
+            if (emailInput) {
+                emailInput.focus();
+            }
+        }
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                closeResetSuccessModal();
+            }
+        });
     </script>
 </body>
 </html>
