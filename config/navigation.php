@@ -67,6 +67,6 @@ return [
         ['label' => 'Laporan Arsip Dokumen', 'route' => 'laporan-arsip-dokumen.index', 'active' => 'laporan-arsip-dokumen.*', 'icon' => 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h8', 'access' => 'professional'],
         ['label' => 'Pengaturan Sistem', 'route' => 'settings.index', 'active' => 'settings.*', 'icon' => 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M19 12h2 M3 12h2 M12 3v2 M12 19v2', 'access' => 'administrators'],
         ['label' => 'Manajemen Pengguna', 'route' => 'users.index', 'active' => 'users.*', 'icon' => 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0-8 0 4 4 0 0 0 0 8 M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75', 'access' => 'administrators'],
-        ['label' => 'Profil Pribadi', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 8 0 0 1 16 0', 'access' => 'known'],
+        ['label' => 'Profil', 'route' => 'profile.edit', 'active' => 'profile.*', 'icon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 8 0 0 1 16 0', 'access' => 'known'],
     ],
 ];
