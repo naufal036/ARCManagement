@@ -40,9 +40,9 @@
                         </select>
                     </div>
                     <div>
-                        <label for="laporan_ke_preview" class="block text-sm font-semibold text-[#43546A]">Laporan Ke-</label>
-                        <input id="laporan_ke_preview" value="" readonly class="mt-1 min-h-11 w-full cursor-not-allowed rounded-xl border-[#D7E0EA] bg-[#F8FAFC] text-[#64748B]">
-                        <p class="mt-1 text-xs text-[#68758A]">Nomor resmi dikunci sistem saat laporan disimpan.</p>
+                        <label for="laporan_ke" class="block text-sm font-semibold text-[#43546A]">Laporan Ke- <span class="text-red-600">*</span></label>
+                        <input id="laporan_ke" name="laporan_ke" value="{{ old('laporan_ke', 'Mingguan Ke-'.$nextReportNumbers['Mingguan']) }}" required maxlength="50" class="mt-1 min-h-11 w-full rounded-xl border-[#D7E0EA]">
+                        <p class="mt-1 text-xs text-[#68758A]">Nomor berikutnya hanya rekomendasi dan dapat diubah.</p>
                     </div>
                     <div>
                         <label for="periode_mulai" class="block text-sm font-semibold text-[#43546A]">Periode Awal <span class="text-red-600">*</span></label>
@@ -109,7 +109,7 @@
     <script>
         (() => {
             const type = document.getElementById('jenis_laporan');
-            const number = document.getElementById('laporan_ke_preview');
+            const number = document.getElementById('laporan_ke');
             const numbers = {{ Illuminate\Support\Js::from($nextReportNumbers) }};
             const input = document.getElementById('photos');
             const form = document.getElementById('supervision-report-form');

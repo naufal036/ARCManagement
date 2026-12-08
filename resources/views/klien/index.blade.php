@@ -89,7 +89,7 @@
                                         <a href="{{ route('klien.show', $item) }}" class="font-semibold text-[#0A2342] hover:text-[#0F766E]">{{ $item->nama_klien }}</a>
                                         <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">{{ $item->jenis_client }}</span>
                                         @if ($item->npsn)
-                                            <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">NPSN: {{ $item->npsn }}</span>
+                                            <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">{{ __('ID_Unik Klien') }}: {{ $item->npsn }}</span>
                                         @endif
                                     </div>
                                     <p class="mt-1 max-w-md truncate text-xs text-[#718096]">{{ $item->alamat ?? 'Alamat belum diisi' }}</p>

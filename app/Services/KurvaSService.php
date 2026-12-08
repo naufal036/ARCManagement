@@ -213,7 +213,12 @@ class KurvaSService
         $secondWeekStart = $firstWeekEnd->addDay();
         $remainingDays = (int) $secondWeekStart->diffInDays($end) + 1;
 
-        return 1 + intdiv($remainingDays + 6, 7);
+        $scheduledWeeks = 1 + intdiv($remainingDays + 6, 7);
+        $storedWeeks = (int) KurvaSWeeklyEntry::query()
+            ->where('proyek_id', $project->getKey())
+            ->max('week_number');
+
+        return max($scheduledWeeks, $storedWeeks);
     }
 
     /** @return array{start: CarbonImmutable, end: CarbonImmutable} */

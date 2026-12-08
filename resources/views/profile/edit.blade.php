@@ -15,6 +15,10 @@
             </div>
         @endif
 
+        @if (session('status') === 'locale-updated')
+            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">{{ __('ui.locale.saved') }}</div>
+        @endif
+
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
                 <ul class="list-inside list-disc text-sm">
@@ -241,6 +245,25 @@
                 </form>
             @endif
         </div>
+
+        <section class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm" aria-labelledby="language-preference-title">
+            <div class="mb-5 border-b border-[#E3E8EF] pb-4">
+                <h3 id="language-preference-title" class="text-lg font-bold text-[#0A2342]">{{ __('ui.locale.title') }}</h3>
+                <p class="mt-1 text-sm text-[#64748B]">{{ __('ui.locale.description') }}</p>
+            </div>
+            <form method="POST" action="{{ route('profile.locale.update') }}" class="flex flex-col gap-4 sm:flex-row sm:items-end">
+                @csrf
+                @method('PATCH')
+                <div class="flex-1">
+                    <label for="locale" class="mb-1 block text-sm font-semibold text-[#43546A]">{{ __('ui.locale.label') }}</label>
+                    <select id="locale" name="locale" class="w-full rounded-xl border-[#D7DFE8] text-sm text-[#0A2342] focus:border-[#2864D9] focus:ring-[#2864D9]">
+                        <option value="id" @selected(old('locale', $user->locale ?? 'id') === 'id')>{{ __('ui.locale.indonesian') }}</option>
+                        <option value="en" @selected(old('locale', $user->locale ?? 'id') === 'en')>{{ __('ui.locale.english') }}</option>
+                    </select>
+                </div>
+                <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#142D50] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D416D]">{{ __('ui.actions.save') }}</button>
+            </form>
+        </section>
     </div>
 
     <script>

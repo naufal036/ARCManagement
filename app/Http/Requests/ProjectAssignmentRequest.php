@@ -53,6 +53,10 @@ class ProjectAssignmentRequest extends FormRequest
             $rules['status'] = ['required', Rule::in(['active', 'completed', 'cancelled'])];
         }
 
+        foreach (['npwp', 'skk'] as $document) {
+            $rules[$document] = ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'];
+        }
+
         return $rules;
     }
 

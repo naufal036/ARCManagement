@@ -21,7 +21,10 @@ class KlienController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         if ($search !== '') {
-            $query->where('nama_klien', 'like', '%'.$search.'%');
+            $query->where(function ($clientQuery) use ($search): void {
+                $clientQuery->where('nama_klien', 'like', '%'.$search.'%')
+                    ->orWhere('npsn', 'like', '%'.$search.'%');
+            });
         }
 
         if ($request->input('project_filter') === 'with_projects') {
@@ -45,12 +48,14 @@ class KlienController extends Controller
     public function create(): View
     {
         Gate::authorize('create', Klien::class);
+
         return view('klien.create');
     }
 
     public function show(Klien $klien): View
     {
         Gate::authorize('view', $klien);
+
         return view('klien.show', [
             'klien' => $klien,
             'proyek' => $klien->proyek()
@@ -89,6 +94,7 @@ class KlienController extends Controller
     public function edit(Klien $klien): View
     {
         Gate::authorize('update', $klien);
+
         return view('klien.edit', [
             'klien' => $klien,
         ]);

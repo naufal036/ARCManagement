@@ -59,6 +59,7 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
     Route::put('/proyek/{proyek}/kurva-s/items/{item}', [KurvaSController::class, 'updateItem'])->name('kurva-s.items.update');
     Route::delete('/proyek/{proyek}/kurva-s/items/{item}', [KurvaSController::class, 'destroyItem'])->name('kurva-s.items.destroy');
     Route::put('/proyek/{proyek}/kurva-s/weeks', [KurvaSController::class, 'storeWeekly'])->name('kurva-s.weeks.store');
+    Route::post('/proyek/{proyek}/kurva-s/weeks/extend', [KurvaSController::class, 'extendWeek'])->name('kurva-s.weeks.extend');
     Route::get('/proyek/{proyek}/kurva-s/export/xlsx', [KurvaSController::class, 'exportExcel'])->name('kurva-s.export.xlsx');
     Route::get('/proyek/{proyek}/kurva-s/export/pdf', [KurvaSController::class, 'exportPdf'])->name('kurva-s.export.pdf');
     Route::get('/rekapitulasi', [ProjectRecapController::class, 'index'])
@@ -100,6 +101,10 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
 
     Route::resource('project-assignment', ProjectAssignmentController::class)
         ->parameters(['project-assignment' => 'projectAssignment']);
+    Route::get('project-assignment/{projectAssignment}/documents/{document}/view', [ProjectAssignmentController::class, 'viewDocument'])
+        ->name('project-assignment.documents.view');
+    Route::get('project-assignment/{projectAssignment}/documents/{document}/download', [ProjectAssignmentController::class, 'downloadDocument'])
+        ->name('project-assignment.documents.download');
     Route::resource('project-task', ProjectTaskController::class)
         ->parameters(['project-task' => 'projectTask']);
     Route::patch('project-task/{projectTask}/complete', [ProjectTaskController::class, 'complete'])

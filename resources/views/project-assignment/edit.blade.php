@@ -13,7 +13,7 @@
 
     <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         <div class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm">
-            <form action="{{ route('project-assignment.update', $projectAssignment) }}" method="POST" class="space-y-5">
+            <form action="{{ route('project-assignment.update', $projectAssignment) }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 @method('PUT')
                 @include('project-assignment.partials.form', ['assignment' => $projectAssignment])

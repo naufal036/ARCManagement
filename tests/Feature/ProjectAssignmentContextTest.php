@@ -4,6 +4,8 @@ use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 it('shows only assignments for the project opened from its team tab', function (): void {
     $role = Role::create(['nama_role' => 'Staff Administrasi']);
@@ -81,4 +83,34 @@ it('denies assignment detail access to users without a recognized role', functio
     $this->actingAs($user)
         ->get(route('project-assignment.show', $assignment))
         ->assertForbidden();
+});
+
+it('stores team identity documents on private storage and serves them only through authorization', function (): void {
+    Storage::fake('local');
+    $role = Role::create(['nama_role' => 'Staff Administrasi']);
+    $user = User::factory()->create(['role_id' => $role->id]);
+    $project = Proyek::factory()->create();
+    $member = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('project-assignment.store'), [
+            'project_id' => $project->id,
+            'user_id' => $member->id,
+            'role_in_project' => 'Pengawas Lapangan',
+            'assigned_date' => '2026-01-01',
+            'status' => 'active',
+            'npwp' => UploadedFile::fake()->create('npwp.pdf', 100, 'application/pdf'),
+            'skk' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
+        ])
+        ->assertRedirect();
+
+    $assignment = ProjectAssignment::query()->latest('id')->firstOrFail();
+    expect($assignment->npwp_file_name)->toBe('npwp.pdf')
+        ->and($assignment->skk_file_name)->toBe('skk.pdf');
+    Storage::disk('local')->assertExists($assignment->npwp_path);
+    Storage::disk('local')->assertExists($assignment->skk_path);
+
+    $this->actingAs($user)
+        ->get(route('project-assignment.documents.download', [$assignment, 'npwp']))
+        ->assertDownload('npwp.pdf');
 });

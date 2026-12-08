@@ -38,66 +38,23 @@
 
     <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <section class="print-hidden rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-6">
-            <form method="GET" action="{{ route('laporan-arsip-dokumen.index') }}" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <form method="GET" action="{{ route('laporan-arsip-dokumen.index') }}" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] lg:items-end">
                 <div>
-                    <label for="search" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Nama / nomor dokumen</label>
+                    <label for="search" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">{{ __('Nama / nomor dokumen') }}</label>
                     <input id="search" name="search" value="{{ $filters['search'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm" placeholder="Cari arsip...">
                 </div>
                 <div>
-                    <label for="project_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Proyek</label>
+                    <label for="project_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">{{ __('Proyek') }}</label>
                     <select id="project_id" name="project_id" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                        <option value="">Semua proyek yang dapat diakses</option>
+                        <option value="">{{ __('Semua proyek yang dapat diakses') }}</option>
                         @foreach ($projects as $project)
                             <option value="{{ $project->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $project->id)>{{ $project->nama_proyek }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label for="category_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Kategori</label>
-                    <select id="category_id" name="category_id" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                        <option value="">Semua kategori</option>
-                        @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->kode_kategori ? $category->kode_kategori.' · ' : '' }}{{ $category->nama_kategori }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="status" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Status verifikasi</label>
-                    <select id="status" name="status" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                        <option value="">Semua status</option>
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="user_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Pengguna</label>
-                    <select id="user_id" name="user_id" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                        <option value="">Semua pengguna</option>
-                        @foreach ($users as $user)
-                            <option value="{{ $user->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $user->id)>{{ $user->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="period" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Jenis periode</label>
-                    <select id="period" name="period" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                        @foreach (['all' => 'Semua aktivitas', 'uploaded' => 'Dokumen diunggah', 'revised' => 'Dokumen direvisi', 'approved' => 'Dokumen disetujui', 'rejected' => 'Dokumen ditolak'] as $value => $label)
-                            <option value="{{ $value }}" @selected(($filters['period'] ?? 'all') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="date_from" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Dari tanggal</label>
-                    <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                </div>
-                <div>
-                    <label for="date_to" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Sampai tanggal</label>
-                    <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#D7E0EA] text-sm">
-                </div>
-                <div class="flex items-end gap-2 sm:col-span-2 xl:col-span-4">
-                    <button class="rounded-xl bg-[#172B4D] px-4 py-2.5 text-sm font-semibold text-white">Terapkan Filter</button>
-                    <a href="{{ route('laporan-arsip-dokumen.index') }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">Reset</a>
+                <div class="flex items-end gap-2">
+                    <button class="rounded-xl bg-[#172B4D] px-4 py-2.5 text-sm font-semibold text-white">{{ __('Terapkan Filter') }}</button>
+                    <a href="{{ route('laporan-arsip-dokumen.index') }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">{{ __('Reset') }}</a>
                 </div>
             </form>
         </section>

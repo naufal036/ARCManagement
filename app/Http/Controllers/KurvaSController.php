@@ -12,6 +12,7 @@ use App\Services\KurvaSService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -193,7 +194,7 @@ class KurvaSController extends Controller
         return back()->with('success', 'Uraian pekerjaan berhasil dihapus.');
     }
 
-    public function storeWeekly(Request $request, Proyek $proyek): RedirectResponse
+    public function storeWeekly(Request $request, Proyek $proyek): RedirectResponse|JsonResponse
     {
         Gate::authorize('create', ProgressProyek::class);
         Gate::authorize('view', $proyek);
@@ -277,7 +278,43 @@ class KurvaSController extends Controller
             }
         });
 
+        if ($request->expectsJson()) {
+            $curve = $this->kurvaS->forProject($proyek->fresh());
+
+            return response()->json([
+                'message' => 'Input rencana dan realisasi Kurva S untuk M'.$weekNumber.' berhasil disimpan.',
+                'week' => $weekNumber,
+                'plannedCumulative' => $curve['plannedCumulative'],
+                'actualCumulative' => $curve['actualCumulative'],
+                'deviation' => $curve['deviation'],
+            ]);
+        }
+
         return back()->with('success', 'Input rencana dan realisasi Kurva S untuk M'.$weekNumber.' berhasil disimpan.');
+    }
+
+    public function extendWeek(Proyek $proyek): RedirectResponse
+    {
+        Gate::authorize('create', ProgressProyek::class);
+        Gate::authorize('view', $proyek);
+        $this->ensureSchemaAvailable();
+
+        $rab = Rab::query()->where('proyek_id', $proyek->getKey())->firstOrFail();
+        $items = $rab->items()->where('is_category', false)->get(['id']);
+        abort_unless($items->isNotEmpty(), 422, 'Tambahkan uraian pekerjaan sebelum menambah minggu.');
+
+        $weekNumber = $this->kurvaS->weekCount($proyek) + 1;
+        abort_if($weekNumber > 5200, 422, 'Jumlah minggu proyek melebihi batas aman.');
+
+        foreach ($items as $item) {
+            KurvaSWeeklyEntry::query()->firstOrCreate([
+                'proyek_id' => $proyek->getKey(),
+                'rab_item_id' => $item->getKey(),
+                'week_number' => $weekNumber,
+            ]);
+        }
+
+        return back()->with('success', 'Minggu M'.$weekNumber.' berhasil ditambahkan.');
     }
 
     public function exportExcel(Proyek $proyek): StreamedResponse
