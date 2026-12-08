@@ -7,13 +7,19 @@ use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProjectAssignmentController extends Controller
 {
@@ -76,7 +82,7 @@ class ProjectAssignmentController extends Controller
         return view('project-assignment.create', compact('proyeks', 'users'));
     }
 
-    public function store(ProjectAssignmentRequest $request)
+    public function store(ProjectAssignmentRequest $request): RedirectResponse
     {
         Gate::authorize('create', ProjectAssignment::class);
         $validated = $request->validated();
@@ -96,7 +102,8 @@ class ProjectAssignmentController extends Controller
                         ->withErrors(['user_id' => 'Pengguna sudah terdaftar aktif pada proyek ini.']);
                 }
 
-                $assignment = ProjectAssignment::create($validated);
+                $assignment = ProjectAssignment::create($this->withoutDocuments($validated));
+                $assignment->update($this->documentPayload($validated, $assignment));
 
                 return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
             }
@@ -126,10 +133,13 @@ class ProjectAssignmentController extends Controller
                 ->latest('id')
                 ->firstOrFail();
 
+            $assignment->update($this->documentPayload($validated, $assignment));
+
             return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
         }
 
-        $assignment = ProjectAssignment::create($validated);
+        $assignment = ProjectAssignment::create($this->withoutDocuments($validated));
+        $assignment->update($this->documentPayload($validated, $assignment));
 
         return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
     }
@@ -151,20 +161,57 @@ class ProjectAssignmentController extends Controller
         return view('project-assignment.edit', compact('projectAssignment', 'proyeks', 'users'));
     }
 
-    public function update(ProjectAssignmentRequest $request, ProjectAssignment $projectAssignment)
+    public function update(ProjectAssignmentRequest $request, ProjectAssignment $projectAssignment): RedirectResponse
     {
         Gate::authorize('update', $projectAssignment);
-        $projectAssignment->update($request->validated());
+        $validated = $request->validated();
+        $oldPaths = [];
+        foreach (['npwp', 'skk'] as $document) {
+            if ($request->hasFile($document)) {
+                $oldPaths[] = $projectAssignment->{$document.'_path'};
+            }
+        }
+        $projectAssignment->update($this->withoutDocuments($validated));
+        $projectAssignment->update($this->documentPayload($validated, $projectAssignment));
+        if ($oldPaths !== []) {
+            Storage::disk('local')->delete(array_filter($oldPaths));
+        }
 
         return redirect()->route('project-assignment.show', $projectAssignment)->with('success', 'Penugasan tim berhasil diperbarui.');
     }
 
-    public function destroy(ProjectAssignment $projectAssignment)
+    public function destroy(ProjectAssignment $projectAssignment): RedirectResponse
     {
         Gate::authorize('delete', $projectAssignment);
+        Storage::disk('local')->delete(array_filter([
+            $projectAssignment->npwp_path,
+            $projectAssignment->skk_path,
+        ]));
         $projectAssignment->delete();
 
         return redirect()->route('project-assignment.index')->with('success', 'Penugasan tim berhasil dihapus.');
+    }
+
+    public function viewDocument(ProjectAssignment $projectAssignment, string $document): BinaryFileResponse
+    {
+        Gate::authorize('view', $projectAssignment);
+        $path = $this->documentPath($projectAssignment, $document);
+        $disk = Storage::disk('local');
+        abort_unless($path !== null && $disk->exists($path), 404);
+
+        return response()->file($disk->path($path));
+    }
+
+    public function downloadDocument(ProjectAssignment $projectAssignment, string $document): StreamedResponse
+    {
+        Gate::authorize('view', $projectAssignment);
+        $path = $this->documentPath($projectAssignment, $document);
+        $disk = Storage::disk('local');
+        abort_unless($path !== null && $disk->exists($path), 404);
+
+        $name = $document === 'npwp' ? $projectAssignment->npwp_file_name : $projectAssignment->skk_file_name;
+
+        return $disk->download($path, $name ?: $document.'.pdf');
     }
 
     private function visibleProjects(Request $request): Collection
@@ -176,5 +223,47 @@ class ProjectAssignmentController extends Controller
         }
 
         return $query->get();
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function withoutDocuments(array $validated): array
+    {
+        return array_diff_key($validated, array_flip(['npwp', 'skk']));
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function documentPayload(array $validated, ProjectAssignment $assignment): array
+    {
+        $payload = [];
+        foreach (['npwp', 'skk'] as $document) {
+            /** @var UploadedFile|null $file */
+            $file = $validated[$document] ?? null;
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            $path = $file->storeAs(
+                'project-assignments/'.$assignment->getKey(),
+                Str::uuid().'.'.$file->getClientOriginalExtension(),
+                'local',
+            );
+            $payload[$document.'_path'] = $path;
+            $payload[$document.'_file_name'] = Str::substr(basename($file->getClientOriginalName()), 0, 255);
+        }
+
+        return $payload;
+    }
+
+    private function documentPath(ProjectAssignment $assignment, string $document): ?string
+    {
+        abort_unless(in_array($document, ['npwp', 'skk'], true), 404);
+        $path = $assignment->{$document.'_path'};
+        abort_unless(
+            $path === null
+                || (str_starts_with($path, 'project-assignments/'.$assignment->getKey().'/') && ! str_contains($path, '..')),
+            404,
+        );
+
+        return $path;
     }
 }

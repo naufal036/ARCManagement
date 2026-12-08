@@ -18,11 +18,14 @@
         'items' => array_values(array_filter($group['items'], fn (array $item): bool => $roleCanView($item['access']))),
     ]))->filter(fn (array $group): bool => $group['items'] !== [])->all();
     $secondaryItems = array_values(array_filter($navigationConfig['secondary'], fn (array $item): bool => $roleCanView($item['access'])));
+    $topSecondaryItems = array_slice($secondaryItems, 0, 2);
+    $bottomSecondaryItems = array_slice($secondaryItems, 2);
     $allNavigationItems = $primaryItems;
+    $allNavigationItems = array_merge($allNavigationItems, $topSecondaryItems);
     foreach ($navigationGroups as $group) {
         $allNavigationItems = array_merge($allNavigationItems, $group['items']);
     }
-    $mobileNavigationItems = array_slice(array_merge($allNavigationItems, $secondaryItems), 0, 4);
+    $mobileNavigationItems = array_slice(array_merge($allNavigationItems, $bottomSecondaryItems), 0, 4);
     $planningActive = collect($navigationGroups['planning']['items'] ?? [])->contains(fn (array $item): bool => $itemIsActive($item));
     $supervisionActive = collect($navigationGroups['supervision']['items'] ?? [])->contains(fn (array $item): bool => $itemIsActive($item));
     $linkClass = 'flex min-h-11 items-center gap-3 rounded-xl border-s-2 px-3 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#E0C58F]';
@@ -67,6 +70,18 @@
             @endforeach
         </section>
 
+        <section aria-label="{{ __('Menu utama') }}" class="space-y-1.5">
+            @foreach ($topSecondaryItems as $item)
+                @php $isActive = $itemIsActive($item); @endphp
+                @if (Route::has($item['route']))
+                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js(__($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
+                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ __($item['label']) }}</span>
+                    </a>
+                @endif
+            @endforeach
+        </section>
+
         @foreach ($navigationGroups as $groupKey => $group)
             @php $isPlanning = $groupKey === 'planning'; $isOpen = $isPlanning ? $planningActive : $supervisionActive; @endphp
             <section aria-label="{{ __($group['label']) }}">
@@ -90,7 +105,7 @@
         @endforeach
 
         <section aria-label="{{ __('Menu lainnya') }}" class="space-y-1.5">
-            @foreach ($secondaryItems as $item)
+            @foreach ($bottomSecondaryItems as $item)
                 @php $isActive = $itemIsActive($item); @endphp
                 @if (Route::has($item['route']))
                     <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js(__($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">

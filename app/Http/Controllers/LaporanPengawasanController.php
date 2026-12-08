@@ -116,10 +116,13 @@ class LaporanPengawasanController extends Controller
             $report = DB::transaction(function () use ($data, $photos, $request, $project, &$storedPaths): LaporanPengawasan {
                 $lockedProject = Proyek::query()->whereKey($project->getKey())->lockForUpdate()->firstOrFail();
                 Gate::authorize('create', [LaporanPengawasan::class, $lockedProject]);
+                $reportNumber = filled($data['laporan_ke'] ?? null)
+                    ? $data['laporan_ke']
+                    : $data['jenis_laporan'].' Ke-'.$this->nextReportNumber($lockedProject, $data['jenis_laporan']);
+                $this->ensureUniqueReportNumber($lockedProject, $data['jenis_laporan'], $reportNumber);
                 $curve = $this->progressAnalytics->forProject($lockedProject);
-                $sequence = $this->nextReportNumber($lockedProject, $data['jenis_laporan']);
                 $reportData = collect($data)->except('photos')->all();
-                $reportData['laporan_ke'] = $data['jenis_laporan'].' Ke-'.$sequence;
+                $reportData['laporan_ke'] = $reportNumber;
                 $reportData['user_id'] = $request->user()->getKey();
                 $reportData['status'] = 'Diajukan';
                 $reportData['submitted_at'] = now();
@@ -205,11 +208,14 @@ class LaporanPengawasanController extends Controller
                     'photo_references',
                 ]);
                 $type = $data['jenis_laporan'];
-                $number = $type === $lockedReport->jenis_laporan
-                    ? $lockedReport->laporan_ke
-                    : $type.' Ke-'.$this->nextReportNumber($lockedProject, $type);
+                $reportNumber = filled($data['laporan_ke'] ?? null)
+                    ? $data['laporan_ke']
+                    : ($type === $lockedReport->jenis_laporan
+                        ? $lockedReport->laporan_ke
+                        : $type.' Ke-'.$this->nextReportNumber($lockedProject, $type));
+                $this->ensureUniqueReportNumber($lockedProject, $type, $reportNumber, $lockedReport->getKey());
                 $reportData = collect($data)->except('photos')->all();
-                $reportData['laporan_ke'] = $number ?: $type.' Ke-'.$this->nextReportNumber($lockedProject, $type);
+                $reportData['laporan_ke'] = $reportNumber;
                 $reportData['photo_references'] = $this->storePhotos(
                     $photos,
                     $lockedReport->photo_references ?? [],
@@ -271,6 +277,7 @@ class LaporanPengawasanController extends Controller
     {
         $rules = [
             'nama_laporan' => ['required', 'string', 'max:150'],
+            'laporan_ke' => ['nullable', 'string', 'max:50'],
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after_or_equal:periode_mulai'],
             'jenis_laporan' => ['required', 'in:Harian,Mingguan,Bulanan'],
@@ -381,5 +388,21 @@ class LaporanPengawasanController extends Controller
             }, 0);
 
         return $latestSequence + 1;
+    }
+
+    private function ensureUniqueReportNumber(Proyek $project, string $type, string $number, ?int $exceptId = null): void
+    {
+        $exists = LaporanPengawasan::query()
+            ->where('proyek_id', $project->getKey())
+            ->where('jenis_laporan', $type)
+            ->where('laporan_ke', $number)
+            ->when($exceptId !== null, fn (Builder $query): Builder => $query->where('id', '<>', $exceptId))
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'laporan_ke' => 'Nomor laporan sudah digunakan untuk jenis laporan dan proyek ini.',
+            ]);
+        }
     }
 }

@@ -13,7 +13,7 @@
 
     <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         <div class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm">
-            <form action="{{ route('project-assignment.store') }}" method="POST" class="space-y-5">
+            <form action="{{ route('project-assignment.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 @include('project-assignment.partials.form', ['assignment' => null])
                 <div class="flex items-center justify-end gap-3 border-t border-[#F1F5F9] pt-5">

@@ -273,3 +273,41 @@ it('exports an xlsx with live formulas and a landscape pdf', function (): void {
     $pdfResponse = $this->actingAs($manager)->get(route('kurva-s.export.pdf', $project))->assertOk();
     expect(str_starts_with($pdfResponse->getContent(), '%PDF-'))->toBeTrue();
 });
+
+it('saves weekly input asynchronously for week seven and returns refreshed curve metrics', function (): void {
+    $manager = kurvaSManager();
+    $project = Proyek::factory()->create([
+        'tanggal_mulai' => '2026-01-01',
+        'tanggal_selesai' => '2026-03-01',
+    ]);
+    [$first, $second] = kurvaSWorkItems($project);
+
+    $response = $this->actingAs($manager)
+        ->withHeader('Accept', 'application/json')
+        ->put(route('kurva-s.weeks.store', $project), [
+            'week_number' => 7,
+            'entries' => [
+                $first->getKey() => ['planned_percentage' => 12.5, 'actual_percentage' => 10],
+                $second->getKey() => ['planned_percentage' => 7.5, 'actual_percentage' => 5],
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('week', 7);
+
+    expect($response->json('plannedCumulative'))->toBeArray()
+        ->and(KurvaSWeeklyEntry::query()->where('week_number', 7)->count())->toBe(2);
+});
+
+it('can extend the curve with a new editable week beyond the scheduled period', function (): void {
+    $manager = kurvaSManager();
+    $project = kurvaSProject();
+    [$first, $second] = kurvaSWorkItems($project);
+
+    $this->actingAs($manager)
+        ->post(route('kurva-s.weeks.extend', $project))
+        ->assertRedirect();
+
+    expect(app(KurvaSService::class)->weekCount($project))->toBe(3)
+        ->and(KurvaSWeeklyEntry::query()->where('week_number', 3)->pluck('rab_item_id')->sort()->values()->all())
+        ->toBe(collect([$first->getKey(), $second->getKey()])->sort()->values()->all());
+});

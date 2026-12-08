@@ -19,6 +19,10 @@ class ProjectAssignment extends Model
         'role_in_project',
         'assigned_date',
         'status',
+        'npwp_path',
+        'npwp_file_name',
+        'skk_path',
+        'skk_file_name',
     ];
 
     protected function casts(): array
