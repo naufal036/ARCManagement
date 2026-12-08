@@ -20,7 +20,7 @@
             x-data="{ sidebarCollapsed: false, mobileNavOpen: false }"
             @resize.window.debounce.100ms="if (window.innerWidth < 1024) sidebarCollapsed = false"
             @keydown.escape.window="mobileNavOpen = false"
-            class="min-h-screen bg-[#F4F7FB] text-[#1E293B]"
+            class="app-shell min-h-screen"
         >
             @include('layouts.navigation')
 
