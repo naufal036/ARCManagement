@@ -11,7 +11,7 @@
 
     <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach ([['label' => 'Nama Klien', 'value' => $klien->nama_klien], ['label' => 'Email', 'value' => $klien->email ?: 'Belum diisi'], ['label' => 'Telepon', 'value' => $klien->no_telepon ?: 'Belum diisi'], ['label' => 'Jumlah Proyek', 'value' => number_format($jumlahProyek)]] as $detail)
+            @foreach ([['label' => 'Nama Klien', 'value' => $klien->nama_klien], ['label' => __('ID_Unik Klien'), 'value' => $klien->npsn ?: 'Belum diisi'], ['label' => 'Email', 'value' => $klien->email ?: 'Belum diisi'], ['label' => 'Telepon', 'value' => $klien->no_telepon ?: 'Belum diisi'], ['label' => 'Jumlah Proyek', 'value' => number_format($jumlahProyek)]] as $detail)
                 <div class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)]">
                     <p class="text-xs font-semibold uppercase tracking-wide text-[#718096]">{{ $detail['label'] }}</p>
                     <p class="mt-2 break-words text-sm font-semibold text-[#0A2342]">{{ $detail['value'] }}</p>

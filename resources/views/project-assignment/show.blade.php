@@ -100,6 +100,28 @@
                         </span>
                     </dd>
                 </div>
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">NPWP</dt>
+                    <dd class="mt-1 text-sm text-[#43546A]">
+                        @if ($projectAssignment->npwp_path)
+                            <a href="{{ route('project-assignment.documents.view', [$projectAssignment, 'npwp']) }}" class="text-[#2563EB] hover:underline">{{ $projectAssignment->npwp_file_name }}</a>
+                            <a href="{{ route('project-assignment.documents.download', [$projectAssignment, 'npwp']) }}" class="ml-2 text-xs text-[#64748B] hover:underline">Unduh</a>
+                        @else
+                            —
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">SKK</dt>
+                    <dd class="mt-1 text-sm text-[#43546A]">
+                        @if ($projectAssignment->skk_path)
+                            <a href="{{ route('project-assignment.documents.view', [$projectAssignment, 'skk']) }}" class="text-[#2563EB] hover:underline">{{ $projectAssignment->skk_file_name }}</a>
+                            <a href="{{ route('project-assignment.documents.download', [$projectAssignment, 'skk']) }}" class="ml-2 text-xs text-[#64748B] hover:underline">Unduh</a>
+                        @else
+                            —
+                        @endif
+                    </dd>
+                </div>
             </dl>
         </section>
 

@@ -9,6 +9,22 @@
     @error('project_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>
 <div>
+    <label for="npwp" class="mb-1 block font-medium text-gray-700">{{ __('Dokumen NPWP') }}</label>
+    <input id="npwp" name="npwp" type="file" accept="application/pdf,image/jpeg,image/png" class="w-full rounded border-gray-300 shadow-sm">
+    @if ($assignment?->npwp_path)
+        <p class="mt-1 text-xs text-gray-500">{{ __('File saat ini') }}: {{ $assignment->npwp_file_name }}</p>
+    @endif
+    @error('npwp') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+</div>
+<div>
+    <label for="skk" class="mb-1 block font-medium text-gray-700">{{ __('Dokumen SKK') }}</label>
+    <input id="skk" name="skk" type="file" accept="application/pdf,image/jpeg,image/png" class="w-full rounded border-gray-300 shadow-sm">
+    @if ($assignment?->skk_path)
+        <p class="mt-1 text-xs text-gray-500">{{ __('File saat ini') }}: {{ $assignment->skk_file_name }}</p>
+    @endif
+    @error('skk') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+</div>
+<div>
     <label for="user_id" class="mb-1 block font-medium text-gray-700">Anggota</label>
     <select id="user_id" name="user_id" required class="w-full rounded border-gray-300 shadow-sm">
         <option value="">-- Pilih anggota --</option>

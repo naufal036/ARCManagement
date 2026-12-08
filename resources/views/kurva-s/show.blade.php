@@ -132,6 +132,12 @@
                             <p class="text-xs text-[#68758A]">Waktu proyek: {{ $activeWeekData['start']->format('d/m/Y') }}–{{ $activeWeekData['end']->format('d/m/Y') }}</p>
                         @endif
                     </form>
+                        @if ($canInputProgress)
+                            <form method="POST" action="{{ route('kurva-s.weeks.extend', $proyek) }}">
+                                @csrf
+                                <button type="submit" class="rounded-lg border border-[#2864D9] px-4 py-2 text-sm font-semibold text-[#2864D9] hover:bg-blue-50">{{ __('+ Tambah Minggu') }}</button>
+                            </form>
+                        @endif
 
                     <form method="POST" action="{{ route('kurva-s.weeks.store', $proyek) }}" id="kurva-s-weekly-form">
                         @csrf
@@ -229,7 +235,10 @@
                         </div>
                         @if ($canInputProgress)
                             <div class="mt-4 flex justify-end">
-                                <button type="submit" class="rounded-lg bg-[#2864D9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1E50B2]">Simpan Input M{{ $activeWeek }}</button>
+                        <div class="flex items-center gap-3">
+                            <span id="kurva-s-save-status" class="text-xs text-[#68758A]" role="status" aria-live="polite"></span>
+                            <button type="submit" class="rounded-lg bg-[#2864D9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1E50B2]">Simpan Input M{{ $activeWeek }}</button>
+                        </div>
                             </div>
                         @endif
                     </form>
@@ -343,7 +352,7 @@
                 const actual = @js($curve['actualCumulative']);
                 const deviation = @js($curve['deviation']);
                 const currentWeek = @js($curve['currentWeek']);
-                new window.Chart(canvas, {
+                window.kurvaSChart = new window.Chart(canvas, {
                     type: 'line',
                     data: {
                         labels,
@@ -384,8 +393,51 @@
                     }],
                 });
 
+                const form = document.getElementById('kurva-s-weekly-form');
+                const saveStatus = document.getElementById('kurva-s-save-status');
                 const inputs = Array.from(document.querySelectorAll('#kurva-s-weekly-form [data-grid-row]'));
+
+                async function saveWeeklyForm(event) {
+                    event?.preventDefault();
+                    const scrollTop = window.scrollY;
+                    saveStatus.textContent = 'Menyimpan…';
+                    saveStatus.className = 'text-xs text-[#68758A]';
+
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'PUT',
+                            body: new FormData(form),
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        });
+                        const payload = await response.json();
+                        if (! response.ok) {
+                            throw new Error(payload.message || 'Input gagal disimpan.');
+                        }
+
+                        window.kurvaSChart.data.datasets[0].data = payload.plannedCumulative;
+                        window.kurvaSChart.data.datasets[1].data = payload.actualCumulative;
+                        window.kurvaSChart.options.plugins.tooltip.callbacks.afterBody = items => `Deviasi kumulatif: ${Number(payload.deviation[items[0]?.dataIndex] || 0).toFixed(2)}%`;
+                        window.kurvaSChart.update('none');
+                        saveStatus.textContent = '✓ Tersimpan';
+                        saveStatus.className = 'text-xs font-medium text-emerald-700';
+                    } catch (error) {
+                        saveStatus.textContent = error.message || 'Input gagal disimpan.';
+                        saveStatus.className = 'text-xs font-medium text-red-700';
+                    } finally {
+                        window.scrollTo(0, scrollTop);
+                    }
+                }
+
+                form.addEventListener('submit', saveWeeklyForm);
                 inputs.forEach(input => input.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void saveWeeklyForm(event);
+                        return;
+                    }
                     const directions = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] };
                     const direction = directions[event.key];
                     if (!direction) return;

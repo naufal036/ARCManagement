@@ -24,7 +24,8 @@
                     <x-input-error :messages="$errors->get('jenis_client')" class="mt-2" />
                 </div>
                 <div>
-                    <x-input-label for="npsn" value="NPSN (opsional)" />
+                    <x-input-label for="npsn" :value="__('ID_Unik Klien (Opsional)')" />
+                    <p class="mt-1 text-xs text-slate-500">{{ __('Opsional, contoh: NPSN') }}</p>
                     <x-text-input id="npsn" name="npsn" type="text" maxlength="20" class="mt-1 block min-h-11 w-full rounded-xl border-[#D7DFE8] focus:border-[#14B8A6] focus:ring-[#14B8A6]" value="{{ old('npsn', $klien->npsn) }}" />
                     <x-input-error :messages="$errors->get('npsn')" class="mt-2" />
                 </div>
