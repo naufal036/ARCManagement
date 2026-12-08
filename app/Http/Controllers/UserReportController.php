@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Proyek;
 use App\Models\ProjectAssignment;
+use App\Models\Proyek;
 use App\Models\UserReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +22,7 @@ class UserReportController extends Controller
         $reports = $reportingAvailable
             ? UserReport::with('proyek')->whereBelongsTo(auth()->user())->when($status && $status !== 'All Things', fn ($query) => $query->where('status', $status))->latest('due_date')->get()
             : collect();
+
         return view('reports.index', ['reports' => $reports, 'projects' => $this->accessibleProjects(), 'statuses' => ['All Things', 'In Progress', 'On Review', 'Need Changes', 'Completed'], 'selectedStatus' => $status ?: 'All Things', 'month' => $month, 'calendarDays' => collect(range(1, $month->daysInMonth))->map(fn (int $day): CarbonImmutable => $month->setDay($day)), 'leadingDays' => $month->dayOfWeekIso - 1, 'reportingAvailable' => $reportingAvailable]);
     }
 
@@ -30,7 +31,11 @@ class UserReportController extends Controller
         abort_unless(Schema::hasTable('user_reports'), 503, 'Laporan pengguna belum tersedia karena schema database belum siap.');
         $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'proyek_id' => ['nullable', 'exists:proyek,id'], 'status' => ['required', 'in:In Progress,On Review,Need Changes,Completed'], 'priority' => ['required', 'in:Prioritas I,Prioritas II,Prioritas III,High Urgent,Low Urgent'], 'due_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string'], 'is_completed' => ['boolean']]);
         $this->authorizeProject($data['proyek_id'] ?? null);
-        $data['user_id'] = auth()->id(); $data['is_completed'] = ($data['status'] ?? null) === 'Completed' || (bool) ($data['is_completed'] ?? false); $data['status'] = $data['is_completed'] ? 'Completed' : $data['status']; UserReport::create($data);
+        $data['user_id'] = auth()->id();
+        $data['is_completed'] = ($data['status'] ?? null) === 'Completed' || (bool) ($data['is_completed'] ?? false);
+        $data['status'] = $data['is_completed'] ? 'Completed' : $data['status'];
+        UserReport::create($data);
+
         return back()->with('success', 'Report berhasil ditambahkan.');
     }
 
@@ -38,7 +43,14 @@ class UserReportController extends Controller
     {
         abort_unless(Schema::hasTable('user_reports'), 503, 'Laporan pengguna belum tersedia karena schema database belum siap.');
         $report = UserReport::query()->findOrFail($report);
-        abort_unless($report->user_id === auth()->id(), 403); $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'proyek_id' => ['nullable', 'exists:proyek,id'], 'status' => ['required', 'in:In Progress,On Review,Need Changes,Completed'], 'priority' => ['required', 'in:Prioritas I,Prioritas II,Prioritas III,High Urgent,Low Urgent'], 'due_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string'], 'is_completed' => ['boolean']]); $this->authorizeProject($data['proyek_id'] ?? null); $data['is_completed'] = ($data['status'] ?? null) === 'Completed' || (bool) ($data['is_completed'] ?? false); $data['status'] = $data['is_completed'] ? 'Completed' : $data['status']; $report->update($data); return back()->with('success', 'Report diperbarui.');
+        abort_unless($report->user_id === auth()->id(), 403);
+        $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'proyek_id' => ['nullable', 'exists:proyek,id'], 'status' => ['required', 'in:In Progress,On Review,Need Changes,Completed'], 'priority' => ['required', 'in:Prioritas I,Prioritas II,Prioritas III,High Urgent,Low Urgent'], 'due_date' => ['nullable', 'date'], 'notes' => ['nullable', 'string'], 'is_completed' => ['boolean']]);
+        $this->authorizeProject($data['proyek_id'] ?? null);
+        $data['is_completed'] = ($data['status'] ?? null) === 'Completed' || (bool) ($data['is_completed'] ?? false);
+        $data['status'] = $data['is_completed'] ? 'Completed' : $data['status'];
+        $report->update($data);
+
+        return back()->with('success', 'Report diperbarui.');
     }
 
     public function destroy(int $report): RedirectResponse
@@ -56,7 +68,7 @@ class UserReportController extends Controller
         $role = auth()->user()?->role?->name;
 
         return Proyek::query()
-            ->when(! in_array($role, ['Admin', 'Direktur'], true), fn ($query) => $query->whereIn('id', ProjectAssignment::query()->where('user_id', auth()->id())->select('project_id')))
+            ->when(! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik', 'Staff Administrasi'], true), fn ($query) => $query->whereIn('id', ProjectAssignment::query()->where('user_id', auth()->id())->select('project_id')))
             ->orderBy('nama_proyek')
             ->get(['id', 'nama_proyek']);
     }

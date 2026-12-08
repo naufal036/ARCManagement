@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class TestingAccountsSeeder extends Seeder
 {
@@ -24,12 +25,14 @@ class TestingAccountsSeeder extends Seeder
             ['email' => 'staff.testing@arcmanagement.local', 'name' => 'Staff Testing', 'role' => 'Staf Teknis', 'password' => env('ARC_TEST_STAFF_PASSWORD')],
         ];
 
+        $roleNameColumn = Schema::hasColumn('roles', 'name') ? 'name' : 'nama_role';
+
         foreach ($accounts as $account) {
             if (! is_string($account['password']) || $account['password'] === '') {
                 throw new \RuntimeException('Setiap ARC_TEST_*_PASSWORD wajib diisi saat ARC_SEED_TEST_ACCOUNTS aktif.');
             }
 
-            $role = Role::query()->where('name', $account['role'])->firstOrFail();
+            $role = Role::query()->where($roleNameColumn, $account['role'])->firstOrFail();
 
             $userAttributes = [
                 'name' => $account['name'],

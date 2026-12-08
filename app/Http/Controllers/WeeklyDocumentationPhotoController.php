@@ -201,7 +201,7 @@ class WeeklyDocumentationPhotoController extends Controller
         }
 
         $query = Proyek::query()->whereKey($weekly->proyek_id);
-        if (! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
+        if (! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staf Teknis', 'Staff Administrasi'], true)) {
             $query->whereHas('projectAssignments', function ($assignmentQuery): void {
                 $assignmentQuery->where('user_id', Auth::id());
                 if (Schema::hasColumn('project_assignments', 'status')) {

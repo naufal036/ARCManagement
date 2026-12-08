@@ -100,6 +100,19 @@ it('provides authenticated contract CRUD with project search and pagination', fu
     $this->assertDatabaseMissing('contracts', ['id' => $contract->id]);
 });
 
+it('keeps project detail team context isolated from other projects', function (): void {
+    $otherUser = User::factory()->create(['name' => 'Anggota Proyek B']);
+    $otherProject = Proyek::factory()->create(['nama_proyek' => 'Proyek B Terpisah']);
+    ProjectAssignment::create(assignmentPayload($this->proyek->id, $this->user->id, ['role_in_project' => 'Anggota Proyek A']));
+    ProjectAssignment::create(assignmentPayload($otherProject->id, $otherUser->id, ['role_in_project' => 'Anggota Proyek B']));
+
+    $this->actingAs($this->user)
+        ->get(route('project-assignment.index', ['project_id' => $this->proyek->id]))
+        ->assertOk()
+        ->assertSee('Anggota Proyek A')
+        ->assertDontSee('Anggota Proyek B');
+});
+
 it('rejects invalid contract dates, values, statuses, and duplicate numbers', function (): void {
     $contract = Contract::create(contractAssignmentPayload($this->proyek->id));
 

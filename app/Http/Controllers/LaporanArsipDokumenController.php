@@ -26,7 +26,7 @@ class LaporanArsipDokumenController extends Controller
         $user = $request->user();
         $user?->loadMissing('role');
 
-        $isFullAccess = in_array($user?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
+        $isFullAccess = in_array($user?->role?->name, ['Admin', 'Direktur', 'Manager', 'Staff Administrasi'], true);
         $documents = $this->reportService->documents($user, $filters);
         $activities = $this->reportService->activities($user, $filters);
         $projects = $this->reportService->projects($user)->get(['id', 'nama_proyek']);
@@ -91,7 +91,7 @@ class LaporanArsipDokumenController extends Controller
     public function exportExcel(Request $request): BinaryFileResponse
     {
         abort_unless(
-            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true),
+            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Manager', 'Staff Administrasi'], true),
             403,
             'Anda tidak memiliki izin untuk mengunduh laporan Excel.'
         );
@@ -109,7 +109,7 @@ class LaporanArsipDokumenController extends Controller
     public function exportPdf(Request $request): Response
     {
         abort_unless(
-            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true),
+            in_array($request->user()?->role?->name, ['Admin', 'Direktur', 'Manager', 'Staff Administrasi'], true),
             403,
             'Anda tidak memiliki izin untuk mengunduh laporan PDF.'
         );

@@ -14,6 +14,13 @@ class ProgressProyek extends Model
         'proyek_id',
         'user_id',
         'tanggal_laporan',
+        'week_number',
+        'planned_percentage',
+        'weekly_realization',
+        'planned_cumulative_override',
+        'actual_cumulative_override',
+        'weekly_deviation_override',
+        'cumulative_deviation_override',
         'persentase_progress',
         'uraian_pekerjaan',
         'kendala',
@@ -31,6 +38,13 @@ class ProgressProyek extends Model
     {
         return [
             'tanggal_laporan' => 'date',
+            'week_number' => 'integer',
+            'planned_percentage' => 'decimal:2',
+            'weekly_realization' => 'decimal:2',
+            'planned_cumulative_override' => 'decimal:2',
+            'actual_cumulative_override' => 'decimal:2',
+            'weekly_deviation_override' => 'decimal:2',
+            'cumulative_deviation_override' => 'decimal:2',
             'persentase_progress' => 'decimal:2',
             'submitted_at' => 'datetime',
             'validated_at' => 'datetime',
@@ -38,13 +52,13 @@ class ProgressProyek extends Model
     }
 
     // Relasi dengan model Proyek
-    public function proyek()
+    public function proyek(): BelongsTo
     {
         return $this->belongsTo(Proyek::class, 'proyek_id');
     }
 
     // Relasi dengan model User
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }

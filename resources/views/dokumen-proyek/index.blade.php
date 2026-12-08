@@ -1,43 +1,145 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div><p class="text-sm font-medium text-[#2A6F97]">Arsip proyek</p><h2 class="text-2xl font-bold tracking-tight text-[#0A2342]">Dokumen Proyek</h2></div>
-            <div class="flex gap-2"><a href="{{ route('kategori-dokumen.index') }}" class="rounded-xl border border-[#D7E0EA] px-4 py-2.5 text-sm font-semibold text-[#5B6B80]">Kategori</a><a href="{{ route('dokumen-proyek.create') }}" class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Tambah Dokumen</a></div>
-        </div>
-    </x-slot>
-    <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div class="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <x-project-identity-header :proyek="$selectedProject" active-tab="documents" />
-        @if (session('success')) <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div> @endif
-        @if (session('error')) <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div> @endif
+
+        <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="arc-eyebrow">Perencanaan</p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#142D50]">Dokumen Perencanaan</h1>
+                <p class="mt-1 text-sm text-[#68758A]">Kelola dokumen proyek, versi file, dan catatan pemeriksaan.</p>
+            </div>
+            @if ($canManageCategories)
+                <a href="{{ route('kategori-dokumen.index') }}" class="arc-button arc-button--ghost">Master Jenis Dokumen</a>
+            @endif
+        </section>
+
+        @if (session('success'))
+            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
+        @endif
+        @if ($errors->any())
+            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first() }}</div>
+        @endif
+
         <section class="grid gap-4 sm:grid-cols-3">
-            @foreach ([['label' => 'Total dokumen', 'value' => $dmsSummary['documents'], 'tone' => 'bg-[#E8EEF5] text-[#0A2342]'], ['label' => 'Kategori aktif', 'value' => $dmsSummary['categories'], 'tone' => 'bg-[#E6F4F3] text-[#0F766E]'], ['label' => 'Total versi file', 'value' => $dmsSummary['versions'], 'tone' => 'bg-[#E8F1FA] text-[#2A6F97]']] as $summary)
-                <div class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)]"><div class="flex items-center justify-between gap-4"><p class="text-sm font-medium text-[#5B6B80]">{{ $summary['label'] }}</p><span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $summary['tone'] }}"><span class="text-lg font-bold">#</span></span></div><p class="mt-3 text-3xl font-bold tracking-tight text-[#0A2342]">{{ number_format($summary['value']) }}</p></div>
+            @foreach ([['label' => 'Total Dokumen', 'value' => $dmsSummary['documents']], ['label' => 'Jenis Dokumen Terpakai', 'value' => $dmsSummary['categories']], ['label' => 'Versi File', 'value' => $dmsSummary['versions']]] as $summary)
+                <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
+                    <p class="text-sm text-slate-500">{{ $summary['label'] }}</p>
+                    <p class="mt-2 text-3xl font-bold tracking-tight text-[#142D50]">{{ number_format($summary['value']) }}</p>
+                </article>
             @endforeach
         </section>
-        <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-6">
-            <form method="GET" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
-                <div><label for="search" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Cari dokumen / nomor</label><input id="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Nama atau nomor dokumen..." class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"></div>
-                <div><label for="proyek_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Proyek</label><select id="proyek_id" name="proyek_id" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="">Semua proyek</option>@foreach ($proyeks as $proyek)<option value="{{ $proyek->id }}" @selected((string)($filters['proyek_id'] ?? '') === (string)$proyek->id)>{{ $proyek->nama_proyek }}</option>@endforeach</select></div>
-                <div><label for="client_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Klien / Instansi</label><select id="client_id" name="client_id" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="">Semua Klien</option>@foreach ($klien as $client)<option value="{{ $client->id }}" @selected((string)($filters['client_id'] ?? '') === (string)$client->id)>{{ $client->nama_klien }}</option>@endforeach</select></div>
-                <div><label for="kategori_dokumen_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Kategori</label><select id="kategori_dokumen_id" name="kategori_dokumen_id" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="">Semua kategori</option>@foreach ($kategoriDokumen as $kategori)<option value="{{ $kategori->id }}" @selected((string)($filters['kategori_dokumen_id'] ?? '') === (string)$kategori->id)>{{ $kategori->nama_kategori }}</option>@endforeach</select></div>
-                <div><label for="format" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Format file</label><select id="format" name="format" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="all">Semua format</option>@foreach (['pdf' => 'PDF', 'excel' => 'Excel', 'word' => 'Word', 'image' => 'Gambar', 'archive' => 'Arsip'] as $value => $label)<option value="{{ $value }}" @selected(($filters['format'] ?? 'all') === $value)>{{ $label }}</option>@endforeach</select></div>
-                <div><label for="status" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Status verifikasi</label><select id="status" name="status" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="">Semua status</option>@foreach ($statuses as $status)<option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->label() }}</option>@endforeach</select></div>
-                <div><label for="user_id" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Pengunggah</label><select id="user_id" name="user_id" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"><option value="">Semua pengguna</option>@foreach ($users as $user)<option value="{{ $user->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $user->id)>{{ $user->name }}</option>@endforeach</select></div>
-                <div><label for="uploaded_from" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Dibuat dari</label><input id="uploaded_from" name="uploaded_from" type="date" value="{{ $filters['uploaded_from'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"></div>
-                <div><label for="uploaded_to" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Dibuat sampai</label><input id="uploaded_to" name="uploaded_to" type="date" value="{{ $filters['uploaded_to'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"></div>
-                <div><label for="revised_from" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Revisi dari</label><input id="revised_from" name="revised_from" type="date" value="{{ $filters['revised_from'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"></div>
-                <div><label for="revised_to" class="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">Revisi sampai</label><input id="revised_to" name="revised_to" type="date" value="{{ $filters['revised_to'] ?? '' }}" class="mt-1 w-full rounded-xl border-[#E2E8F0] text-sm"></div>
-                <div class="flex items-end gap-2"><input name="ekstensi" value="{{ $filters['ekstensi'] ?? '' }}" placeholder="Ekstensi, contoh pdf" class="min-w-0 flex-1 rounded-xl border-[#E2E8F0] text-sm"><button class="rounded-xl bg-[#172B4D] px-4 py-2.5 text-sm font-semibold text-white">Filter</button></div>
+
+        <section class="overflow-x-auto rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm sm:p-6">
+            <form method="GET" action="{{ route('dokumen-proyek.index') }}" class="grid min-w-[980px] grid-cols-[2fr_1.4fr_.8fr_1.4fr_1.1fr_auto] items-end gap-3">
+                <div>
+                    <label for="search" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Nama / Nomor Dokumen</label>
+                    <input id="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau nomor" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label for="proyek_id" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Proyek</label>
+                    <select id="proyek_id" name="proyek_id" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
+                        @foreach ($proyeks as $project)
+                            <option value="{{ $project->id }}" @selected((int) $selectedProject->id === (int) $project->id)>{{ $project->kode_proyek }} · {{ $project->nama_proyek }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="year" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Tahun</label>
+                    <input id="year" name="year" type="number" min="2000" max="2100" value="{{ $filters['year'] ?? '' }}" placeholder="Semua" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label for="client_id" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Client / Instansi</label>
+                    <select id="client_id" name="client_id" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
+                        <option value="">Semua client</option>
+                        @foreach ($klien as $client)
+                            <option value="{{ $client->id }}" @selected((string) ($filters['client_id'] ?? '') === (string) $client->id)>{{ $client->nama_klien }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="format" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Format File</label>
+                    <select id="format" name="format" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
+                        @foreach (['all' => 'Semua format', 'pdf' => 'PDF', 'office' => 'Office', 'cad' => 'CAD / BIM', 'image' => 'Gambar', 'archive' => 'Arsip'] as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters['format'] ?? 'all') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button class="arc-button arc-button--primary min-h-11 px-4" type="submit">Filter</button>
+                    <a href="{{ route('dokumen-proyek.index') }}" class="arc-button arc-button--ghost min-h-11 px-4">Reset</a>
+                </div>
             </form>
         </section>
-        <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]">
-            <div class="overflow-x-auto"><table class="w-full min-w-[1280px] text-left text-sm"><thead class="bg-[#F8FAFC] text-xs uppercase tracking-wide text-[#5B6B80]"><tr><th class="px-6 py-3">Dokumen</th><th class="px-6 py-3">Proyek</th><th class="px-6 py-3">Klien / Instansi</th><th class="px-6 py-3">Kategori</th><th class="px-6 py-3">Status</th><th class="px-6 py-3">Versi terbaru</th><th class="px-6 py-3">TERAKHIR DIUNGGAH</th><th class="px-6 py-3">DIUNGGAH OLEH</th><th class="px-6 py-3 text-right">Aksi</th></tr></thead>
-                <tbody class="divide-y divide-[#E3E8EF]">@forelse ($dokumenProyek as $dokumen)<tr class="hover:bg-[#F8FAFC]"><td class="px-6 py-4"><p class="font-mono text-xs text-[#2A6F97]">{{ $dokumen->nomor_dokumen }}</p><p class="mt-1 font-semibold text-[#0F1B2D]">{{ $dokumen->nama_dokumen }}</p><p class="mt-1 text-xs text-[#5B6B80]">{{ $dokumen->deskripsi ?: 'Tanpa deskripsi' }}</p></td><td class="px-6 py-4 text-[#5B6B80]">{{ $dokumen->proyek?->nama_proyek }}</td><td class="px-6 py-4 text-[#5B6B80]">{{ $dokumen->proyek?->klien?->nama_klien ?? '-' }}</td><td class="px-6 py-4 text-[#5B6B80]">{{ $dokumen->kategoriDokumen?->nama_kategori }}</td><td class="px-6 py-4 text-[#5B6B80]">{{ $dokumen->verificationStatusLabel() }}</td><td class="px-6 py-4 text-[#5B6B80]">{{ $dokumen->versiTerbaru ? 'v'.$dokumen->versiTerbaru->nomor_versi.' · '.$dokumen->versiTerbaru->ekstensi : 'Belum ada file' }}</td><td class="whitespace-nowrap px-6 py-4 text-[#5B6B80]">{{ $dokumen->versiTerbaru?->created_at?->format('d M Y H:i') ?? '-' }}</td><td class="whitespace-nowrap px-6 py-4 text-[#5B6B80]">{{ $dokumen->versiTerbaru?->pengunggah?->name ?? '-' }}</td><td class="whitespace-nowrap px-6 py-4 text-right"><a href="{{ route('dokumen-proyek.show', $dokumen) }}" class="font-semibold text-[#2A6F97]">Detail</a>@can('update', $dokumen)<a href="{{ route('dokumen-proyek.edit', $dokumen) }}" class="ml-3 font-semibold text-[#5B6B80]">Edit</a>@endcan @can('delete', $dokumen)<form method="POST" action="{{ route('dokumen-proyek.destroy', $dokumen) }}" class="ml-3 inline" onsubmit="return confirm('Hapus dokumen dan seluruh versinya?');">@csrf @method('DELETE')<button class="font-semibold text-red-600">Hapus</button></form>@endcan</td></tr>@empty<tr><td colspan="9" class="px-6 py-12 text-center text-[#5B6B80]">Belum ada dokumen proyek.</td></tr>@endforelse</tbody>
-            </table></div><div class="border-t border-[#E3E8EF] px-6 py-4">{{ $dokumenProyek->links() }}</div>
-        </section>
-        <div class="grid gap-6 xl:grid-cols-2">
-            <section class="rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]"><div class="border-b border-[#E3E8EF] px-5 py-4 sm:px-6"><h3 class="font-bold text-[#0A2342]">Dokumen terbaru</h3><p class="mt-1 text-xs text-[#5B6B80]">Metadata dokumen yang baru ditambahkan.</p></div><div class="divide-y divide-[#E3E8EF]">@forelse($recentDocuments as $recent)<a href="{{ route('dokumen-proyek.show', $recent) }}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#F8FAFC] sm:px-6"><div class="min-w-0"><p class="truncate text-sm font-semibold text-[#0F1B2D]">{{ $recent->nama_dokumen }}</p><p class="mt-1 truncate text-xs text-[#5B6B80]">{{ $recent->proyek?->nama_proyek ?? '-' }} · {{ $recent->created_at?->format('d M Y') }}</p></div><span class="shrink-0 text-xs font-semibold text-[#2A6F97]">Detail →</span></a>@empty<p class="px-6 py-8 text-sm text-[#5B6B80]">Belum ada dokumen.</p>@endforelse</div></section>
-            <section class="rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]"><div class="border-b border-[#E3E8EF] px-5 py-4 sm:px-6"><h3 class="font-bold text-[#0A2342]">Aktivitas dokumen</h3><p class="mt-1 text-xs text-[#5B6B80]">Unggahan versi terbaru pada proyek yang dapat diakses.</p></div><div class="divide-y divide-[#E3E8EF]">@forelse($recentActivities as $activity)<a href="{{ route('dokumen-proyek.show', $activity->dokumenProyek) }}" class="block px-5 py-4 transition hover:bg-[#F8FAFC] sm:px-6"><div class="flex items-start justify-between gap-3"><p class="truncate text-sm font-semibold text-[#0F1B2D]">v{{ $activity->nomor_versi }} · {{ $activity->dokumenProyek?->nama_dokumen }}</p><span class="shrink-0 text-xs text-[#5B6B80]">{{ $activity->created_at?->format('d M Y') }}</span></div><p class="mt-1 text-xs text-[#5B6B80]">{{ $activity->dokumenProyek?->proyek?->nama_proyek ?? '-' }} · {{ $activity->pengunggah?->name ?? 'Pengguna' }}</p></a>@empty<p class="px-6 py-8 text-sm text-[#5B6B80]">Belum ada aktivitas yang diunggah.</p>@endforelse</div></section>
+
+        <div class="flex justify-end">
+            @can('create', [\App\Models\DokumenProyek::class, $selectedProject])
+                <a href="{{ route('dokumen-proyek.create', ['proyek_id' => $selectedProject->id]) }}" class="arc-button arc-button--primary">+ Tambah Dokumen</a>
+            @endcan
         </div>
+
+        <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-sm">
+            <div class="border-b border-[#E3E8EF] px-5 py-4">
+                <h2 class="font-bold text-[#142D50]">Dokumen · {{ $selectedProject->nama_proyek }}</h2>
+                <p class="mt-1 text-sm text-slate-500">Versi lama tetap tersedia dalam riwayat dokumen.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[1160px] text-left text-sm">
+                    <thead class="bg-[#F5F7FA] text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-5 py-3">Nomor</th>
+                            <th class="px-5 py-3">Nama Dokumen</th>
+                            <th class="px-5 py-3">Proyek</th>
+                            <th class="px-5 py-3">Client</th>
+                            <th class="px-5 py-3">Versi Ke-</th>
+                            <th class="px-5 py-3">Terakhir Diunggah</th>
+                            <th class="px-5 py-3">Diunggah Oleh</th>
+                            <th class="px-5 py-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse ($dokumenProyek as $index => $dokumen)
+                            @php($latestVersion = $dokumen->versiTerbaru)
+                            <tr class="align-top hover:bg-slate-50">
+                                <td class="whitespace-nowrap px-5 py-4 font-mono text-xs text-[#43546A]">{{ $dokumen->nomor_dokumen }}</td>
+                                <td class="px-5 py-4">
+                                    <a href="{{ route('dokumen-proyek.show', $dokumen) }}" class="font-semibold text-[#142D50] hover:text-[#2864D9]">{{ $dokumen->nama_dokumen }}</a>
+                                </td>
+                                <td class="px-5 py-4">{{ $dokumen->proyek?->nama_proyek ?? '—' }}</td>
+                                <td class="px-5 py-4">{{ $dokumen->proyek?->klien?->nama_klien ?? '—' }}</td>
+                                <td class="px-5 py-4 font-semibold text-[#142D50]">{{ $latestVersion ? 'V'.$latestVersion->nomor_versi : '—' }}</td>
+                                <td class="whitespace-nowrap px-5 py-4">{{ $latestVersion?->created_at?->format('d M Y H:i') ?? '—' }}</td>
+                                <td class="px-5 py-4">{{ $latestVersion?->pengunggah?->name ?? '—' }}</td>
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <a href="{{ route('dokumen-proyek.show', $dokumen) }}" class="font-semibold text-[#2864D9]">Detail</a>
+                                        @if ($latestVersion)
+                                            @can('downloadVersion', $dokumen)
+                                                <a href="{{ route('versi-dokumen.download', $latestVersion) }}" class="font-semibold text-[#43546A]">Download</a>
+                                            @endcan
+                                        @endif
+                                        @can('update', $dokumen)
+                                            <a href="{{ route('dokumen-proyek.edit', $dokumen) }}" class="font-semibold text-[#43546A]">Edit</a>
+                                        @endcan
+                                        @can('delete', $dokumen)
+                                            <form method="POST" action="{{ route('dokumen-proyek.destroy', $dokumen) }}" onsubmit="return confirm('Hapus dokumen dan seluruh riwayat versinya?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="font-semibold text-red-600">Hapus</button>
+                                            </form>
+                                        @endcan
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="8" class="px-5 py-14 text-center"><p class="font-semibold text-[#142D50]">Belum ada dokumen untuk proyek ini</p><p class="mt-1 text-sm text-slate-500">Tambahkan dokumen pertama dari formulir di atas.</p></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="border-t border-[#E3E8EF] px-5 py-4">{{ $dokumenProyek->links() }}</div>
+        </section>
     </div>
 </x-app-layout>

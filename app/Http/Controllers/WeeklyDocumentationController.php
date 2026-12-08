@@ -141,7 +141,7 @@ class WeeklyDocumentationController extends Controller
     private function accessibleProjectQuery(): Builder
     {
         $query = Proyek::query();
-        if (! in_array(Auth::user()?->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true)) {
+        if (! in_array(Auth::user()?->role?->name, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staff Administrasi', 'Staf Teknis'], true)) {
             $assignments = ProjectAssignment::query()->where('user_id', Auth::id());
             if (Schema::hasColumn('project_assignments', 'status')) {
                 $assignments->where('status', 'active');

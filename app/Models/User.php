@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Schema;
 
 // #[Fillable(['name', 'email', 'password', 'role_id', 'phone', 'status'])]
-#[Fillable(['name', 'tempat_lahir', 'tanggal_lahir', 'email', 'password', 'role_id', 'phone', 'jabatan', 'jenis_kelamin', 'keahlian', 'status', 'avatar'])]
+#[Fillable(['name', 'tempat_lahir', 'tanggal_lahir', 'email', 'locale', 'password', 'role_id', 'phone', 'jabatan', 'jenis_kelamin', 'keahlian', 'status', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

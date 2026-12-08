@@ -20,23 +20,49 @@ class ProjectAssignmentController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', ProjectAssignment::class);
-        $query = ProjectAssignment::with(['proyek', 'user'])->latest();
-        if ($request->user()?->role?->name === 'Pengawas Lapangan') {
+        $filters = $request->validate([
+            'project_id' => ['nullable', 'integer', 'exists:proyek,id'],
+            'status' => ['nullable', 'in:active,completed,cancelled'],
+            'search' => ['nullable', 'string', 'max:150'],
+        ]);
+        $selectedProject = null;
+        if ($filters['project_id'] ?? null) {
+            $selectedProject = $this->visibleProjects($request)->firstWhere('id', (int) $filters['project_id']);
+            abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
+            Gate::authorize('view', $selectedProject);
+        }
+
+        $query = ProjectAssignment::query()
+            ->with(['proyek', 'user'])
+            ->when($selectedProject !== null, fn ($assignmentQuery) => $assignmentQuery->whereBelongsTo($selectedProject, 'proyek'))
+            ->latest();
+
+        if ($request->user()?->role?->name === 'Pengawas Lapangan' && $selectedProject === null) {
             $query->where('user_id', $request->user()->getKey());
         }
 
-        if ($request->filled('project_id')) {
-            $query->where('project_id', $request->integer('project_id'));
+        if (($filters['project_id'] ?? null) && $selectedProject === null) {
+            $query->where('project_id', (int) $filters['project_id']);
         }
 
-        if ($request->filled('status') && Schema::hasColumn('project_assignments', 'status')) {
-            $query->where('status', $request->query('status'));
+        if ($filters['search'] ?? null) {
+            $search = trim((string) $filters['search']);
+            $query->where(function ($builder) use ($search): void {
+                $builder->where('role_in_project', 'like', '%'.$search.'%')
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', '%'.$search.'%'))
+                    ->orWhereHas('proyek', fn ($projectQuery) => $projectQuery->where('nama_proyek', 'like', '%'.$search.'%')->orWhere('kode_proyek', 'like', '%'.$search.'%'));
+            });
+        }
+
+        if (($filters['status'] ?? null) && Schema::hasColumn('project_assignments', 'status')) {
+            $query->where('status', $filters['status']);
         }
 
         return view('project-assignment.index', [
             'assignments' => $query->paginate(10)->withQueryString(),
             'proyeks' => $this->visibleProjects($request),
-            'filters' => $request->only(['project_id', 'status']),
+            'selectedProject' => $selectedProject,
+            'filters' => $filters,
             'assignmentStatusAvailable' => Schema::hasColumn('project_assignments', 'status'),
         ]);
     }

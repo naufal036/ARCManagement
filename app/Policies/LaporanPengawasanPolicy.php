@@ -16,35 +16,39 @@ class LaporanPengawasanPolicy
 
     public function viewAny(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return $user->role?->name === 'Direktur'
-            || $this->hasProjectAccess($user, $laporanPengawasan->proyek);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
+            && (in_array($user->role?->name, ['Direktur', 'Manager'], true) || $this->hasProjectAccess($user, $laporanPengawasan->proyek));
     }
 
     public function create(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
             && $this->hasProjectAccess($user, $proyek);
     }
 
     public function update(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
             && $this->hasProjectAccess($user, $laporanPengawasan->proyek);
     }
 
     public function delete(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Pengawas Lapangan'], true)
+        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
             && $this->hasProjectAccess($user, $laporanPengawasan->proyek);
     }
 
     private function hasProjectAccess(User $user, ?Proyek $proyek): bool
     {
+        if ($user->role?->name === 'Manager') {
+            return $proyek !== null;
+        }
+
         return $proyek !== null
             && ProjectAssignment::query()->where('project_id', $proyek->id)->where('user_id', $user->id)->exists();
     }

@@ -7,6 +7,7 @@ use App\Models\ProgressProyek;
 use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Services\ProgressAnalyticsService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProgressProyekController extends Controller
 {
@@ -27,6 +29,7 @@ class ProgressProyekController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
+        Gate::authorize('viewAny', ProgressProyek::class);
         $projects = $this->accessibleProjects();
         if (! $request->filled('project_id')) {
             return redirect()->route('project-selection.index', 'progress-perencanaan');
@@ -63,8 +66,9 @@ class ProgressProyekController extends Controller
             $progress->setAttribute('weekly_number', $week['number'] ?? null);
             $progress->setAttribute('weekly_start', $week['start'] ?? null);
             $progress->setAttribute('weekly_end', $week['end'] ?? null);
-            $progress->setAttribute('weekly_planned', $week['planned'] ?? null);
-            $progress->setAttribute('weekly_actual', $week['actual'] ?? (float) $progress->persentase_progress);
+            $progress->setAttribute('weekly_planned', $week['plannedWeekly'] ?? null);
+            $progress->setAttribute('weekly_actual', $week['actualWeekly'] ?? (float) $progress->persentase_progress);
+            $progress->setAttribute('weekly_cumulative', $week['actual'] ?? (float) $progress->persentase_progress);
             $progress->setAttribute('weekly_deviation', $week['deviation'] ?? null);
 
             return $progress;
@@ -77,7 +81,123 @@ class ProgressProyekController extends Controller
             'sCurve' => $sCurve,
             'filters' => $filters,
             'workflowAvailable' => Schema::hasColumn('progress_proyek', 'status_validasi'),
+            'weeklyOverridesAvailable' => $this->analytics->weeklyOverridesAvailable(),
         ]);
+    }
+
+    public function weeklyStore(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', ProgressProyek::class);
+        abort_unless($this->analytics->weeklyFieldsAvailable(), 503, 'Input mingguan belum tersedia karena migration weekly progress belum diterapkan.');
+
+        $validated = $request->validate([
+            'proyek_id' => ['required', 'integer', 'exists:proyek,id'],
+            'week_number' => ['required', 'integer', 'min:1'],
+            'initialize_week' => ['nullable', 'boolean'],
+            'planned_percentage' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'weekly_realization' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'planned_cumulative_override' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'actual_cumulative_override' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'weekly_deviation_override' => ['nullable', 'numeric', 'min:-100', 'max:100', 'decimal:0,2'],
+            'cumulative_deviation_override' => ['nullable', 'numeric', 'min:-100', 'max:100', 'decimal:0,2'],
+        ]);
+        $this->authorizeProject((int) $validated['proyek_id']);
+        $project = Proyek::findOrFail($validated['proyek_id']);
+        if ($this->analytics->hasWorkItems($project)) {
+            throw ValidationException::withMessages([
+                'week_number' => 'Input mingguan untuk proyek ini dikelola per uraian pekerjaan pada halaman Kurva S.',
+            ]);
+        }
+        $weekNumber = (int) $validated['week_number'];
+        $period = $this->analytics->periodForWeek($project, $weekNumber);
+        $weeklyFields = ['planned_percentage', 'weekly_realization', 'planned_cumulative_override', 'actual_cumulative_override', 'weekly_deviation_override', 'cumulative_deviation_override'];
+        $weeklyData = $this->filterWeeklyFields(array_intersect_key($validated, array_flip($weeklyFields)));
+        if ($weeklyData === [] && ! (bool) ($validated['initialize_week'] ?? false)) {
+            throw ValidationException::withMessages(['week_number' => 'Isi setidaknya satu nilai mingguan atau tambahkan periode baru.']);
+        }
+
+        DB::transaction(function () use ($project, $period, $weekNumber, $weeklyData): void {
+            $lockedProject = Proyek::query()->lockForUpdate()->findOrFail($project->getKey());
+            $periodReports = $lockedProject->progressProyek()
+                ->where(function (Builder $query) use ($weekNumber, $period): void {
+                    $query->where('week_number', $weekNumber)
+                        ->orWhereBetween('tanggal_laporan', [$period['start']->toDateString(), $period['end']->toDateString()]);
+                })
+                ->lockForUpdate()
+                ->get();
+
+            if ($periodReports->count() > 1) {
+                throw ValidationException::withMessages(['week_number' => 'Periode minggu ini memiliki lebih dari satu laporan. Selesaikan duplikasi data sebelum melanjutkan.']);
+            }
+
+            $report = $periodReports->first();
+            if ($report !== null && $report->week_number !== null && (int) $report->week_number !== $weekNumber) {
+                throw ValidationException::withMessages(['week_number' => 'Tanggal laporan yang sudah tersimpan terhubung ke nomor minggu yang berbeda.']);
+            }
+
+            if ($report === null) {
+                $this->assertWeeklyTotals($lockedProject, $weeklyData);
+                $reportData = [
+                    'proyek_id' => $lockedProject->getKey(),
+                    'user_id' => Auth::id(),
+                    'week_number' => $weekNumber,
+                    'tanggal_laporan' => $period['end']->toDateString(),
+                    'persentase_progress' => 0,
+                    'uraian_pekerjaan' => 'Laporan progress minggu M-'.$weekNumber,
+                ];
+                if (Schema::hasColumn('progress_proyek', 'status_validasi')) {
+                    $reportData['status_validasi'] = 'draft';
+                }
+                ProgressProyek::create($reportData + $weeklyData);
+            } else {
+                $this->assertWeeklyTotals($lockedProject, $weeklyData, $report);
+                $report->fill($weeklyData + [
+                    'week_number' => $weekNumber,
+                    'user_id' => Auth::id(),
+                ]);
+                $report->save();
+            }
+
+            $this->recalculateWeeklyCumulative($lockedProject);
+        });
+
+        return back()->with('success', 'Data minggu M-'.$weekNumber.' berhasil disimpan.');
+    }
+
+    public function weeklyUpdate(Request $request, ProgressProyek $progressProyek): RedirectResponse
+    {
+        Gate::authorize('update', $progressProyek);
+        abort_unless($this->analytics->weeklyFieldsAvailable(), 503, 'Input mingguan belum tersedia karena migration weekly progress belum diterapkan.');
+        $this->authorizeProgress($progressProyek);
+        if ($this->analytics->hasWorkItems($progressProyek->proyek)) {
+            throw ValidationException::withMessages([
+                'week_number' => 'Input mingguan untuk proyek ini dikelola per uraian pekerjaan pada halaman Kurva S.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'planned_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'weekly_realization' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'planned_cumulative_override' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'actual_cumulative_override' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'weekly_deviation_override' => ['sometimes', 'nullable', 'numeric', 'min:-100', 'max:100', 'decimal:0,2'],
+            'cumulative_deviation_override' => ['sometimes', 'nullable', 'numeric', 'min:-100', 'max:100', 'decimal:0,2'],
+        ]);
+        if ($validated === []) {
+            throw ValidationException::withMessages(['week_number' => 'Tidak ada nilai mingguan yang dikirim untuk disimpan.']);
+        }
+        $validated = $this->filterWeeklyFields($validated);
+
+        DB::transaction(function () use ($validated, $progressProyek): void {
+            $lockedProject = Proyek::query()->lockForUpdate()->findOrFail($progressProyek->proyek_id);
+            $this->assertWeeklyTotals($lockedProject, $validated, $progressProyek);
+            $progressProyek->fill($validated);
+            $progressProyek->user_id = Auth::id();
+            $progressProyek->save();
+            $this->recalculateWeeklyCumulative($lockedProject);
+        });
+
+        return back()->with('success', 'Input progres minggu berhasil diperbarui.');
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -88,12 +208,16 @@ class ProgressProyekController extends Controller
         }
         $project = $this->accessibleProjects()->firstWhere('id', $request->integer('project_id'));
         abort_unless($project !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
+        $curve = $this->analytics->forProject($project);
 
         return view('progress-proyek.create', [
             'proyeks' => collect([$project]),
             'project' => $project,
             'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
             'workflowAvailable' => Schema::hasColumn('progress_proyek', 'status_validasi'),
+            'suggestedWeek' => max(1, $request->integer('week_number', 1)),
+            'hasWorkItems' => $curve['hasWorkItems'],
+            'derivedProgress' => $curve['actualProgress'],
         ]);
     }
 
@@ -101,11 +225,18 @@ class ProgressProyekController extends Controller
     {
         Gate::authorize('create', ProgressProyek::class);
 
+        $projectForRules = is_numeric($request->input('proyek_id'))
+            ? Proyek::query()->find($request->integer('proyek_id'))
+            : null;
+        $hasWorkItems = $projectForRules !== null && $this->analytics->hasWorkItems($projectForRules);
         $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
         $rules = [
             'proyek_id' => 'required|exists:proyek,id',
             'tanggal_laporan' => 'required|date',
-            'persentase_progress' => 'required|numeric|min:0|max:100',
+            'persentase_progress' => $hasWorkItems || $request->filled('realisasi_mingguan') ? ['nullable', 'numeric', 'min:0', 'max:100'] : ['required', 'numeric', 'min:0', 'max:100'],
+            'week_number' => $hasWorkItems ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
+            'rencana_mingguan' => $hasWorkItems ? ['prohibited'] : ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'realisasi_mingguan' => $hasWorkItems ? ['prohibited'] : ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
             'uraian_pekerjaan' => 'required|string',
             'kendala' => 'nullable|string',
             'solusi' => 'nullable|string',
@@ -129,11 +260,23 @@ class ProgressProyekController extends Controller
         if (! $driveUrlAvailable) {
             unset($validated['drive_url']);
         }
+        if ($hasWorkItems) {
+            $validated['persentase_progress'] = number_format($this->analytics->forProject($project)['actualProgress'], 2, '.', '');
+            unset($validated['week_number'], $validated['rencana_mingguan'], $validated['realisasi_mingguan']);
+        } else {
+            $validated = $this->applyWeeklyInput($validated, $project);
+        }
         $validated = $this->applyWorkflowState($validated, $action);
-        $progress = DB::transaction(function () use ($validated, $project, $reportDate): ProgressProyek {
+        $progress = DB::transaction(function () use ($validated, $project, $reportDate, $hasWorkItems): ProgressProyek {
             $lockedProject = Proyek::query()->lockForUpdate()->findOrFail($project->getKey());
             $this->ensureUniquePeriod($lockedProject, $reportDate);
-            $this->ensureCumulativeProgress($lockedProject, (float) $validated['persentase_progress']);
+            if (! $hasWorkItems && isset($validated['week_number'])) {
+                $this->ensureUniqueWeek($lockedProject, (int) $validated['week_number']);
+            }
+            if (! $hasWorkItems) {
+                $this->assertWeeklyTotals($lockedProject, $validated);
+                $this->ensureCumulativeProgress($lockedProject, (float) $validated['persentase_progress']);
+            }
 
             return ProgressProyek::create($validated);
         });
@@ -165,15 +308,30 @@ class ProgressProyekController extends Controller
         ]);
     }
 
+    public function exportPdf(Request $request, Proyek $proyek): Response
+    {
+        Gate::authorize('view', $proyek);
+        $proyek->load(['klien', 'jenisPekerjaan']);
+
+        return Pdf::loadView('progress-proyek.pdf', [
+            'proyek' => $proyek,
+            'sCurve' => $this->analytics->forProject($proyek),
+        ])->setPaper('a4', 'landscape')
+            ->download('kurva-s-'.Str::slug($proyek->kode_proyek ?? $proyek->id).'-'.now()->format('Ymd-His').'.pdf');
+    }
+
     public function edit(ProgressProyek $progressProyek): View
     {
         Gate::authorize('update', $progressProyek);
         $this->authorizeProgress($progressProyek);
+        $curve = $this->analytics->forProject($progressProyek->proyek);
 
         return view('progress-proyek.edit', [
             'progress' => $progressProyek->load(['user', 'proyek']),
             'driveUrlAvailable' => Schema::hasColumn('progress_proyek', 'drive_url'),
             'workflowAvailable' => Schema::hasColumn('progress_proyek', 'status_validasi'),
+            'hasWorkItems' => $curve['hasWorkItems'],
+            'derivedProgress' => $curve['actualProgress'],
         ]);
     }
 
@@ -181,10 +339,15 @@ class ProgressProyekController extends Controller
     {
         Gate::authorize('update', $progressProyek);
 
+        $project = $progressProyek->proyek;
+        $hasWorkItems = $this->analytics->hasWorkItems($project);
         $driveUrlAvailable = Schema::hasColumn('progress_proyek', 'drive_url');
         $rules = [
             'tanggal_laporan' => ['required', 'date'],
-            'persentase_progress' => ['required', 'numeric', 'min:0', 'max:100'],
+            'persentase_progress' => $hasWorkItems || $request->filled('realisasi_mingguan') ? ['nullable', 'numeric', 'min:0', 'max:100'] : ['required', 'numeric', 'min:0', 'max:100'],
+            'week_number' => $hasWorkItems ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
+            'rencana_mingguan' => $hasWorkItems ? ['prohibited'] : ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'realisasi_mingguan' => $hasWorkItems ? ['prohibited'] : ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
             'uraian_pekerjaan' => ['required', 'string'],
             'kendala' => ['nullable', 'string'],
             'solusi' => ['nullable', 'string'],
@@ -198,7 +361,6 @@ class ProgressProyekController extends Controller
         $validated = $request->validate($rules);
 
         $this->authorizeProgress($progressProyek);
-        $project = $progressProyek->proyek;
         $reportDate = CarbonImmutable::parse($validated['tanggal_laporan']);
         $this->ensureDateWithinProject($project, $reportDate);
         $action = $validated['action'] ?? 'draft';
@@ -207,12 +369,25 @@ class ProgressProyekController extends Controller
         if ($driveUrlAvailable) {
             $validated['drive_url'] = $request->input('drive_url');
         }
+        if ($hasWorkItems) {
+            $validated['persentase_progress'] = number_format($this->analytics->forProject($project)['actualProgress'], 2, '.', '');
+            unset($validated['week_number'], $validated['rencana_mingguan'], $validated['realisasi_mingguan']);
+        } else {
+            $validated = $this->applyWeeklyInput($validated, $project, $progressProyek->getKey(), $progressProyek);
+        }
         $workflowData = $this->applyWorkflowState($validated, $action);
-        DB::transaction(function () use ($progressProyek, $project, $reportDate, $workflowData): void {
+        DB::transaction(function () use ($progressProyek, $project, $reportDate, $workflowData, $hasWorkItems): void {
             $lockedProject = Proyek::query()->lockForUpdate()->findOrFail($project->getKey());
             $this->ensureUniquePeriod($lockedProject, $reportDate, $progressProyek->getKey());
-            $this->ensureCumulativeProgress($lockedProject, (float) $workflowData['persentase_progress'], $progressProyek->getKey());
+            if (! $hasWorkItems && isset($workflowData['week_number'])) {
+                $this->ensureUniqueWeek($lockedProject, (int) $workflowData['week_number'], $progressProyek->getKey());
+            }
+            if (! $hasWorkItems) {
+                $this->assertWeeklyTotals($lockedProject, $workflowData, $progressProyek);
+                $this->ensureCumulativeProgress($lockedProject, (float) $workflowData['persentase_progress'], $progressProyek->getKey());
+            }
             $progressProyek->fill($workflowData);
+            $progressProyek->user_id = Auth::id();
             $progressProyek->save();
         });
 
@@ -372,7 +547,7 @@ class ProgressProyekController extends Controller
 
         return Proyek::query()
             ->when(
-                ! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true),
+                ! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staff Administrasi', 'Staf Teknis'], true),
                 fn ($query) => $query->whereIn(
                     'id',
                     ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')
@@ -389,6 +564,7 @@ class ProgressProyekController extends Controller
 
     private function authorizeProgress(ProgressProyek $progressProyek): void
     {
+        Gate::authorize('view', $progressProyek);
         $this->authorizeProject((int) $progressProyek->proyek_id);
     }
 
@@ -404,6 +580,90 @@ class ProgressProyekController extends Controller
         if ($exists) {
             throw ValidationException::withMessages(['tanggal_laporan' => 'Laporan untuk periode minggu proyek tersebut sudah tersedia. Edit laporan yang ada atau pilih periode lain.']);
         }
+    }
+
+    private function ensureUniqueWeek(Proyek $project, int $weekNumber, ?int $exceptId = null): void
+    {
+        $exists = ProgressProyek::query()
+            ->where('proyek_id', $project->getKey())
+            ->where('week_number', $weekNumber)
+            ->when($exceptId !== null, fn (Builder $query): Builder => $query->where('id', '<>', $exceptId))
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages(['week_number' => 'Periode minggu tersebut sudah memiliki laporan progress.']);
+        }
+    }
+
+    /** @param array<string, mixed> $weeklyData */
+    private function assertWeeklyTotals(Proyek $project, array $weeklyData, ?ProgressProyek $existingReport = null): void
+    {
+        $errors = [];
+        foreach ([
+            'planned_percentage' => 'Rencana mingguan kumulatif tidak boleh melebihi 100%.',
+            'weekly_realization' => 'Realisasi mingguan kumulatif tidak boleh melebihi 100%.',
+        ] as $field => $message) {
+            if (! array_key_exists($field, $weeklyData)) {
+                continue;
+            }
+
+            $currentTotal = (float) $project->progressProyek()->sum($field);
+            $oldValue = (float) ($existingReport?->{$field} ?? 0);
+            $newValue = (float) ($weeklyData[$field] ?? 0);
+            if (round($currentTotal - $oldValue + $newValue, 2) > 100) {
+                $errors[$field] = $message;
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function applyWeeklyInput(array $validated, Proyek $project, ?int $exceptId = null, ?ProgressProyek $currentReport = null): array
+    {
+        $hasPlanInput = array_key_exists('rencana_mingguan', $validated);
+        $hasActualInput = array_key_exists('realisasi_mingguan', $validated);
+        if (! $this->analytics->weeklyFieldsAvailable() || (! $hasPlanInput && ! $hasActualInput)) {
+            unset($validated['week_number'], $validated['rencana_mingguan'], $validated['realisasi_mingguan']);
+
+            return $validated;
+        }
+
+        $curve = $this->analytics->forProject($project);
+        $weekNumber = (int) ($validated['week_number'] ?? $this->analytics->periodFor($project, CarbonImmutable::parse($validated['tanggal_laporan']))['number']);
+        $oldReports = $project->progressProyek()
+            ->where('week_number', $weekNumber)
+            ->when($exceptId !== null, fn (Builder $query): Builder => $query->where('id', $exceptId))
+            ->get();
+        if ($oldReports->count() > 1) {
+            throw ValidationException::withMessages(['week_number' => 'Periode minggu tersebut memiliki lebih dari satu laporan.']);
+        }
+
+        $oldReport = $currentReport !== null && (int) $currentReport->week_number === $weekNumber
+            ? $currentReport
+            : $oldReports->first();
+        $previousCumulative = (float) ($curve['actualCumulative'][$weekNumber - 2] ?? 0);
+        $weeklyRealization = $hasActualInput
+            ? (float) ($validated['realisasi_mingguan'] ?? 0)
+            : (float) ($oldReport?->weekly_realization ?? 0);
+        $weeklyPlan = $hasPlanInput
+            ? ($validated['rencana_mingguan'] === null ? null : (float) $validated['rencana_mingguan'])
+            : $oldReport?->planned_percentage;
+        $cumulative = (float) ($oldReport?->actual_cumulative_override ?? min(100.0, $previousCumulative + $weeklyRealization));
+
+        $validated['week_number'] = $weekNumber;
+        if ($hasPlanInput) {
+            $validated['planned_percentage'] = $weeklyPlan;
+        }
+        if ($hasActualInput) {
+            $validated['weekly_realization'] = $weeklyRealization;
+        }
+        $validated['persentase_progress'] = number_format($cumulative, 2, '.', '');
+        unset($validated['rencana_mingguan'], $validated['realisasi_mingguan']);
+
+        return $validated;
     }
 
     private function ensureDateWithinProject(Proyek $project, CarbonImmutable $date): void
@@ -436,5 +696,28 @@ class ProgressProyekController extends Controller
         $data['submitted_at'] = $action === 'submit' ? now() : null;
 
         return $data;
+    }
+
+    private function recalculateWeeklyCumulative(Proyek $project): void
+    {
+        $curve = $this->analytics->forProject($project->fresh());
+        $rows = $project->progressProyek()->whereNotNull('week_number')->get()->keyBy('week_number');
+        foreach ($rows as $week => $row) {
+            $calculated = $curve['actualCumulative'][(int) $week - 1] ?? (float) $row->persentase_progress;
+            if ((float) $row->persentase_progress !== (float) $calculated) {
+                $row->persentase_progress = number_format((float) $calculated, 2, '.', '');
+                $row->saveQuietly();
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function filterWeeklyFields(array $data): array
+    {
+        return array_filter(
+            $data,
+            fn (mixed $value, string $field): bool => Schema::hasColumn('progress_proyek', $field),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 }

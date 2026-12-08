@@ -13,6 +13,7 @@ use App\Models\Proyek;
 use App\Models\User;
 use App\Models\VersiDokumen;
 use App\Services\DokumenFileService;
+use App\Services\DokumenVersionUploadService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -20,12 +21,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class DokumenProyekController extends Controller
 {
-    public function __construct(private readonly DokumenFileService $fileService) {}
+    public function __construct(
+        private readonly DokumenFileService $fileService,
+        private readonly DokumenVersionUploadService $versionUploadService,
+    ) {}
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -34,31 +37,30 @@ class DokumenProyekController extends Controller
             'search' => ['nullable', 'string', 'max:150'],
             'proyek_id' => ['nullable', 'integer', 'exists:proyek,id'],
             'client_id' => ['nullable', 'integer', 'exists:klien,id'],
-            'kategori_dokumen_id' => ['nullable', 'integer', 'exists:kategori_dokumen,id'],
-            'ekstensi' => ['nullable', 'string', 'max:20'],
-            'format' => ['nullable', 'in:all,pdf,excel,word,image,archive'],
-            'status' => ['nullable', Rule::in(DokumenVerificationStatus::values())],
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'uploaded_from' => ['nullable', 'date'],
-            'uploaded_to' => ['nullable', 'date', 'after_or_equal:uploaded_from'],
-            'revised_from' => ['nullable', 'date'],
-            'revised_to' => ['nullable', 'date', 'after_or_equal:revised_from'],
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'format' => ['nullable', 'in:all,pdf,office,cad,image,archive'],
         ]);
-        if (! $request->filled('proyek_id')) {
+        $proyeks = $this->visibleProjects($user);
+        $selectedProject = isset($filters['proyek_id'])
+            ? $proyeks->firstWhere('id', (int) $filters['proyek_id'])
+            : $proyeks->first();
+        if ($selectedProject === null) {
+            if (isset($filters['proyek_id'])) {
+                abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+            }
+
             return redirect()->route('project-selection.index', 'dokumen');
         }
+        $filters['proyek_id'] = $selectedProject->getKey();
 
         $formatExtensions = [
             'pdf' => ['pdf'],
-            'excel' => ['xls', 'xlsx'],
-            'word' => ['doc', 'docx'],
-            'image' => ['jpg', 'jpeg', 'png'],
+            'office' => ['doc', 'docx', 'xls', 'xlsx'],
+            'cad' => ['dwg', 'dxf', 'dgn', 'cad', 'skp', 'ifc'],
+            'image' => ['jpg', 'jpeg', 'png', 'webp'],
             'archive' => ['zip', 'rar'],
         ];
 
-        $proyeks = $this->visibleProjects($user);
-        $selectedProject = $proyeks->firstWhere('id', (int) $filters['proyek_id']);
-        abort_unless($selectedProject !== null, 403, 'Anda tidak memiliki akses ke proyek ini.');
         Gate::authorize('view', $selectedProject);
         $visibleDocuments = $this->visibleDocuments($user)->where('proyek_id', $selectedProject->id);
         $query = (clone $visibleDocuments)
@@ -66,14 +68,7 @@ class DokumenProyekController extends Controller
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->where('nama_dokumen', 'like', '%'.$search.'%')->orWhere('nomor_dokumen', 'like', '%'.$search.'%')))
             ->when($filters['proyek_id'] ?? null, fn (Builder $query, int $projectId) => $query->where('proyek_id', $projectId))
             ->when($filters['client_id'] ?? null, fn (Builder $query, int $clientId) => $query->whereHas('proyek', fn (Builder $projectQuery) => $projectQuery->where('klien_id', $clientId)))
-            ->when($filters['kategori_dokumen_id'] ?? null, fn (Builder $query, int $categoryId) => $query->where('kategori_dokumen_id', $categoryId))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status_verifikasi', $status))
-            ->when($filters['user_id'] ?? null, fn (Builder $query, int $userId) => $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->where('user_id', $userId)))
-            ->when($filters['uploaded_from'] ?? null, fn (Builder $query, string $date) => $query->whereDate('dokumen_proyek.created_at', '>=', $date))
-            ->when($filters['uploaded_to'] ?? null, fn (Builder $query, string $date) => $query->whereDate('dokumen_proyek.created_at', '<=', $date))
-            ->when($filters['ekstensi'] ?? null, fn (Builder $query, string $extension) => $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->where('ekstensi', strtolower($extension))))
-            ->when($filters['revised_from'] ?? null, fn (Builder $query, string $date) => $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->whereDate('created_at', '>=', $date)))
-            ->when($filters['revised_to'] ?? null, fn (Builder $query, string $date) => $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->whereDate('created_at', '<=', $date)))
+            ->when($filters['year'] ?? null, fn (Builder $query, int $year) => $query->whereYear('dokumen_proyek.created_at', $year))
             ->when(($filters['format'] ?? 'all') !== 'all' && isset($formatExtensions[$filters['format'] ?? '']), fn (Builder $query) => $query->whereHas('versiDokumen', fn (Builder $versionQuery) => $versionQuery->whereIn('ekstensi', $formatExtensions[$filters['format']])))
             ->latest();
 
@@ -89,6 +84,8 @@ class DokumenProyekController extends Controller
             'kategoriDokumen' => KategoriDokumen::query()->orderBy('nama_kategori')->get(),
             'filters' => $filters,
             'statuses' => DokumenVerificationStatus::cases(),
+            'templateAvailable' => Schema::hasColumn('kategori_dokumen', 'template_path'),
+            'canManageCategories' => Gate::forUser($user)->allows('viewAny', KategoriDokumen::class),
             'users' => User::query()
                 ->whereIn('id', VersiDokumen::query()
                     ->whereIn('dokumen_proyek_id', (clone $visibleDocuments)->select('id'))
@@ -97,9 +94,9 @@ class DokumenProyekController extends Controller
                 ->get(['id', 'name']),
             'dmsSummary' => [
                 'documents' => (clone $visibleDocuments)->count(),
-                'categories' => $this->visibleCategories($user),
+                'categories' => $this->visibleCategories($selectedProject->getKey()),
                 'versions' => VersiDokumen::query()
-                    ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $this->applyVisibility($documentQuery, $user))
+                    ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $documentQuery->where('proyek_id', $selectedProject->getKey()))
                     ->count(),
             ],
             'recentDocuments' => (clone $visibleDocuments)
@@ -108,7 +105,7 @@ class DokumenProyekController extends Controller
                 ->limit(5)
                 ->get(),
             'recentActivities' => VersiDokumen::query()
-                ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $this->applyVisibility($documentQuery, $user))
+                ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $documentQuery->where('proyek_id', $selectedProject->getKey()))
                 ->with(['dokumenProyek.proyek', 'pengunggah'])
                 ->latest()
                 ->limit(5)
@@ -120,8 +117,6 @@ class DokumenProyekController extends Controller
     {
         return view('dokumen-proyek.create', [
             'proyeks' => $this->visibleProjects(request()->user()),
-            'progressProyek' => $this->visibleProgress(request()->user()),
-            'kategoriDokumen' => KategoriDokumen::query()->active()->orderBy('nama_kategori')->get(),
         ]);
     }
 
@@ -129,48 +124,40 @@ class DokumenProyekController extends Controller
     {
         $validated = $request->validate([
             'proyek_id' => ['required', 'exists:proyek,id'],
-            'kategori_dokumen_id' => [
-                'required',
-                Rule::when(
-                    Schema::hasColumn('kategori_dokumen', 'status'),
-                    Rule::exists('kategori_dokumen', 'id')->where('status', 'active'),
-                    Rule::exists('kategori_dokumen', 'id'),
-                ),
-            ],
-            'progress_proyek_id' => ['nullable', 'exists:progress_proyek,id'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
+            'drive_url' => ['nullable', 'url', 'max:2048'],
+            'files' => ['required', 'array', 'min:1', 'max:20'],
+            'files.*' => ['required', 'file', 'max:256000'],
         ]);
 
         $project = Proyek::findOrFail($validated['proyek_id']);
         Gate::authorize('create', [DokumenProyek::class, $project]);
-        $this->ensureProgressBelongsToProject($validated['progress_proyek_id'] ?? null, $project->getKey());
 
-        $document = DB::transaction(function () use ($validated, $project): DokumenProyek {
-            KategoriDokumen::query()->active()
-                ->whereKey($validated['kategori_dokumen_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+        $document = DB::transaction(function () use ($validated, $project, $request): DokumenProyek {
+            $lockedProject = Proyek::query()->whereKey($project->getKey())->lockForUpdate()->firstOrFail();
+            Gate::authorize('create', [DokumenProyek::class, $lockedProject]);
 
-            $nextSequence = (DokumenProyek::query()->lockForUpdate()->max('id') ?? 0) + 1;
-            $validated['nomor_dokumen'] = sprintf(
-                'DOC-%s-%03d',
-                $project->kode_proyek ?: $project->getKey(),
-                $nextSequence
-            );
-
-            $document = DokumenProyek::create($validated);
+            $documentData = collect($validated)->only([
+                'proyek_id',
+                'nama_dokumen',
+                'deskripsi',
+                'drive_url',
+            ])->all();
+            $document = DokumenProyek::create($documentData);
 
             ActivityLog::record(
                 'document_created',
                 'Dokumen proyek dibuat.',
                 $document,
                 properties: [
-                    'project_id' => $project->getKey(),
+                    'project_id' => $lockedProject->getKey(),
                     'category_id' => $document->kategori_dokumen_id,
                     'after' => $document->only(['nomor_dokumen', 'nama_dokumen', 'proyek_id', 'kategori_dokumen_id', 'status_verifikasi']),
                 ]
             );
+
+            $this->versionUploadService->upload($request, $document, $request->file('files', []));
 
             return $document;
         });
@@ -182,7 +169,7 @@ class DokumenProyekController extends Controller
     {
         Gate::authorize('view', $dokumenProyek);
         $dokumenProyek->load([
-            'proyek',
+            'proyek.klien',
             'kategoriDokumen',
             'progressProyek',
             'versiTerbaru',
@@ -263,13 +250,14 @@ class DokumenProyekController extends Controller
                 'deskripsi',
             ])->all();
             $document->fill($updates);
-            $document->status_verifikasi = DokumenVerificationStatus::Draft;
+            $document->status_verifikasi = DokumenVerificationStatus::PendingReview;
+            $document->verification_cycle++;
             $document->lock_version++;
             $document->save();
 
             ActivityLog::record(
                 'document_metadata_updated',
-                'Metadata dokumen diperbarui; status dikembalikan ke Draft untuk pemeriksaan ulang.',
+                'Metadata dokumen diperbarui dan dikirim kembali untuk pemeriksaan.',
                 $document,
                 properties: [
                     'project_id' => $project->getKey(),
@@ -320,7 +308,7 @@ class DokumenProyekController extends Controller
 
     private function visibleProjectQuery(User $user): Builder
     {
-        $query = Proyek::query();
+        $query = Proyek::query()->with('klien');
 
         if (! $this->canManageAll($user)) {
             $query->whereIn('id', ProjectAssignment::query()
@@ -356,20 +344,16 @@ class DokumenProyekController extends Controller
         return $query;
     }
 
-    private function visibleCategories(User $user): int
+    private function visibleCategories(int $projectId): int
     {
-        $query = KategoriDokumen::query()->active();
-
-        if (! $this->canManageAll($user)) {
-            $query->whereHas('dokumenProyek', fn (Builder $documentQuery) => $this->applyVisibility($documentQuery, $user));
-        }
-
-        return $query->count();
+        return KategoriDokumen::query()->active()
+            ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $documentQuery->where('proyek_id', $projectId))
+            ->count();
     }
 
     private function canManageAll(User $user): bool
     {
-        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi'], true);
+        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Manager'], true);
     }
 
     private function ensureProgressBelongsToProject(?int $progressId, int $projectId): void

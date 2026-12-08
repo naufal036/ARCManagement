@@ -3,10 +3,10 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-[#2563EB]">{{ $report->proyek->kode_proyek }} · {{ $report->proyek->nama_proyek }}</p>
-                <h2 class="text-2xl font-bold text-[#0A2342]">{{ $report->jenis_laporan }} — Laporan Pengawasan</h2>
+                <h2 class="text-2xl font-bold text-[#0A2342]">{{ $report->nama_laporan }} · {{ $report->laporan_ke }}</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('laporan-pengawasan.index') }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
+                <a href="{{ route('laporan-pengawasan.index', ['project_id' => $report->proyek_id]) }}" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
                     Kembali
                 </a>
                 <button type="button" onclick="window.print()" class="rounded-xl border border-[#D7E0EA] bg-white px-4 py-2 text-sm font-semibold text-[#43546A] transition hover:bg-[#F8FAFC]">
@@ -36,7 +36,11 @@
             };
         @endphp
 
-        <section class="grid gap-4 rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm sm:grid-cols-4">
+        <section class="grid gap-4 rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Jenis Laporan</p>
+                <p class="mt-1 font-semibold text-[#0A2342]">{{ $report->jenis_laporan }} · {{ $report->laporan_ke }}</p>
+            </div>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Periode</p>
                 <p class="mt-1 font-semibold text-[#0A2342]">{{ $report->periode_mulai?->format('d M Y') }} — {{ $report->periode_selesai?->format('d M Y') }}</p>
@@ -52,6 +56,10 @@
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Status</p>
                 <span class="mt-1.5 inline-flex rounded-full border px-3 py-0.5 text-xs font-semibold {{ $statusBadge }}">{{ $report->status }}</span>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Dibuat</p>
+                <p class="mt-1 font-semibold text-[#0A2342]">{{ $report->created_at?->format('d M Y H:i') }} · {{ $report->user?->name ?? 'Pengguna dihapus' }}</p>
             </div>
         </section>
 
@@ -120,7 +128,7 @@
 
                     <div class="mt-5 grid gap-5 md:grid-cols-2">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-wide text-[#64748B]">Rencana Kegiatan</p>
+                            <p class="text-xs font-bold uppercase tracking-wide text-[#64748B]">Rencana Kegiatan Selanjutnya</p>
                             <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#43546A]">{{ $report->rencana_kegiatan ?: 'Belum diisi.' }}</p>
                         </div>
                         <div>
@@ -132,7 +140,7 @@
                             <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#43546A]">{{ $report->issues ?: 'Tidak ada kendala tercatat.' }}</p>
                         </div>
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-wide text-[#64748B]">Rekomendasi</p>
+                            <p class="text-xs font-bold uppercase tracking-wide text-[#64748B]">Solusi untuk Masalah yang Ada</p>
                             <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#43546A]">{{ $report->recommendations ?: 'Belum ada rekomendasi.' }}</p>
                         </div>
                     </div>
@@ -170,8 +178,28 @@
             </div>
         </section>
 
+        <section class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-sm">
+            <div class="border-b border-[#E3E8EF] pb-3">
+                <h3 class="text-base font-bold text-[#0A2342]">Riwayat Perubahan</h3>
+                <p class="mt-1 text-xs text-[#64748B]">Pencatatan otomatis berdasarkan audit trail aplikasi.</p>
+            </div>
+            <div class="mt-4 space-y-4">
+                @forelse ($report->activityLogs as $activity)
+                    <article class="border-s-2 border-[#2864D9] ps-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="font-semibold text-[#0F1B2D]">{{ $activity->activity_label }}</p>
+                            <time class="text-xs text-[#8A97A8]">{{ $activity->created_at?->format('d M Y H:i:s') }}</time>
+                        </div>
+                        <p class="mt-1 text-sm text-[#5B6B80]">{{ $activity->description ?: 'Perubahan tercatat.' }} · {{ $activity->user?->name ?? 'Pengguna dihapus' }}</p>
+                    </article>
+                @empty
+                    <p class="text-sm text-[#5B6B80]">Belum ada riwayat perubahan.</p>
+                @endforelse
+            </div>
+        </section>
+
         <div class="flex items-center justify-between border-t border-[#E3E8EF] pt-4">
-            <a href="{{ route('laporan-pengawasan.index') }}" class="text-sm font-semibold text-[#2563EB] hover:underline">
+            <a href="{{ route('laporan-pengawasan.index', ['project_id' => $report->proyek_id]) }}" class="text-sm font-semibold text-[#2563EB] hover:underline">
                 ← Kembali ke laporan
             </a>
             <form method="POST" action="{{ route('laporan-pengawasan.destroy', $report) }}" onsubmit="return confirm('Hapus laporan ini?');">

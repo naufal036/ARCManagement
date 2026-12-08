@@ -15,7 +15,7 @@ class ProgressProyekPolicy
 
     public function viewAny(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, ProgressProyek $progressProyek): bool
@@ -25,7 +25,7 @@ class ProgressProyekPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function update(User $user, ProgressProyek $progressProyek): bool
@@ -61,7 +61,11 @@ class ProgressProyekPolicy
 
     private function canAccessProject(User $user, ProgressProyek $progressProyek): bool
     {
-        if (in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis'], true)) {
+        if (! in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true)) {
+            return false;
+        }
+
+        if (in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager'], true)) {
             return true;
         }
 
@@ -78,6 +82,6 @@ class ProgressProyekPolicy
         }
 
         return $progressProyek->user_id === $user->getKey()
-            || in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis'], true);
+            || in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager'], true);
     }
 }

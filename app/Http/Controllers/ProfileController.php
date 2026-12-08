@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
@@ -24,6 +25,20 @@ class ProfileController extends Controller
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
+    }
+
+    public function updateLocale(Request $request): RedirectResponse
+    {
+        abort_unless(User::databaseHasColumn('locale'), 503, __('ui.locale.migration_required'));
+
+        $validated = $request->validate([
+            'locale' => ['required', Rule::in(config('localization.supported', ['id', 'en']))],
+        ]);
+
+        $request->user()->forceFill(['locale' => $validated['locale']])->save();
+        App::setLocale($validated['locale']);
+
+        return Redirect::route('profile.edit')->with('status', 'locale-updated');
     }
 
     /**

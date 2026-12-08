@@ -13,7 +13,7 @@
             }
         @endphp
 
-        <title>{{ $appName }} - Masuk</title>
+        <title>{{ $appName }}</title>
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
         @if (file_exists(public_path('images/logo1.png')))
@@ -32,7 +32,7 @@
                     @endif
                     <span>
                         <span class="block text-lg font-extrabold tracking-tight text-[#142D50]">{{ $appName }}</span>
-                        <span class="block text-xs text-[#718096]">Construction Project Management</span>
+                        <span class="block text-xs text-[#718096]">Manajemen Proyek Konstruksi</span>
                     </span>
                 </a>
 
@@ -44,7 +44,7 @@
 
                 <footer class="flex flex-col gap-1 border-t border-[#E2E8F0] pt-4 text-xs text-[#718096] sm:flex-row sm:items-center sm:justify-between">
                     <span>© {{ date('Y') }} {{ $appName }}</span>
-                    <span>Internal operations platform</span>
+                    <span>Platform operasional internal</span>
                 </footer>
             </main>
 
