@@ -86,7 +86,10 @@ it('calculates weighted weekly and cumulative progress from work item entries', 
         ->and($curve['rows'][0]['type'])->toBe('group')
         ->and($curve['rows'][1]['type'])->toBe('category')
         ->and($curve['rows'][1]['totalCost'])->toBe(400.0)
-        ->and($curve['rows'][1]['weight'])->toBe(100.0);
+        ->and($curve['rows'][1]['weight'])->toBe(100.0)
+        ->and($curve['rows'][2]['weight'])->toBe(25.0)
+        ->and($curve['rows'][3]['weight'])->toBe(75.0)
+        ->and($curve['rows'][2]['weight'] + $curve['rows'][3]['weight'])->toBe(100.0);
 });
 
 it('returns zero weights when every work item has zero cost', function (): void {
@@ -100,8 +103,44 @@ it('returns zero weights when every work item has zero cost', function (): void 
     $curve = app(KurvaSService::class)->forProject($project);
 
     expect($curve['totalCost'])->toBe(0.0)
+        ->and($curve['weightsAvailable'])->toBeFalse()
         ->and($curve['rows'][0]['weight'])->toBe(0.0)
         ->and($curve['weeks'][0]['actual'])->toBe(0.0);
+});
+
+it('matches the workbook week convention with a partial first week and Monday to Sunday periods', function (): void {
+    $project = Proyek::factory()->create([
+        'tanggal_mulai' => '2026-09-04',
+        'tanggal_selesai' => '2026-09-20',
+    ]);
+
+    $curve = app(KurvaSService::class)->forProject($project);
+
+    expect($curve['totalWeeks'])->toBe(3)
+        ->and($curve['weeks'][0]['start']->toDateString())->toBe('2026-09-04')
+        ->and($curve['weeks'][0]['end']->toDateString())->toBe('2026-09-06')
+        ->and($curve['weeks'][1]['start']->toDateString())->toBe('2026-09-07')
+        ->and($curve['weeks'][1]['end']->toDateString())->toBe('2026-09-13')
+        ->and($curve['weeks'][2]['start']->toDateString())->toBe('2026-09-14')
+        ->and($curve['weeks'][2]['end']->toDateString())->toBe('2026-09-20');
+});
+
+it('does not accept weighted progress until every work item has a positive cost', function (): void {
+    $manager = kurvaSManager();
+    $project = kurvaSProject();
+    $rab = Rab::factory()->create(['proyek_id' => $project->getKey()]);
+    RabItem::factory()->create(['rab_id' => $rab->getKey(), 'nominal_biaya' => 0]);
+    $item = RabItem::factory()->create(['rab_id' => $rab->getKey(), 'nominal_biaya' => 100]);
+
+    $this->actingAs($manager)
+        ->from(route('kurva-s.show', $project))
+        ->put(route('kurva-s.weeks.store', $project), [
+            'week_number' => 1,
+            'entries' => [$item->getKey() => ['planned_percentage' => 10, 'actual_percentage' => 5]],
+        ])
+        ->assertSessionHasErrors('entries');
+
+    $this->assertDatabaseCount('kurva_s_weekly_entries', 0);
 });
 
 it('recalculates later weeks after an earlier weekly entry is edited and rejects duplicate progress', function (): void {
@@ -159,6 +198,22 @@ it('recalculates later weeks after an earlier weekly entry is edited and rejects
         'week_number' => 1,
         'actual_percentage' => '20.0000',
     ]);
+
+    $this->actingAs($manager)
+        ->from(route('kurva-s.show', $project))
+        ->put(route('kurva-s.weeks.store', $project), [
+            'week_number' => 1,
+            'entries' => [
+                $first->getKey() => ['planned_percentage' => 90.0001, 'actual_percentage' => 20],
+            ],
+        ])
+        ->assertSessionHasErrors("entries.{$first->getKey()}.planned_percentage");
+
+    $this->assertDatabaseHas('kurva_s_weekly_entries', [
+        'rab_item_id' => $first->getKey(),
+        'week_number' => 1,
+        'planned_percentage' => '30.0000',
+    ]);
 });
 
 it('exports an xlsx with live formulas and a landscape pdf', function (): void {
@@ -195,12 +250,24 @@ it('exports an xlsx with live formulas and a landscape pdf', function (): void {
                 }
             }
         }
+        $detailSheet = $workbook->getSheetByName('Kurva S');
+        $summarySheet = $workbook->getSheetByName('Ringkasan Kurva S');
+        $itemPlanInput = $detailSheet?->getCell('G16')->getValue();
+        $itemActualInput = $detailSheet?->getCell('H16')->getValue();
+        $itemWeightFormula = $detailSheet?->getCell('D16')->getValue();
+        $projectPlanFormula = $detailSheet?->getCell('G18')->getValue();
+        $chartActualFormula = $summarySheet?->getCell('C2')->getValue();
         $workbook->disconnectWorksheets();
     } finally {
         unlink($temporaryPath);
     }
 
     expect($formulas)->not->toBeEmpty()
+        ->and($itemPlanInput)->toBe(25.0)
+        ->and($itemActualInput)->toBe(20.0)
+        ->and($itemWeightFormula)->toBe('=IFERROR(C16/C18*100,0)')
+        ->and($projectPlanFormula)->toContain('SUMPRODUCT')
+        ->and($chartActualFormula)->toBe("='Kurva S'!H18")
         ->and(collect($formulas)->contains(fn (string $formula): bool => str_contains($formula, '#REF!')))->toBeFalse();
 
     $pdfResponse = $this->actingAs($manager)->get(route('kurva-s.export.pdf', $project))->assertOk();

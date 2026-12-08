@@ -102,6 +102,10 @@
                 <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">RAB sedang atau sudah dalam proses validasi. Uraian hanya dapat diubah setelah revisi diminta.</div>
             @endif
 
+            @if ($curve['hasWorkItems'] && ! $curve['weightsAvailable'])
+                <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Input Kurva S belum aktif. Isi biaya positif pada setiap uraian RAB agar total bobot pekerjaan dapat dihitung menjadi 100%.</div>
+            @endif
+
             @if ($curve['hasWorkItems'] && $curve['totalWeeks'] > 0)
                 <section class="rounded-2xl border border-[#E2E7EF] bg-white p-5 shadow-sm">
                     <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

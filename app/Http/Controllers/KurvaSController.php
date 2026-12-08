@@ -51,7 +51,7 @@ class KurvaSController extends Controller
             'curve' => $curve,
             'activeWeek' => max(1, min(max(1, $curve['totalWeeks']), $requestedWeek)),
             'canManageItems' => Gate::allows('manageRab', $proyek),
-            'canInputProgress' => Gate::allows('create', ProgressProyek::class),
+            'canInputProgress' => Gate::allows('create', ProgressProyek::class) && $curve['weightsAvailable'],
             'rabLocked' => $this->isRabLocked($curve['rab']),
         ]);
     }
@@ -216,6 +216,15 @@ class KurvaSController extends Controller
             $project = Proyek::query()->lockForUpdate()->findOrFail($proyek->getKey());
             Gate::authorize('view', $project);
             $rab = Rab::query()->where('proyek_id', $project->getKey())->lockForUpdate()->firstOrFail();
+            $leafItems = $rab->items()->where('is_category', false)->get(['id', 'nominal_biaya']);
+            if ($leafItems->isEmpty()
+                || $leafItems->sum(fn (RabItem $item): float => (float) $item->nominal_biaya) <= 0
+                || $leafItems->contains(fn (RabItem $item): bool => (float) $item->nominal_biaya <= 0)) {
+                throw ValidationException::withMessages([
+                    'entries' => 'Masukkan biaya RAB positif pada setiap uraian pekerjaan sebelum menginput progres berbobot.',
+                ]);
+            }
+
             $items = $rab->items()
                 ->where('is_category', false)
                 ->whereIn('id', array_map('intval', array_keys($validated['entries'])))

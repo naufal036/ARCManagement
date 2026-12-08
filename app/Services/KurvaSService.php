@@ -28,6 +28,9 @@ class KurvaSService
         $items = $rab?->items ?? new EloquentCollection;
         $leafItems = $items->filter(fn (RabItem $item): bool => ! $item->is_category)->values();
         $totalCost = $leafItems->sum(fn (RabItem $item): float => (float) $item->nominal_biaya);
+        $weightsAvailable = $leafItems->isNotEmpty()
+            && $totalCost > 0
+            && $leafItems->every(fn (RabItem $item): bool => (float) $item->nominal_biaya > 0);
         $weekCount = $this->weekCount($project);
         $currentWeek = $this->currentWeek($project, $weekCount);
         $itemEntries = [];
@@ -159,6 +162,7 @@ class KurvaSService
             'deviation' => array_map(fn (array $week): float => $week['deviation'], $weekly),
             'hasEntriesByWeek' => $hasEntriesByWeek,
             'hasWorkItems' => $leafItems->isNotEmpty(),
+            'weightsAvailable' => $weightsAvailable,
             'totalCost' => $totalCost,
             'totalWeeks' => $weekCount,
             'currentWeek' => $currentWeek,
@@ -201,14 +205,25 @@ class KurvaSService
             return 0;
         }
 
-        return intdiv((int) $start->diffInDays($end), 7) + 1;
+        $firstWeekEnd = $this->firstWeekEnd($start);
+        if ($end->lessThanOrEqualTo($firstWeekEnd)) {
+            return 1;
+        }
+
+        $secondWeekStart = $firstWeekEnd->addDay();
+        $remainingDays = (int) $secondWeekStart->diffInDays($end) + 1;
+
+        return 1 + intdiv($remainingDays + 6, 7);
     }
 
     /** @return array{start: CarbonImmutable, end: CarbonImmutable} */
     public function periodForWeek(Proyek $project, int $number): array
     {
-        $start = CarbonImmutable::parse($project->tanggal_mulai)->startOfDay()->addWeeks(max(0, $number - 1));
-        $end = $start->addDays(6);
+        $projectStart = CarbonImmutable::parse($project->tanggal_mulai)->startOfDay();
+        $start = $number <= 1
+            ? $projectStart
+            : $this->firstWeekEnd($projectStart)->addDay()->addWeeks($number - 2);
+        $end = $number <= 1 ? $this->firstWeekEnd($projectStart) : $start->addDays(6);
         $projectEnd = $project->tanggal_selesai
             ? CarbonImmutable::parse($project->tanggal_selesai)->startOfDay()
             : null;
@@ -231,7 +246,22 @@ class KurvaSService
             return 0;
         }
 
-        return min($totalWeeks, intdiv((int) $start->diffInDays($today), 7) + 1);
+        $firstWeekEnd = $this->firstWeekEnd($start);
+        if ($today->lessThanOrEqualTo($firstWeekEnd)) {
+            return 1;
+        }
+
+        $secondWeekStart = $firstWeekEnd->addDay();
+        $daysSinceSecondWeek = (int) $secondWeekStart->diffInDays($today);
+
+        return min($totalWeeks, intdiv($daysSinceSecondWeek, 7) + 2);
+    }
+
+    private function firstWeekEnd(CarbonImmutable $start): CarbonImmutable
+    {
+        $daysUntilSunday = (7 - $start->dayOfWeek) % 7;
+
+        return $start->addDays($daysUntilSunday);
     }
 
     /**
