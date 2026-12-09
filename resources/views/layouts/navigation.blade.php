@@ -13,6 +13,11 @@
 
         return $target !== null && request()->routeIs('project-selection.index') && request()->route('target') === $target;
     };
+    $formatLabel = static function (string $label): string {
+        $translated = __($label);
+
+        return in_array($translated, ['Profil Pribadi', 'Personal Profile'], true) ? 'Profil' : $translated;
+    };
     $primaryItems = array_values(array_filter($navigationConfig['primary'], fn (array $item): bool => $roleCanView($item['access'])));
     $navigationGroups = collect($navigationConfig['groups'])->map(fn (array $group): array => array_merge($group, [
         'items' => array_values(array_filter($group['items'], fn (array $item): bool => $roleCanView($item['access']))),
@@ -62,9 +67,9 @@
             @foreach ($primaryItems as $item)
                 @php $isActive = $itemIsActive($item); @endphp
                 @if (Route::has($item['route']))
-                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js(__($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
+                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js($formatLabel($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
                         <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
-                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ __($item['label']) }}</span>
+                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ $formatLabel($item['label']) }}</span>
                     </a>
                 @endif
             @endforeach
@@ -74,9 +79,9 @@
             @foreach ($topSecondaryItems as $item)
                 @php $isActive = $itemIsActive($item); @endphp
                 @if (Route::has($item['route']))
-                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js(__($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
+                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js($formatLabel($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
                         <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
-                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ __($item['label']) }}</span>
+                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ $formatLabel($item['label']) }}</span>
                     </a>
                 @endif
             @endforeach
@@ -96,7 +101,7 @@
                         @if (Route::has($item['route']))
                             <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm {{ $isActive ? 'bg-[#E0C58F]/20 text-[#E0C58F]' : 'text-[#F5F0E9]/75 hover:bg-white/10 hover:text-[#F5F0E9]' }}">
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
-                                {{ __($item['label']) }}
+                                {{ $formatLabel($item['label']) }}
                             </a>
                         @endif
                     @endforeach
@@ -108,9 +113,9 @@
             @foreach ($bottomSecondaryItems as $item)
                 @php $isActive = $itemIsActive($item); @endphp
                 @if (Route::has($item['route']))
-                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js(__($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
+                    <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif :title="sidebarCollapsed ? @js($formatLabel($item['label'])) : null" class="{{ $linkClass }} {{ $isActive ? $activeClass : $idleClass }}" :class="sidebarCollapsed ? 'justify-center !px-0' : 'justify-start'">
                         <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
-                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ __($item['label']) }}</span>
+                        <span x-show="!sidebarCollapsed" x-cloak class="truncate">{{ $formatLabel($item['label']) }}</span>
                     </a>
                 @endif
             @endforeach
@@ -120,10 +125,9 @@
     <div class="shrink-0 border-t border-white/10 p-3">
         <div class="flex items-center gap-3 rounded-lg px-2 py-2" :class="sidebarCollapsed ? 'justify-center' : ''">
             @if (Auth::user()->avatar)
-                <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Foto Profil" class="h-9 w-9 shrink-0 rounded-full object-cover">
-            @else
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3C5070] text-sm font-semibold text-[#F5F0E9]">{{ strtoupper(substr(Auth::user()->name, 0, 2)) }}</span>
+                <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Foto Profil" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="h-9 w-9 shrink-0 rounded-full object-cover">
             @endif
+            <span class="{{ Auth::user()->avatar ? 'hidden ' : '' }}flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3C5070] text-sm font-semibold text-[#F5F0E9]">{{ strtoupper(substr(Auth::user()->name, 0, 2)) }}</span>
             <div x-show="!sidebarCollapsed" x-cloak class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-white">{{ Auth::user()->name }}</p>
                 <p class="truncate text-xs text-[#F5F0E9]/60">{{ Auth::user()->email }}</p>
@@ -224,18 +228,17 @@
         <x-slot name="trigger">
             <button type="button" class="flex min-h-11 items-center gap-2 rounded-xl px-2 text-start transition hover:bg-[#D9CBC2]/35 focus:outline-none focus:ring-2 focus:ring-[#E0C58F] sm:gap-3 sm:px-3" aria-label="Buka menu profil">
                 @if (Auth::user()->avatar)
-                    <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Foto Profil" class="h-9 w-9 shrink-0 rounded-full border border-[#D9CBC2] object-cover">
-                @else
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#112250] text-sm font-semibold text-[#F5F0E9]">{{ strtoupper(substr(Auth::user()->name, 0, 2)) }}</span>
+                    <img src="{{ asset('storage/' . Auth::user()->avatar) }}" alt="Foto Profil" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="h-9 w-9 shrink-0 rounded-full border border-[#D9CBC2] object-cover">
                 @endif
+                <span class="{{ Auth::user()->avatar ? 'hidden ' : '' }}flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#112250] text-sm font-semibold text-[#F5F0E9]">{{ strtoupper(substr(Auth::user()->name, 0, 2)) }}</span>
                 <span class="hidden min-w-0 text-start sm:block"><span class="block max-w-36 truncate text-sm font-semibold text-[#112250]">{{ Auth::user()->name }}</span><span class="block text-xs text-[#3C5070]">{{ __(Auth::user()->role?->name ?? 'Pengguna') }}</span></span>
                 <svg class="hidden h-4 w-4 text-[#3C5070] sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
             </button>
         </x-slot>
         <x-slot name="content">
-            <x-dropdown-link :href="route('profile.edit')">{{ __('Profil Pribadi') }}</x-dropdown-link>
-            <x-dropdown-link :href="route('profile.edit') . '#update-password'">{{ __('Ganti Kata Sandi') }}</x-dropdown-link>
-            <form method="POST" action="{{ route('logout') }}">@csrf<x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">{{ __('Keluar') }}</x-dropdown-link></form>
+            <x-dropdown-link :href="route('profile.edit')">Profil</x-dropdown-link>
+            <x-dropdown-link :href="route('profile.edit') . '#update-password'">Ganti Kata Sandi</x-dropdown-link>
+            <form method="POST" action="{{ route('logout') }}">@csrf<x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Keluar</x-dropdown-link></form>
         </x-slot>
     </x-dropdown>
 </header>
@@ -245,7 +248,7 @@
         @php $isActive = $itemIsActive($item); @endphp
         <a href="{{ route($item['route'], $item['parameters'] ?? []) }}" @if ($isActive) aria-current="page" @endif class="flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium {{ $isActive ? 'text-[#112250]' : 'text-[#3C5070]' }}">
             <svg class="h-5 w-5 {{ $isActive ? 'text-[#E0C58F]' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}" /></svg>
-            <span>{{ __($item['label']) }}</span>
+            <span>{{ $formatLabel($item['label']) }}</span>
         </a>
     @endforeach
 </nav>

@@ -480,6 +480,16 @@
     @php
         $statusMessage = session('status');
         $isPasswordResetSuccess = in_array($statusMessage, ['passwords.reset', __('passwords.reset')], true);
+        $emailErrors = collect($errors->get('email'))->map(function ($message) {
+            return in_array($message, ['auth.failed', 'These credentials do not match our records.'], true)
+                ? 'Email atau kata sandi salah.'
+                : $message;
+        })->all();
+        $passwordErrors = collect($errors->get('password'))->map(function ($message) {
+            return in_array($message, ['auth.failed', 'These credentials do not match our records.'], true)
+                ? 'Email atau kata sandi salah.'
+                : $message;
+        })->all();
     @endphp
 
     <div class="login-page">
@@ -512,7 +522,7 @@
                                 placeholder="nama@arcmanagement.com"
                                 required autofocus autocomplete="username"
                                 class="login-input">
-                            <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
+                            <x-input-error :messages="$emailErrors" class="mt-1.5" />
                         </div>
 
                         <div class="login-field">
@@ -533,7 +543,7 @@
                                     </svg>
                                 </button>
                             </div>
-                            <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
+                            <x-input-error :messages="$passwordErrors" class="mt-1.5" />
                         </div>
 
                         <div class="login-options">
