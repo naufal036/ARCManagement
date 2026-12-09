@@ -1,112 +1,112 @@
-# 👥 Anggota Kelompok dan Pembagian Tugas
+# **👥 Anggota Kelompok dan Pembagian Tugas**
 
 Berikut adalah daftar anggota kelompok beserta fokus bagian yang dikerjakan:
 
-| Nama Anggota | NIM | Bagian / Fokus Tugas |
-| :--- | :---: | :--- |
-| **Hadziq Naufal Sinaga** | 251402095 | Bagian Autentikasi, Hak Akses & Template Dasar |
-| **Aulia Syahfira** | 251402104 | Bagian Manajemen & Arsip Dokumen |
-| **Ainuha Suraiya** | 251402122 | Bagian Progres & Pelaporan |
-| **Aliyah Briek Salem** | 251402010 | Bagian Kontrak & Penugasan Tim |
-| **Muhammad Kevin Ramadhan** | 251402013 | Bagian Master Data & Registrasi Proyek |
+| Nama Anggota                | NIM       | Bagian / Fokus Tugas                                               |
+| --------------------------- | --------- | ------------------------------------------------------------------ |
+| **Hadziq Naufal Sinaga**    | 251402095 | Bagian Autentikasi, Manajemen Pengguna, Hak Akses & Template Dasar |
+| **Aulia Syahfira**          | 251402104 | Bagian Manajemen, Verifikasi & Arsip Dokumen                       |
+| **Ainuha Suraiya**          | 251402122 | Bagian Perencanaan, Progres, Kurva S & Pelaporan                   |
+| **Aliyah Briek Salem**      | 251402010 | Bagian Kontrak, Adendum & Penugasan Tim                            |
+| **Muhammad Kevin Ramadhan** | 251402013 | Bagian Master Data & Registrasi Proyek                             |
 
----
+# **📝 Deskripsi Tugas**
 
-# 📝 Deskripsi Tugas
+### **1. Bagian Autentikasi, Manajemen Pengguna, Hak Akses & Template Dasar**
 
-### 1. Bagian Autentikasi, Hak Akses & Template Dasar
-Mengatur sistem Login/Register, membatasi hak akses (multi-role: Direktur, Admin, Pengawas, Staf), mencatat riwayat aktivitas, dan memasang template layout utama (navbar, sidebar, footer) yang bakal dipakai sama semua anggota lain.
+Mengatur sistem Login, pengelolaan pengguna, pembagian hak akses berdasarkan lima role (Admin, Direktur, Manager, Staff Teknis, dan Pengawas Lapangan), pencatatan riwayat aktivitas pengguna, serta pengembangan template layout utama yang digunakan oleh seluruh modul aplikasi, meliputi navbar, sidebar, footer, dan tampilan dashboard.
 
-*   **Tabel yang dibuat:** `users`, `roles`, `system_configs`, dan `activity_logs`
+\* **Tabel yang dibuat:** `users`, `roles`, `system_configs`, dan `activity_logs`.
 
----
+### **2. Bagian Master Data & Registrasi Proyek**
 
-### 2. Bagian Master Data & Registrasi Proyek
-Membuat CRUD (tambah, lihat, edit, hapus) untuk data Klien, kategori Jenis Pekerjaan, dan Data Induk Proyek. Termasuk merancang form input proyek baru dan menampilkan daftarnya.
+Membuat CRUD (tambah, lihat, edit, hapus) untuk data Klien, Jenis Pekerjaan, dan Data Induk Proyek. Termasuk merancang form registrasi proyek baru, mengelola informasi proyek seperti nama, kode, lokasi, tahun, nilai kontrak, dan waktu pengerjaan, serta menampilkan daftar dan detail proyek.
 
-*   **Tabel yang dibuat:** `klien`, `jenis_pekerjaan`, dan `proyek`
+\* **Tabel yang dibuat:** `klien`, `jenis_pekerjaan`, dan `proyek`.
 
----
+### **3. Bagian Kontrak, Adendum & Penugasan Tim**
 
-### 3. Bagian Kontrak & Penugasan Tim
-Membangun fitur untuk mengelola data Kontrak dan Adendum (perubahan kontrak), serta membuat halaman agar Admin bisa menugaskan staf/karyawan ke proyek tertentu beserta tenggat waktu pekerjaannya.
+Membangun fitur pengelolaan data Kontrak dan Adendum sebagai pencatatan perubahan nilai maupun waktu pelaksanaan kontrak. Selain itu, mengembangkan halaman penugasan anggota tim ke proyek tertentu, mengatur tanggung jawab pekerjaan, serta mengelola tugas dan tenggat waktu setiap anggota tim.
 
-*   **Tabel yang dibuat:** `kontrak`, `adendum_kontrak`, `penugasan_proyek`, dan `tugas_proyek`
+\* **Tabel yang dibuat:** `kontrak`, `adendum_kontrak`, `penugasan_proyek`, dan `tugas_proyek`.
 
----
+### **4. Bagian Manajemen, Verifikasi & Arsip Dokumen**
 
-### 4. Bagian Manajemen & Arsip Dokumen
-Fokus di pengelolaan file. Membuat fitur upload, download, dan pencarian dokumen proyek, mengelompokkan kategori dokumen, serta mengelola pencatatan revisi kalau ada file yang diperbarui.
+Berfokus pada pengelolaan dokumen proyek melalui sistem Document Management System (DMS). Mengembangkan fitur upload, download, preview, pencarian, pengelompokan kategori dokumen, pencatatan Nomor Dokumen, pengelolaan versi atau revisi file, serta status verifikasi dokumen. File disimpan menggunakan private storage untuk menjaga keamanan dan membatasi akses berdasarkan otorisasi pengguna.
 
-*   **Tabel yang dibuat:** `kategori_dokumen`, `dokumen_proyek`, dan `versi_dokumen`
+\* **Tabel yang dibuat:** `kategori_dokumen`, `dokumen_proyek`, dan `versi_dokumen`.
 
----
+### **5. Bagian Perencanaan, Progres, Kurva S & Pelaporan**
 
-### 5. Bagian Progres & Pelaporan
-Membuat tampilan untuk mencatat persentase progres harian/mingguan proyek, membuat tombol setuju/tolak dokumen untuk Direktur/Klien, dan menyatukan data-data tersebut ke dalam halaman cetak laporan akhir.
+Membangun fitur perencanaan pekerjaan proyek melalui Rencana Anggaran Biaya (RAB), pengelolaan uraian pekerjaan, serta pencatatan progres setiap uraian pekerjaan berdasarkan periode mingguan. Sistem menghitung bobot pekerjaan, akumulasi progres rencana dan realisasi, serta deviasi yang kemudian divisualisasikan melalui Kurva S. Selain itu, mengembangkan fitur pelaporan progres dan integrasi data dengan laporan pengawasan serta dokumentasi proyek.
 
-*   **Tabel yang dibuat:** `progres_proyek`, `review_dokumen`, `item_rab`, dan `laporan_proyek`
+\* **Tabel yang dibuat:** `progress_proyek`, tabel RAB dan uraian pekerjaan sesuai struktur database, serta `laporan_pengawasan`.
 
----
+# **Prosedur Backup dan Restore Dokumen**
 
-# Prosedur Backup dan Restore Dokumen
+Backup dilakukan secara manual oleh operator yang berwenang untuk menjaga keamanan dan ketersediaan data ARCManagement. Proses backup mencakup database MySQL dan file dokumen yang tersimpan pada private storage. Aplikasi belum menjalankan backup otomatis. File backup disimpan pada media terpisah dari web root serta dilindungi dengan enkripsi dan pembatasan akses. Jangan menyimpan kata sandi database di command history atau repository.
 
-Backup dijalankan manual oleh operator yang berwenang; aplikasi tidak membuat backup otomatis. Simpan backup di media terpisah dari web root dan lindungi dengan enkripsi serta akses terbatas. Jangan menyimpan kata sandi database di command history atau repository.
+## **Backup**
 
-## Backup
-
-1. Hentikan sementara upload/perubahan dokumen agar snapshot database dan file privat konsisten.
-2. Dari PowerShell di root project, isi nilai host, port, user, dan nama database dari konfigurasi lingkungan tanpa menyalin password ke command. Siapkan folder backup yang aman:
-
-   ```powershell
+1. Hentikan sementara aktivitas upload dan perubahan dokumen agar snapshot database dan file privat tetap konsisten.
+2. Dari PowerShell di root project, siapkan direktori penyimpanan backup dan timestamp:
+   ```
    $backupDirectory = 'E:\ARCManagement-backups'
    $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
    New-Item -ItemType Directory -Force -Path $backupDirectory
    ```
-
-3. Ganti placeholder pada perintah berikut dengan konfigurasi database. Opsi `--password` meminta password secara interaktif.
-
-   ```powershell
+3. Jalankan backup database menggunakan konfigurasi database ARCManagement:
+   ```
    mysqldump --single-transaction --routines --triggers --default-character-set=utf8mb4 --host=127.0.0.1 --port=3306 --user=DB_USERNAME --password --result-file="$backupDirectory\database-$timestamp.sql" DB_DATABASE
+
    if ($LASTEXITCODE -ne 0) { throw 'Backup database gagal.' }
+
    Compress-Archive -Path 'storage\app\private' -DestinationPath "$backupDirectory\document-files-$timestamp.zip"
    ```
+4. Pastikan file backup database dan arsip dokumen berhasil dibuat, tidak kosong, serta memiliki timestamp yang sama. Setelah proses selesai, simpan kedua file pada media penyimpanan terpisah.
 
-4. Pastikan kedua file backup tidak kosong, simpan keduanya dengan timestamp yang sama, lalu lanjutkan kembali perubahan aplikasi.
+`--single-transaction` memberikan snapshot konsisten untuk tabel InnoDB, sedangkan `--routines` dan `--triggers` menyertakan stored procedure, stored function, dan trigger yang terdapat pada database.
 
-`--single-transaction` memberikan snapshot konsisten untuk tabel InnoDB. Jangan gunakan prosedur ini saat tabel terkait memakai engine non-transaksional tanpa menghentikan seluruh penulisan selama backup.
+## **Restore**
 
-## Restore
-
-1. Pulihkan terlebih dahulu ke database dan folder staging yang terisolasi; jangan menimpa database aktif atau folder file aktif sebagai langkah percobaan.
-2. Buat database staging kosong dengan charset/collation yang sama. Dari `cmd.exe`, impor dump setelah mengganti placeholder:
-
-   ```text
+1. Pulihkan terlebih dahulu ke database dan direktori staging yang terpisah. Jangan langsung menimpa database aktif atau folder penyimpanan dokumen produksi.
+2. Buat database staging dengan charset dan collation yang sama, kemudian impor file backup:
+   ```
    mysql --host=127.0.0.1 --port=3306 --user=DB_USERNAME --password --database=ARCManagement_restore < "E:\ARCManagement-backups\database-TIMESTAMP.sql"
    ```
-
-3. Ekstrak arsip file ke direktori staging, bukan langsung ke storage aktif:
-
-   ```powershell
+3. Ekstrak arsip dokumen ke direktori staging:
+   ```
    Expand-Archive -LiteralPath 'E:\ARCManagement-backups\document-files-TIMESTAMP.zip' -DestinationPath 'E:\ARCManagement-restore-staging'
    ```
+4. Lakukan verifikasi terhadap struktur database, status migration, jumlah data dokumen dan versi, keberadaan file, serta kesesuaian checksum SHA-256.
+5. Setelah hasil pemulihan dinyatakan valid, proses cutover ke lingkungan produksi dapat dilakukan dengan menghentikan sementara aktivitas perubahan data, membuat backup terbaru, dan memperoleh persetujuan operator yang berwenang.
 
-4. Verifikasi status migration, jumlah record dokumen/versi, keberadaan file, dan checksum sebelum menyetujui cutover. Untuk cutover ke lingkungan aktif, hentikan penulisan, buat backup terbaru, dan lakukan persetujuan operator terpisah. Pertahankan backup sebelumnya sampai pemulihan berhasil dikonfirmasi.
+Pertahankan backup sebelumnya sampai proses pemulihan berhasil dikonfirmasi untuk memastikan ketersediaan salinan data apabila terjadi kegagalan pemulihan.
 
----
+# **Retensi Activity Log**
 
-# Retensi Activity Log
+Activity Log digunakan untuk mencatat riwayat aktivitas pengguna selama menggunakan ARCManagement. Pencatatan ini membantu administrator melakukan pemantauan terhadap aktivitas sistem, termasuk perubahan data dan aktivitas pengguna sesuai mekanisme audit yang diterapkan.
 
-Activity log yang lebih tua dari tujuh hari dibersihkan setiap hari oleh scheduler melalui perintah `activity-logs:prune`. Pembersihan menghapus bertahap hanya baris dari tabel `activity_logs`; batas tepat tujuh hari tetap dipertahankan. Perintah dapat dijalankan ulang dengan aman:
+Retensi Activity Log ditetapkan selama tujuh hari. Data aktivitas yang lebih tua dari tujuh hari dibersihkan secara berkala melalui perintah `activity-logs:prune`. Pembersihan hanya dilakukan terhadap baris pada tabel `activity_logs`, sedangkan data dengan usia tepat tujuh hari tetap dipertahankan.
 
-```bash
+Untuk menjalankan proses pembersihan secara manual, gunakan perintah berikut:
+
+```
 php artisan activity-logs:prune
 ```
 
-Di server produksi, aktifkan cron Laravel Scheduler setiap menit (ganti path aplikasi sesuai lokasi deploy):
+Pada server produksi, Laravel Scheduler dapat dijalankan setiap menit melalui cron:
 
-```cron
+```
 * * * * * cd /path/to/ARCManagement && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Untuk pengembangan lokal, jalankan worker scheduler dengan `php artisan schedule:work` selama aplikasi membutuhkan cleanup otomatis.
+Untuk lingkungan pengembangan lokal, scheduler dapat dijalankan menggunakan:
+
+```
+php artisan schedule:work
+```
+
+Melalui mekanisme tersebut, proses pembersihan Activity Log dapat dijalankan secara terjadwal untuk mengurangi penumpukan data aktivitas dan menjaga efisiensi penyimpanan database.
+
+*Catatan: Perintah `activity-logs:prune` dan jadwal Scheduler perlu dipastikan sudah tersedia dan aktif pada source code serta server ARCManagement sebelum dinyatakan sebagai fitur yang telah berjalan.*
