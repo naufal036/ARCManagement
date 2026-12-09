@@ -519,7 +519,7 @@
                         <div class="login-field">
                             <label for="email">Email</label>
                             <input id="email" type="email" name="email" value="{{ old('email') }}"
-                                placeholder="nama@arcmanagement.com"
+                                placeholder="Masukkan email"
                                 required autofocus autocomplete="username"
                                 class="login-input">
                             <x-input-error :messages="$emailErrors" class="mt-1.5" />
