@@ -30,10 +30,21 @@ use App\Http\Controllers\WeeklyDocumentationController;
 use App\Http\Controllers\WeeklyDocumentationPhotoController;
 use App\Models\ProgressDokumentasi;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
     return redirect()->route('login');
 });
+
+Route::middleware('auth')->get('/storage/{path}', function (string $path) {
+    $normalizedPath = ltrim($path, '/');
+
+    if ($normalizedPath === '' || str_contains($normalizedPath, '..') || ! Storage::disk('public')->exists($normalizedPath)) {
+        abort(404);
+    }
+
+    return response()->file(storage_path('app/public/' . $normalizedPath));
+})->where('path', '.*')->name('storage.public');
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified', 'navigation.access'])
@@ -43,7 +54,6 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
     Route::model('dokumentasi', ProgressDokumentasi::class);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('/profile/locale', [ProfileController::class, 'updateLocale'])->name('profile.locale.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
