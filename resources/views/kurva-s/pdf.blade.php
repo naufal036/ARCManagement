@@ -53,10 +53,10 @@
 
     <h2>Tabel Volume Bobot Progres</h2>
     @foreach (collect($curve['weeks'])->chunk(6) as $weekChunk)
-        @php($weeksByMonth = $weekChunk->groupBy(fn ($week) => $week['start']->format('Y-m')))
+        @php($weeksByMonth = $weekChunk->groupBy(fn ($week) => $week['start']?->format('Y-m') ?? ''))
         <div class="table-page">
             @if ($loop->iteration > 1)
-                <h2>Kurva S — {{ $proyek->nama_proyek }} <span class="muted">({{ $weekChunk->first()['label'] }}–{{ $weekChunk->last()['label'] }})</span></h2>
+                <h2>Kurva S — {{ $proyek->nama_proyek }} <span class="muted">({{ $weekChunk->first()['label'] ?? ('M' . ($weekChunk->first()['number'] ?? '')) }}–{{ $weekChunk->last()['label'] ?? ('M' . ($weekChunk->last()['number'] ?? '')) }})</span></h2>
             @endif
             <table class="data">
                 <thead>
@@ -68,7 +68,7 @@
                         <th rowspan="3">Volume</th>
                         <th rowspan="3">Satuan</th>
                         @foreach ($weeksByMonth as $monthWeeks)
-                            <th colspan="{{ count($monthWeeks) * 2 }}">{{ $monthWeeks->first()['start']->translatedFormat('F Y') }}</th>
+                            <th colspan="{{ count($monthWeeks) * 2 }}">{{ $monthWeeks->first()['start']?->translatedFormat('F Y') ?? '—' }}</th>
                         @endforeach
                         <th rowspan="3">Bobot Progres (%)</th>
                         <th rowspan="3">Volume Progres</th>
@@ -76,7 +76,7 @@
                     </tr>
                     <tr>
                         @foreach ($weekChunk as $week)
-                            <th colspan="2">{{ $week['label'] }}</th>
+                            <th colspan="2">{{ $week['label'] ?? ('M' . ($week['number'] ?? $loop->iteration)) }}</th>
                         @endforeach
                     </tr>
                     <tr>
@@ -90,14 +90,14 @@
                     @foreach ($curve['rows'] as $row)
                         <tr class="{{ $row['type'] }}">
                             <td>{{ $row['type'] === 'item' ? ++$itemNumber : '' }}</td>
-                            <td>{{ $row['label'] }}</td>
+                            <td>{{ $row['label'] ?? '' }}</td>
                             <td class="num">{{ number_format($row['totalCost'], 2, ',', '.') }}</td>
                             <td class="num">{{ number_format($row['weight'], 2, ',', '.') }}%</td>
                             <td class="num">{{ $row['item']?->volume === null ? '—' : number_format((float) $row['item']->volume, 4, ',', '.') }}</td>
                             <td>{{ $row['item']?->satuan ?? '—' }}</td>
                             @foreach ($weekChunk as $week)
-                                <td class="num">{{ number_format($row['weekly'][$week['number']]['planned'], 2, ',', '.') }}%</td>
-                                <td class="num">{{ number_format($row['weekly'][$week['number']]['actual'], 2, ',', '.') }}%</td>
+                                <td class="num">{{ number_format($row['weekly'][$week['number']]['planned'] ?? 0, 2, ',', '.') }}%</td>
+                                <td class="num">{{ number_format($row['weekly'][$week['number']]['actual'] ?? 0, 2, ',', '.') }}%</td>
                             @endforeach
                             <td class="num">{{ number_format($row['weightedProgress'], 2, ',', '.') }}%</td>
                             <td class="num">{{ $row['volumeProgress'] === null ? '—' : number_format($row['volumeProgress'], 4, ',', '.').' '.($row['volumeUnit'] ?? '') }}</td>
@@ -110,8 +110,8 @@
                         <td class="num">{{ $curve['totalCost'] > 0 ? '100,00%' : '0,00%' }}</td>
                         <td colspan="2"></td>
                         @foreach ($weekChunk as $week)
-                            <td class="num">{{ number_format($week['planned'], 2, ',', '.') }}%</td>
-                            <td class="num">{{ number_format($week['actual'], 2, ',', '.') }}%</td>
+                            <td class="num">{{ number_format($week['planned'] ?? 0, 2, ',', '.') }}%</td>
+                            <td class="num">{{ number_format($week['actual'] ?? 0, 2, ',', '.') }}%</td>
                         @endforeach
                         <td class="num">{{ number_format($curve['actualProgress'], 2, ',', '.') }}%</td>
                         <td></td>
