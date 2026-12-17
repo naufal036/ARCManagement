@@ -26,6 +26,7 @@ class Rab extends Model
         'validated_by',
         'submitted_at',
         'validated_at',
+        'recipient_id',
     ];
 
     protected function casts(): array
@@ -65,4 +66,8 @@ class Rab extends Model
     {
         return $this->belongsTo(User::class, 'validated_by');
     }
+
+    public function recipient(): BelongsTo { return $this->belongsTo(User::class, 'recipient_id'); }
+
+    public function workflowHistory(): HasMany { return $this->hasMany(RabWorkflowHistory::class)->latest(); }
 }

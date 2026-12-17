@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProjectAssignmentRequest;
 use App\Models\ProjectAssignment;
+use App\Models\ExternalTeamMember;
 use App\Models\Proyek;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -39,7 +40,7 @@ class ProjectAssignmentController extends Controller
         }
 
         $query = ProjectAssignment::query()
-            ->with(['proyek', 'user'])
+            ->with(['proyek', 'user', 'externalMember'])
             ->when($selectedProject !== null, fn ($assignmentQuery) => $assignmentQuery->whereBelongsTo($selectedProject, 'proyek'))
             ->latest();
 
@@ -56,6 +57,7 @@ class ProjectAssignmentController extends Controller
             $query->where(function ($builder) use ($search): void {
                 $builder->where('role_in_project', 'like', '%'.$search.'%')
                     ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', '%'.$search.'%'))
+                    ->orWhereHas('externalMember', fn ($memberQuery) => $memberQuery->where('name', 'like', '%'.$search.'%')->orWhere('expertise', 'like', '%'.$search.'%'))
                     ->orWhereHas('proyek', fn ($projectQuery) => $projectQuery->where('nama_proyek', 'like', '%'.$search.'%')->orWhere('kode_proyek', 'like', '%'.$search.'%'));
             });
         }
@@ -78,17 +80,19 @@ class ProjectAssignmentController extends Controller
         Gate::authorize('create', ProjectAssignment::class);
         $proyeks = $this->visibleProjects($request);
         $users = User::orderBy('name')->get();
+        $externalMembers = Schema::hasTable('external_team_members') ? ExternalTeamMember::orderBy('name')->get() : collect();
 
-        return view('project-assignment.create', compact('proyeks', 'users'));
+        return view('project-assignment.create', compact('proyeks', 'users', 'externalMembers'));
     }
 
     public function store(ProjectAssignmentRequest $request): RedirectResponse
     {
         Gate::authorize('create', ProjectAssignment::class);
         $validated = $request->validated();
+        $validated = $this->resolveMember($validated);
         $status = $validated['status'] ?? 'active';
 
-        if ($status === 'active') {
+        if ($status === 'active' && ($validated['external_member_id'] ?? null) === null) {
             if (DB::getDriverName() === 'sqlite') {
                 $alreadyAssigned = ProjectAssignment::query()
                     ->where('project_id', $validated['project_id'])
@@ -138,6 +142,20 @@ class ProjectAssignmentController extends Controller
             return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
         }
 
+        if ($status === 'active' && ($validated['external_member_id'] ?? null) !== null) {
+            $alreadyAssigned = ProjectAssignment::query()
+                ->where('project_id', $validated['project_id'])
+                ->where('external_member_id', $validated['external_member_id'])
+                ->where('status', 'active')
+                ->exists();
+            if ($alreadyAssigned) {
+                return back()->withInput()->withErrors(['external_name' => 'Anggota eksternal sudah terdaftar aktif pada proyek ini.']);
+            }
+            $assignment = ProjectAssignment::create($this->withoutDocuments($validated));
+            $assignment->update($this->documentPayload($validated, $assignment));
+            return redirect()->route('project-assignment.show', $assignment)->with('success', 'Penugasan tim berhasil ditambahkan.');
+        }
+
         $assignment = ProjectAssignment::create($this->withoutDocuments($validated));
         $assignment->update($this->documentPayload($validated, $assignment));
 
@@ -147,7 +165,7 @@ class ProjectAssignmentController extends Controller
     public function show(ProjectAssignment $projectAssignment): View
     {
         Gate::authorize('view', $projectAssignment);
-        $projectAssignment->load(['proyek', 'user', 'projectTasks']);
+        $projectAssignment->load(['proyek', 'user', 'externalMember', 'projectTasks']);
 
         return view('project-assignment.show', compact('projectAssignment'));
     }
@@ -157,14 +175,16 @@ class ProjectAssignmentController extends Controller
         Gate::authorize('update', $projectAssignment);
         $proyeks = $this->visibleProjects($request);
         $users = User::orderBy('name')->get();
+        $externalMembers = Schema::hasTable('external_team_members') ? ExternalTeamMember::orderBy('name')->get() : collect();
 
-        return view('project-assignment.edit', compact('projectAssignment', 'proyeks', 'users'));
+        return view('project-assignment.edit', compact('projectAssignment', 'proyeks', 'users', 'externalMembers'));
     }
 
     public function update(ProjectAssignmentRequest $request, ProjectAssignment $projectAssignment): RedirectResponse
     {
         Gate::authorize('update', $projectAssignment);
         $validated = $request->validated();
+        $validated = $this->resolveMember($validated);
         $oldPaths = [];
         foreach (['npwp', 'skk'] as $document) {
             if ($request->hasFile($document)) {
@@ -228,7 +248,44 @@ class ProjectAssignmentController extends Controller
     /** @param array<string, mixed> $validated */
     private function withoutDocuments(array $validated): array
     {
-        return array_diff_key($validated, array_flip(['npwp', 'skk']));
+        return array_diff_key($validated, array_flip(['npwp', 'skk', 'member_type', 'external_name', 'external_phone', 'external_email', 'external_expertise', 'external_notes']));
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function resolveMember(array $validated): array
+    {
+        if (($validated['member_type'] ?? 'internal') !== 'external') {
+            $validated['external_member_id'] = null;
+            return $validated;
+        }
+
+        abort_unless(Schema::hasTable('external_team_members'), 503, 'Migration anggota eksternal belum diterapkan pada database.');
+        $member = ! empty($validated['external_member_id'])
+            ? ExternalTeamMember::query()->findOrFail($validated['external_member_id'])
+            : ExternalTeamMember::query()->where('name', trim((string) $validated['external_name']))
+                ->when($validated['external_email'] ?? null, fn ($query, $email) => $query->where('email', $email))->first();
+
+        if ($member === null) {
+            $member = ExternalTeamMember::create([
+                'name' => trim((string) $validated['external_name']),
+                'phone' => $validated['external_phone'] ?? null,
+                'email' => $validated['external_email'] ?? null,
+                'expertise' => $validated['external_expertise'] ?? null,
+                'notes' => $validated['external_notes'] ?? null,
+            ]);
+        } elseif (! empty($validated['external_name'])) {
+            $member->update([
+                'name' => trim((string) $validated['external_name']),
+                'phone' => $validated['external_phone'] ?? $member->phone,
+                'email' => $validated['external_email'] ?? $member->email,
+                'expertise' => $validated['external_expertise'] ?? $member->expertise,
+                'notes' => $validated['external_notes'] ?? $member->notes,
+            ]);
+        }
+
+        $validated['user_id'] = null;
+        $validated['external_member_id'] = $member->getKey();
+        return $validated;
     }
 
     /** @param array<string, mixed> $validated */

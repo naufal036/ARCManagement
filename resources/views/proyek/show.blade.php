@@ -17,42 +17,22 @@
                     <p class="mt-1 text-xs text-[#64748B]">{{ $proyek->klien?->jenis_client ?? 'Lainnya' }}{{ $proyek->klien?->npsn ? ' · NPSN '.$proyek->klien->npsn : '' }}</p>
                 </div>
                 <div>
-                    <p class="text-xs uppercase tracking-wide text-[#64748B]">Anggaran</p>
-                    <p class="mt-1 text-sm font-semibold text-[#172B4D]">{{ $proyek->anggaran !== null ? 'Rp '.number_format((float) $proyek->anggaran, 0, ',', '.') : 'Belum ditentukan' }}</p>
+                    <p class="text-xs uppercase tracking-wide text-[#64748B]">Nilai Kontrak</p>
+                    <p class="mt-1 text-sm font-semibold text-[#172B4D]">{{ $proyek->nilai_kontrak !== null ? 'Rp '.number_format((float) $proyek->nilai_kontrak, 0, ',', '.') : 'Belum ditentukan' }}</p>
                     <p class="mt-1 text-xs text-[#64748B]">{{ $proyek->tanggal_mulai?->format('d M Y') }} s/d {{ $proyek->tanggal_selesai?->format('d M Y') ?? '—' }}</p>
                 </div>
                 <div>
                     <p class="text-xs uppercase tracking-wide text-[#64748B]">Location</p>
                     <p class="mt-1 text-sm font-semibold text-[#172B4D]">{{ $proyek->lokasi ?: ($proyek->klien?->alamat ?? '—') }}</p>
-                    <p class="mt-1 text-xs text-[#64748B]">{{ $proyek->klien?->email ?? $proyek->klien?->no_telepon ?? 'Kontak belum diatur' }}</p>
+                    <p class="mt-2 text-xs uppercase tracking-wide text-[#64748B]">Tahun Proyek</p>
+                    <p class="mt-0.5 text-sm font-semibold text-[#172B4D]">{{ $proyek->tanggal_mulai?->format('Y') ?? $proyek->tanggal_selesai?->format('Y') ?? $proyek->created_at?->format('Y') ?? '—' }}</p>
                 </div>
-                <div>
-                    <p class="text-xs uppercase tracking-wide text-[#64748B]">Progress reports</p>
-                    <p class="mt-1 text-sm font-semibold text-[#2563EB]">{{ $proyek->progressProyek->count() }} laporan</p>
-                </div>
-            </div>
-            <div id="folders" class="p-6 sm:p-8">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div class="flex flex-col items-start justify-between gap-3">
                     <div>
-                        <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[#2563EB]">Project folders</p>
-                        <h2 class="mt-1 text-xl font-bold text-[#172B4D]">Document categories</h2>
-                        <p class="mt-1 text-sm text-[#64748B]">Struktur folder proyek tetap mengikuti arsip operasional ARC.</p>
+                        <p class="text-xs uppercase tracking-wide text-[#64748B]">Progress Reports</p>
+                        <p class="mt-1 text-sm font-semibold text-[#2563EB]">{{ $proyek->progressProyek->count() }} laporan</p>
                     </div>
-                    <a href="{{ route('dokumen-proyek.create', ['proyek_id' => $proyek->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-xl bg-[#172B4D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#243B5A]">Upload document <span aria-hidden="true">+</span></a>
-                </div>
-                <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach ($folderCategories as $folder)
-                        <a href="{{ route('dokumen-proyek.index', array_filter(['proyek_id' => $proyek->id, 'kategori_dokumen_id' => $folder['category_id']])) }}" class="group rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-[#EFF6FF]">
-                            <div class="flex items-start justify-between gap-3">
-                                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] group-hover:bg-white">
-                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
-                                </span>
-                                <span class="text-[#94A3B8] transition group-hover:text-[#2563EB]">→</span>
-                            </div>
-                            <p class="mt-4 font-bold text-[#172B4D]">{{ $folder['name'] }}</p>
-                            <p class="mt-1 text-xs text-[#64748B]">{{ $folder['count'] }} file{{ $folder['count'] === 1 ? '' : 's' }}</p>
-                        </a>
-                    @endforeach
+                    <a href="{{ route('dokumen-proyek.create', ['proyek_id' => $proyek->id]) }}" class="inline-flex items-center gap-1 rounded-lg bg-[#172B4D] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#112250]">Upload Document +</a>
                 </div>
             </div>
         </section>
@@ -65,7 +45,7 @@
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Nama Proyek</dt><dd class="mt-1 font-semibold text-[#0A2342]">{{ $proyek->nama_proyek }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Tanggal Mulai</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->tanggal_mulai?->format('d M Y') ?? '—' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Target Penyelesaian</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->tanggal_selesai?->format('d M Y') ?? 'Belum ditentukan' }}</dd></div>
-                    <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Anggaran</dt><dd class="mt-1 font-semibold text-[#0A2342]">{{ $proyek->anggaran !== null ? 'Rp '.number_format((float) $proyek->anggaran, 0, ',', '.') : 'Belum diisi' }}</dd></div>
+                    <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Nilai Kontrak</dt><dd class="mt-1 font-semibold text-[#0A2342]">{{ $proyek->nilai_kontrak !== null ? 'Rp '.number_format((float) $proyek->nilai_kontrak, 0, ',', '.') : 'Belum diisi' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Status</dt><dd class="mt-1 text-sm font-semibold text-[#0F766E]">{{ $proyek->status }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Jenis Pekerjaan</dt><dd class="mt-1 text-sm font-semibold text-[#0A2342]">{{ $proyek->jenisPekerjaan?->nama_pekerjaan ?: 'Belum diatur' }}</dd></div>
                     <div><dt class="text-xs font-semibold uppercase tracking-wide text-[#718096]">Nama Kegiatan</dt><dd class="mt-1 text-sm text-[#43546A]">{{ $proyek->nama_kegiatan ?: 'Belum diisi' }}</dd></div>
@@ -119,8 +99,8 @@
                 <div class="divide-y divide-[#E3E8EF]">
                     @forelse ($proyek->projectAssignments as $assignment)
                         <a href="{{ route('project-assignment.show', $assignment) }}" class="block px-5 py-4 hover:bg-[#F8FAFC]">
-                            <p class="font-semibold text-[#0A2342]">{{ $assignment->user?->name ?? 'Pengguna tidak tersedia' }}</p>
-                            <p class="mt-1 text-xs text-[#718096]">{{ $assignment->role_in_project ?: 'Peran belum diisi' }} · {{ \Carbon\Carbon::parse($assignment->assigned_date)->format('d M Y') }}</p>
+                            <p class="font-semibold text-[#0A2342]">{{ $assignment->memberName() }}</p>
+                            <p class="mt-1 text-xs text-[#718096]">{{ $assignment->memberType() }} · {{ $assignment->role_in_project ?: 'Peran belum diisi' }} · {{ \Carbon\Carbon::parse($assignment->assigned_date)->format('d M Y') }}</p>
                         </a>
                     @empty
                         <p class="px-5 py-7 text-sm text-[#718096]">Belum ada penugasan untuk proyek ini.</p>

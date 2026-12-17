@@ -366,7 +366,7 @@
                         maintainAspectRatio: false,
                         interaction: { mode: 'index', intersect: false },
                         plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, color: '#43546A' } },
+                            legend: { position: 'bottom', labels: { usePointStyle: true, color: '#3C5070' } },
                             tooltip: { callbacks: { afterBody: items => `Deviasi kumulatif: ${Number(deviation[items[0]?.dataIndex] || 0).toFixed(2)}%` } },
                         },
                         scales: {

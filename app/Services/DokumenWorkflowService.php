@@ -5,15 +5,17 @@ namespace App\Services;
 use App\Enums\DokumenVerificationStatus;
 use App\Models\ActivityLog;
 use App\Models\DokumenProyek;
+use App\Models\DocumentWorkflowSubmission;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class DokumenWorkflowService
 {
-    public function submitForReview(DokumenProyek $dokumenProyek, int $lockVersion): void
+    public function submitForReview(DokumenProyek $dokumenProyek, int $lockVersion, ?int $recipientId = null): void
     {
-        DB::transaction(function () use ($dokumenProyek, $lockVersion): void {
+        DB::transaction(function () use ($dokumenProyek, $lockVersion, $recipientId): void {
             $document = $this->lockDocument($dokumenProyek);
             Gate::authorize('submitForReview', $document);
             $this->assertCurrentVersion($document, $lockVersion);
@@ -29,6 +31,17 @@ class DokumenWorkflowService
             $document->verification_cycle++;
             $document->lock_version++;
             $document->save();
+
+            if (Schema::hasTable('document_workflow_submissions') && $recipientId !== null) {
+                DocumentWorkflowSubmission::create([
+                    'dokumen_proyek_id' => $document->getKey(),
+                    'submitted_by' => auth()->id(),
+                    'recipient_id' => $recipientId,
+                    'version_id' => $document->versiTerbaru()->value('id'),
+                    'status' => 'pending',
+                    'submitted_at' => now(),
+                ]);
+            }
 
             ActivityLog::record(
                 'document_submitted_for_review',
@@ -58,6 +71,7 @@ class DokumenWorkflowService
 
             $nextStatus = match ($decision) {
                 'pass' => DokumenVerificationStatus::PendingReview,
+                'approved' => DokumenVerificationStatus::Approved,
                 'revision_required' => DokumenVerificationStatus::RevisionRequired,
                 'rejected' => DokumenVerificationStatus::Rejected,
             };
@@ -65,6 +79,13 @@ class DokumenWorkflowService
             $document->status_verifikasi = $nextStatus;
             $document->lock_version++;
             $document->save();
+
+            if (Schema::hasTable('document_workflow_submissions')) {
+                $submission = DocumentWorkflowSubmission::query()->where('dokumen_proyek_id', $document->getKey())->where('recipient_id', auth()->id())->where('status', 'pending')->latest('id')->first();
+                if ($submission) {
+                    $submission->update(['status' => $decision === 'pass' ? 'awaiting_final' : 'decided', 'decision' => $decision, 'note' => $note, 'decided_at' => $decision === 'pass' ? null : now()]);
+                }
+            }
 
             ActivityLog::record(
                 'document_review_'.$decision,

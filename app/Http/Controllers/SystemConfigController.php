@@ -31,10 +31,17 @@ class SystemConfigController extends Controller
 
         $config = $this->appNameConfig();
 
-        $config->update([
+        $payload = [
             'config_value' => $request->app_name,
             'updated_by' => Auth::id(),
-        ]);
+        ];
+
+        if (Schema::hasColumn('system_configs', 'nilai')) {
+            $payload['nilai'] = $request->app_name;
+        }
+
+        $config->update($payload);
+        SystemConfig::clearAppNameCache();
 
         ActivityLog::record(
             'Update Pengaturan Sistem',

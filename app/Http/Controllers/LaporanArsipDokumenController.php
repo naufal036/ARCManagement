@@ -81,7 +81,7 @@ class LaporanArsipDokumenController extends Controller
             'projects' => $projects,
             'categories' => $categories,
             'users' => $uploaders,
-            'statuses' => DokumenVerificationStatus::cases(),
+            'statuses' => array_values(array_filter(DokumenVerificationStatus::cases(), fn ($status) => $status !== DokumenVerificationStatus::Draft)),
             'filters' => $filters,
             'arsipViewSummary' => $arsipViewSummary,
             'rekapKategoriProcedure' => $rekapKategoriProcedure,

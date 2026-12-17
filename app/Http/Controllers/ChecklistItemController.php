@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ChecklistItem;
 use App\Models\Proyek;
+use App\Support\ProjectAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -53,8 +54,7 @@ class ChecklistItemController extends Controller
         abort_unless($checklist->proyek_id === $proyek->id, 404);
         $this->authorizeProject($proyek);
 
-        $role = Auth::user()?->role?->name;
-        $isManager = in_array($role, ['Admin', 'Direktur', 'Staff Administrasi'], true);
+        $isManager = ProjectAccess::hasOperationalAccess(Auth::user());
         $isOwner = $checklist->user_id === Auth::id();
 
         if ($isManager || $isOwner) {
@@ -92,18 +92,15 @@ class ChecklistItemController extends Controller
 
     private function authorizeProject(Proyek $proyek): void
     {
-        $role = Auth::user()?->role?->name;
+        $user = Auth::user();
 
-        if (in_array($role, ['Admin', 'Direktur', 'Staff Administrasi'], true)) {
+        if (ProjectAccess::hasOperationalAccess($user)) {
             return;
         }
 
-        $hasAssignment = $proyek->projectAssignments()
-            ->where('user_id', Auth::id())
-            ->exists();
-
         abort_unless(
-            in_array($role, ['Staf Teknis', 'Pengawas Lapangan'], true) && $hasAssignment,
+            ProjectAccess::roleKey($user) === 'pengawas_lapangan'
+                && ProjectAccess::hasProjectAccess($user, $proyek->getKey()),
             403,
             'Anda tidak memiliki akses ke checklist proyek ini.'
         );

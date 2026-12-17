@@ -193,8 +193,6 @@ it('uses the same weekly records for direct weekly inputs and report edits', fun
         ->patch(route('progress-proyek.weekly.update', $report), [
             'planned_percentage' => 8,
             'weekly_realization' => 6,
-            'actual_cumulative_override' => 7.5,
-            'cumulative_deviation_override' => -0.5,
         ])
         ->assertRedirect();
 
@@ -204,11 +202,9 @@ it('uses the same weekly records for direct weekly inputs and report edits', fun
     expect(ProgressProyek::query()->where('proyek_id', $this->proyek->id)->count())->toBe(1)
         ->and((float) $report->planned_percentage)->toBe(8.0)
         ->and((float) $report->weekly_realization)->toBe(6.0)
-        ->and((float) $report->actual_cumulative_override)->toBe(7.5)
-        ->and((float) $report->cumulative_deviation_override)->toBe(-0.5)
         ->and($curve['plannedWeekly'][0])->toBe(8.0)
-        ->and($curve['actualCumulative'][0])->toBe(7.5)
-        ->and($curve['weeks'][0]['deviation'])->toBe(-0.5);
+        ->and($curve['actualCumulative'][0])->toBe(6.0)
+        ->and($curve['weeks'][0]['deviation'])->toBe(-2.0);
 });
 
 it('prevents weekly plan or realization totals from exceeding one hundred percent', function (): void {
@@ -407,10 +403,44 @@ it('renders the S-Curve with database progress and no fabricated baseline', func
     $this->actingAs($this->user)
         ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
         ->assertOk()
-        ->assertSee('Kurva S Progress')
+        ->assertSee('Grafik Kurva S')
         ->assertSee('laporan legacy yang tersimpan')
         ->assertSee('Minggu 1')
         ->assertSee((string) $progress->persentase_progress);
+});
+
+it('renders inline numeric inputs without auto/manual mode selectors in the weekly table and saves asynchronously', function (): void {
+    $response = $this->actingAs($this->user)
+        ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]));
+
+    $response->assertOk()
+        ->assertSee('name="planned_percentage"', false)
+        ->assertSee('name="weekly_realization"', false)
+        ->assertDontSee('data-curve-mode=', false)
+        ->assertDontSee('Otomatis')
+        ->assertDontSee('Manual');
+
+    $jsonResponse = $this->actingAs($this->user)
+        ->postJson(route('progress-proyek.weekly.store'), [
+            'proyek_id' => $this->proyek->id,
+            'week_number' => 1,
+            'planned_percentage' => 12.50,
+            'weekly_realization' => 10.00,
+        ]);
+
+    $jsonResponse->assertOk()
+        ->assertJsonPath('curve.plannedWeekly.0', 12.5)
+        ->assertJsonPath('curve.actualWeekly.0', 10)
+        ->assertJsonPath('curve.plannedCumulative.0', 12.5)
+        ->assertJsonPath('curve.actualCumulative.0', 10)
+        ->assertJsonPath('curve.weeklyRows.0.weeklyDeviation', -2.5);
+
+    $this->actingAs($this->user)
+        ->get(route('progress-proyek.index', ['project_id' => $this->proyek->id]))
+        ->assertOk()
+        ->assertSee('value="12.50"', false)
+        ->assertSee('value="10.00"', false)
+        ->assertSee('-2.50%');
 });
 
 it('filters the documentation report by project, date, and file name', function (): void {

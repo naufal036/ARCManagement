@@ -11,6 +11,16 @@
                 <form method="POST" action="{{ route('dokumen-proyek.workflow.submit', $dokumenProyek) }}" class="mt-4">
                     @csrf
                     <input type="hidden" name="lock_version" value="{{ $dokumenProyek->lock_version }}">
+                    @if ($workflowRecipients->isNotEmpty())
+                        <label class="mb-3 block text-sm font-semibold text-[#5B6B80]">Penerima pemeriksaan
+                            <select name="recipient_id" class="mt-1 w-full rounded-xl border-[#D7E0EA]" required>
+                                <option value="">Pilih Direktur, Manager, atau Staff Teknis</option>
+                                @foreach ($workflowRecipients as $recipient)
+                                    <option value="{{ $recipient->id }}">{{ $recipient->name }} · {{ $recipient->role?->name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endif
                     <button class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Ajukan Dokumen</button>
                 </form>
             </section>
@@ -57,6 +67,16 @@
                 </section>
             @endif
         @endcan
+        @if ($workflowSubmissions->isNotEmpty())
+            <section class="rounded-2xl border border-[#E3E8EF] bg-white p-5">
+                <h3 class="font-bold text-[#0A2342]">Riwayat pengajuan dan pemeriksaan</h3>
+                <div class="mt-4 divide-y divide-[#E3E8EF]">
+                    @foreach ($workflowSubmissions as $submission)
+                        <div class="py-3 text-sm"><p class="font-semibold text-[#142D50]">{{ $submission->submitter?->name ?? '-' }} → {{ $submission->recipient?->name ?? '-' }}</p><p class="text-xs text-[#64748B]">{{ $submission->submitted_at?->format('d M Y H:i') }} · {{ $submission->decision ?? $submission->status }} · {{ $submission->note ?: 'Tanpa catatan' }}</p></div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
         <section class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-[0_8px_24px_rgba(15,27,45,0.05)]"><h3 class="font-bold text-[#0A2342]">Upload versi baru</h3><p class="mt-1 text-sm text-[#5B6B80]">Maksimal 20 file dan total 250 MB per batch. File versi lama tidak ditimpa dan tetap tersimpan privat.</p><form method="POST" action="{{ route('dokumen-proyek.versi.store', $dokumenProyek) }}" enctype="multipart/form-data" class="mt-5 space-y-4">@csrf<input type="file" name="files[]" multiple required accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.dgn,.cad,.skp,.ifc,.jpg,.jpeg,.png,.webp,.zip,.rar" class="block w-full rounded-xl border border-[#D7E0EA] p-2 text-sm"><textarea name="catatan" rows="2" placeholder="Catatan revisi (opsional)" class="w-full rounded-xl border-[#D7E0EA] text-sm">{{ old('catatan') }}</textarea><button class="rounded-xl bg-[#0A2342] px-4 py-2.5 text-sm font-semibold text-white">Unggah Versi Baru</button>@error('files')<p class="text-sm text-red-600">{{ $message }}</p>@enderror</form></section>
         <section class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-[0_8px_24px_rgba(15,27,45,0.05)]">
             <div class="border-b border-[#E3E8EF] px-6 py-5">

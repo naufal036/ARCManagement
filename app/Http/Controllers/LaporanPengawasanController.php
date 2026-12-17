@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\LaporanPengawasan;
-use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Services\ProgressAnalyticsService;
+use App\Support\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -304,7 +304,7 @@ class LaporanPengawasanController extends Controller
         return Proyek::query()
             ->with(['klien'])
             ->withMax('progressProyek', 'persentase_progress')
-            ->when(! in_array($user->role?->name, ['Admin', 'Direktur', 'Manager'], true), fn (Builder $query) => $query->whereIn('id', ProjectAssignment::query()->where('user_id', $user->id)->select('project_id')))
+            ->when(! ProjectAccess::hasOperationalAccess($user), fn (Builder $query) => ProjectAccess::scopeProjects($query, $user))
             ->orderBy('nama_proyek')
             ->get();
     }

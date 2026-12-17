@@ -16,7 +16,9 @@ class Role extends Model
 
     public function getNameAttribute(?string $value): ?string
     {
-        return $value ?? ($this->attributes['nama_role'] ?? null);
+        $name = filled($value) ? $value : ($this->attributes['nama_role'] ?? null);
+
+        return is_string($name) ? trim($name) : $name;
     }
 
     public function setNameAttribute(?string $value): void
@@ -31,7 +33,10 @@ class Role extends Model
 
     public function getNamaRoleAttribute(): ?string
     {
-        return $this->attributes['nama_role'] ?? $this->attributes['name'] ?? null;
+        $name = $this->attributes['nama_role'] ?? null;
+        $name = filled($name) ? $name : ($this->attributes['name'] ?? null);
+
+        return is_string($name) ? trim($name) : $name;
     }
 
     public function setNamaRoleAttribute(?string $value): void

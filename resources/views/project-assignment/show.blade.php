@@ -82,7 +82,7 @@
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Anggota</dt>
-                    <dd class="mt-1 text-sm font-medium text-[#0A2342]">{{ $projectAssignment->user?->name ?? '-' }}</dd>
+                    <dd class="mt-1 text-sm font-medium text-[#0A2342]">{{ $projectAssignment->memberName() }} <span class="text-xs font-normal text-slate-500">({{ $projectAssignment->memberType() }})</span></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Posisi</dt>

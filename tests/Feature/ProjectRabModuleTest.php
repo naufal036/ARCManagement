@@ -45,6 +45,36 @@ it('stores project budget rows and status transitions in the database', function
     $this->assertDatabaseHas('rabs', ['id' => $rab->getKey(), 'status_validasi' => 'approved', 'validated_by' => $director->getKey()]);
 });
 
+it('allows an authorized director to edit an already approved RAB without resetting its workflow', function (): void {
+    $manager = rabModuleUser('Manager');
+    $director = rabModuleUser('Direktur');
+    $project = Proyek::factory()->create();
+
+    $this->actingAs($manager)
+        ->put(route('project-rab.update', $project), [
+            'items' => [
+                'first' => ['menu_key' => 'menu_1', 'uraian_pekerjaan' => 'Pekerjaan awal', 'nominal_biaya' => '1000', 'urutan' => 0],
+            ],
+        ])
+        ->assertRedirect();
+
+    $rab = Rab::query()->where('proyek_id', $project->getKey())->firstOrFail();
+    $item = $rab->items()->firstOrFail();
+    $this->actingAs($manager)->post(route('project-rab.submit', $project))->assertRedirect();
+    $this->actingAs($director)->post(route('project-rab.validation', $project), ['status_validasi' => 'approved'])->assertRedirect();
+
+    $this->actingAs($director)
+        ->put(route('project-rab.update', $project), [
+            'items' => [
+                'first' => ['id' => $item->getKey(), 'menu_key' => 'menu_1', 'uraian_pekerjaan' => 'Pekerjaan diperbarui', 'nominal_biaya' => '2500', 'urutan' => 0],
+            ],
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('rab_items', ['id' => $item->getKey(), 'uraian_pekerjaan' => 'Pekerjaan diperbarui', 'nominal_biaya' => '2500.00']);
+    $this->assertDatabaseHas('rabs', ['id' => $rab->getKey(), 'status_pengajuan' => 'submitted', 'status_validasi' => 'approved']);
+});
+
 it('rejects invalid amounts and rows from another project', function (): void {
     $manager = rabModuleUser('Manager');
     $project = Proyek::factory()->create();

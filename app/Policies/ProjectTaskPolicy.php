@@ -18,7 +18,7 @@ class ProjectTaskPolicy
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, ProjectTask $task): bool
@@ -29,7 +29,7 @@ class ProjectTaskPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager'], true);
     }
 
     public function update(User $user, ProjectTask $task): bool
@@ -49,6 +49,6 @@ class ProjectTaskPolicy
 
     public function cancel(User $user, ProjectTask $task): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 }

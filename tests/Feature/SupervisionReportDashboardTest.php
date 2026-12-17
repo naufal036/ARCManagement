@@ -36,6 +36,40 @@ it('opens the reports page with one project selector and no second project choic
         ->assertDontSee('Pilih Proyek');
 });
 
+it('allows manager globally and assigned technical staff to open supervision reports', function (): void {
+    $managerRole = Role::create(['name' => 'Manager']);
+    $manager = User::factory()->create(['role_id' => $managerRole->getKey()]);
+    $staffRole = Role::create(['name' => 'Staff Teknis']);
+    $staff = User::factory()->create(['role_id' => $staffRole->getKey()]);
+    $project = Proyek::factory()->create();
+    ProjectAssignment::create([
+        'project_id' => $project->getKey(),
+        'user_id' => $staff->getKey(),
+        'role_in_project' => 'Staff Teknis',
+        'assigned_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($manager)
+        ->get(route('laporan-pengawasan.index', ['project_id' => $project->getKey()]))
+        ->assertOk();
+
+    $unassignedStaffRole = Role::create(['name' => 'Staf Teknis']);
+    $unassignedStaff = User::factory()->create(['role_id' => $unassignedStaffRole->getKey()]);
+    $this->actingAs($unassignedStaff)
+        ->get(route('laporan-pengawasan.index', ['project_id' => $project->getKey()]))
+        ->assertOk();
+
+    $this->actingAs($staff)
+        ->get(route('project-selection.index', 'laporan-pengawasan'))
+        ->assertOk()
+        ->assertSee($project->kode_proyek);
+
+    $this->actingAs($staff)
+        ->get(route('laporan-pengawasan.index', ['project_id' => $project->getKey()]))
+        ->assertOk();
+});
+
 it('filters reports and statistics to the selected project and report criteria', function (): void {
     $adminRole = Role::create(['name' => 'Admin']);
     $admin = User::factory()->create(['role_id' => $adminRole->getKey()]);
@@ -183,15 +217,15 @@ it('creates supervision reports directly and retains detail, update, and delete 
     $this->assertDatabaseMissing('laporan_pengawasans', ['id' => $report->getKey()]);
 });
 
-it('rejects a project outside the authenticated user assignment scope', function (): void {
-    $role = Role::create(['name' => 'Staf Teknis']);
+it('rejects a project outside the field supervisor assignment scope', function (): void {
+    $role = Role::create(['name' => 'Pengawas Lapangan']);
     $user = User::factory()->create(['role_id' => $role->getKey()]);
     $assignedProject = Proyek::factory()->create();
     $otherProject = Proyek::factory()->create();
     ProjectAssignment::create([
         'project_id' => $assignedProject->getKey(),
         'user_id' => $user->getKey(),
-        'role_in_project' => 'Staf Teknis',
+        'role_in_project' => 'Pengawas Lapangan',
         'assigned_date' => '2026-01-01',
         'status' => 'active',
     ]);
