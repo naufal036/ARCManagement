@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
 
 class LoginRequest extends FormRequest
 {
@@ -51,7 +52,7 @@ class LoginRequest extends FormRequest
         }
 
         // --- TAMBAHAN KODE CEK STATUS ---
-        if (Auth::user()->status === 'inactive') {
+        if (Auth::user()->status === 'inactive' || (User::databaseHasColumn('archived_at') && Auth::user()->archived_at !== null)) {
             Auth::logout(); // Logout paksa user tersebut
             // Lempar ke halaman blank dengan pesan error 403
             abort(403, 'Akun Anda telah dinonaktifkan. Silakan hubungi Administrator.');

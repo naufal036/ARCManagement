@@ -47,12 +47,3 @@
 @else
     <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">Prioritas belum tersedia pada schema database saat ini.</div>
 @endif
-<div>
-    <label for="status" class="mb-1 block font-medium text-gray-700">Status</label>
-    <select id="status" name="status" required class="w-full rounded border-gray-300 shadow-sm">
-        @foreach (['pending' => 'Menunggu', 'in_progress' => 'Berjalan', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $value => $label)
-            <option value="{{ $value }}" @selected(old('status', $task?->status ?? 'pending') === $value)>{{ $label }}</option>
-        @endforeach
-    </select>
-    @error('status') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-</div>

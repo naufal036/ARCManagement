@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ProjectAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,10 +21,12 @@ class CheckRole
         }
 
         // Ambil nama role user yang sedang login
-        $userRole = Auth::user()->role?->name ?? '';
+        $userRole = ProjectAccess::roleKey(Auth::user()) ?? '';
 
         // Cek apakah role user ada di dalam daftar role yang diizinkan ($roles)
-        if (in_array($userRole, $roles, true)) {
+        $allowedRoles = array_map(static fn (string $role): ?string => ProjectAccess::normalizeRole($role), $roles);
+
+        if (in_array($userRole, array_filter($allowedRoles), true)) {
             return $next($request);
         }
 

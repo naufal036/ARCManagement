@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ChecklistItem;
+use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\Role;
 use App\Models\User;
@@ -82,4 +83,30 @@ it('hides checklist items that belong to a different project', function (): void
     $this->actingAs($user)
         ->put(route('checklist.update', [$project, $item]), ['status' => 'completed'])
         ->assertNotFound();
+});
+
+it('allows operational roles without assignments and scopes field supervisors by assignment', function (): void {
+    $project = Proyek::factory()->create();
+    $roles = ['Admin', 'Direktur', 'Manager', 'Staff Teknis', 'Staf Teknis'];
+
+    foreach ($roles as $roleName) {
+        $role = Role::create(['name' => $roleName]);
+        $user = User::factory()->create(['role_id' => $role->getKey()]);
+
+        $this->actingAs($user)->get(route('checklist.index', $project))->assertOk();
+    }
+
+    $supervisorRole = Role::create(['name' => 'Pengawas Lapangan']);
+    $assigned = User::factory()->create(['role_id' => $supervisorRole->getKey()]);
+    $unassigned = User::factory()->create(['role_id' => $supervisorRole->getKey()]);
+    ProjectAssignment::create([
+        'project_id' => $project->getKey(),
+        'user_id' => $assigned->getKey(),
+        'role_in_project' => 'Pengawas Lapangan',
+        'assigned_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($assigned)->get(route('checklist.index', $project))->assertOk();
+    $this->actingAs($unassigned)->get(route('checklist.index', $project))->assertForbidden();
 });

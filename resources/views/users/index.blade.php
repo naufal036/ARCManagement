@@ -14,7 +14,18 @@
     <div class="space-y-6 px-4 py-6 sm:px-6">
         <div class="overflow-hidden rounded-2xl border border-[#E3E8EF] bg-white shadow-sm">
             <div class="border-b border-[#E3E8EF] px-6 py-4">
-                <h3 class="text-base font-bold text-[#0A2342]">Daftar Pengguna</h3>
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <h3 class="text-base font-bold text-[#0A2342]">Daftar Pengguna</h3>
+                    <form method="GET" class="flex flex-wrap gap-2">
+                        <input name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau email" class="min-h-10 rounded-xl border-[#D7E0EA] text-sm">
+                        <select name="status" class="min-h-10 rounded-xl border-[#D7E0EA] text-sm">
+                            <option value="active" @selected(($filters['status'] ?? 'active') === 'active')>Aktif</option>
+                            <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+                            @if ($archiveAvailable)<option value="archived" @selected(($filters['status'] ?? '') === 'archived')>Diarsipkan</option>@endif
+                        </select>
+                        <button class="rounded-xl bg-[#142D50] px-3 py-2 text-sm font-semibold text-white">Filter</button>
+                    </form>
+                </div>
             </div>
 
             <div class="overflow-x-auto">
@@ -43,6 +54,11 @@
                                     <a href="{{ route('users.edit', $user->id) }}" class="text-xs font-semibold text-indigo-600 hover:underline">
                                         Edit
                                     </a>
+                                    @if ($archiveAvailable && $user->archived_at)
+                                        <form method="POST" action="{{ route('users.restore', $user) }}" class="inline">@csrf @method('PATCH')<button class="ml-2 text-xs font-semibold text-emerald-700 hover:underline">Pulihkan</button></form>
+                                    @elseif ($archiveAvailable)
+                                        <form method="POST" action="{{ route('users.archive', $user) }}" class="inline" onsubmit="return confirm('Arsipkan pengguna ini? Riwayat dan relasinya tetap dipertahankan.')">@csrf @method('PATCH')<button class="ml-2 text-xs font-semibold text-amber-700 hover:underline">Arsipkan</button></form>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -55,6 +71,7 @@
                     </tbody>
                 </table>
             </div>
+            <div class="border-t border-[#E3E8EF] px-6 py-4">{{ $users->links() }}</div>
         </div>
     </div>
 </x-app-layout>

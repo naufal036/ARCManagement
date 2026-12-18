@@ -25,11 +25,9 @@ class WeeklyDocumentationController extends Controller
             && Schema::hasColumn('weekly_documentation_photos', 'uploaded_by');
         $filters = $request->validate([
             'project_id' => ['nullable', 'integer'],
-            'date' => ['nullable', 'date'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'week_number' => ['nullable', 'integer', 'min:1', 'max:9999'],
-            'search' => ['nullable', 'string', 'max:255'],
         ]);
         if (! $request->filled('project_id')) {
             return redirect()->route('project-selection.index', 'foto-dokumentasi');
@@ -44,7 +42,11 @@ class WeeklyDocumentationController extends Controller
         $selectedProject = $projects->firstWhere('id', (int) $filters['project_id']);
 
         if ($selectedProject !== null && $weeklyDocumentationAvailable) {
-            $selectedProject->load(['weeklyDocumentations.photos']);
+            $relations = ['weeklyDocumentations.photos'];
+            if (Schema::hasTable('weekly_documentation_rooms')) {
+                $relations[] = 'weeklyDocumentations.rooms.photos';
+            }
+            $selectedProject->load($relations);
         }
 
         $accessibleProjectIds = $projects->modelKeys();
@@ -57,10 +59,8 @@ class WeeklyDocumentationController extends Controller
                 }
             })
             ->when($filters['week_number'] ?? null, fn (Builder $query, int $week) => $query->whereHas('weeklyDocumentation', fn (Builder $weeklyQuery) => $weeklyQuery->where('week_number', $week)))
-            ->when($filters['date'] ?? null, fn (Builder $query, string $date) => $query->whereDate('created_at', $date))
             ->when($filters['date_from'] ?? null, fn (Builder $query, string $date) => $query->whereDate('created_at', '>=', $date))
             ->when($filters['date_to'] ?? null, fn (Builder $query, string $date) => $query->whereDate('created_at', '<=', $date))
-            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('description', 'like', '%'.$search.'%'))
             ->latest('created_at')
             ->latest('id');
 
@@ -88,11 +88,11 @@ class WeeklyDocumentationController extends Controller
             'documentationPhotos' => $weeklyDocumentationAvailable
                 ? $photoQuery->paginate(24, ['*'], 'photo_page')->withQueryString()
                 : WeeklyDocumentationPhoto::query()->whereKey(0)->paginate(24, ['*'], 'photo_page'),
-            'selectedDate' => $filters['date'] ?? '',
+            'selectedDate' => '',
             'selectedDateFrom' => $filters['date_from'] ?? '',
             'selectedDateTo' => $filters['date_to'] ?? '',
             'selectedWeek' => $filters['week_number'] ?? null,
-            'search' => $filters['search'] ?? '',
+            'search' => '',
             'photoUploaderAvailable' => $photoUploaderAvailable,
             'documentationStats' => $documentationStats,
         ]);
@@ -112,12 +112,6 @@ class WeeklyDocumentationController extends Controller
             ['proyek_id' => $proyek->id, 'week_number' => $data['week_number']],
             ['created_by' => Auth::id()],
         );
-        if ($weekly->wasRecentlyCreated) {
-            $weekly->photos()->createMany(collect(range(1, 4))->map(fn (int $slot): array => [
-                'slot_index' => $slot,
-                'is_mandatory' => true,
-            ])->all());
-        }
 
         return redirect()->route('weekly-documentation.show', $weekly);
     }
@@ -125,7 +119,11 @@ class WeeklyDocumentationController extends Controller
     public function show(int $weeklyDocumentation): View
     {
         abort_unless(Schema::hasTable('weekly_documentations') && Schema::hasTable('weekly_documentation_photos'), 503, 'Dokumentasi mingguan belum tersedia karena schema database belum siap.');
-        $weekly = WeeklyDocumentation::with('proyek', 'photos')->findOrFail($weeklyDocumentation);
+        $relations = ['proyek', 'photos'];
+        if (Schema::hasTable('weekly_documentation_rooms')) {
+            $relations[] = 'rooms.photos';
+        }
+        $weekly = WeeklyDocumentation::with($relations)->findOrFail($weeklyDocumentation);
         $this->authorizeProject($weekly->proyek);
 
         return view('weekly-documentation.show', [

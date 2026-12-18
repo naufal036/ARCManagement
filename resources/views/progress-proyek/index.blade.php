@@ -1,12 +1,12 @@
 <x-app-layout>
     @php
         $weeklyMetrics = [
-            ['label' => 'Rencana (%)', 'key' => 'plannedWeekly', 'field' => 'planned_percentage', 'color' => 'text-[#2864D9]', 'minimum' => 0, 'maximum' => 100, 'override' => false],
-            ['label' => 'Akumulasi Rencana (%)', 'key' => 'planned', 'field' => 'planned_cumulative_override', 'color' => 'text-[#2864D9]', 'minimum' => 0, 'maximum' => 100, 'override' => true],
-            ['label' => 'Realisasi (%)', 'key' => 'actualWeekly', 'field' => 'weekly_realization', 'color' => 'text-[#16836D]', 'minimum' => 0, 'maximum' => 100, 'override' => false],
-            ['label' => 'Akumulasi Realisasi (%)', 'key' => 'actual', 'field' => 'actual_cumulative_override', 'color' => 'text-[#16836D]', 'minimum' => 0, 'maximum' => 100, 'override' => true],
-            ['label' => 'Deviasi Mingguan (%)', 'key' => 'weeklyDeviation', 'field' => 'weekly_deviation_override', 'color' => 'text-[#43546A]', 'minimum' => -100, 'maximum' => 100, 'override' => true],
-            ['label' => 'Akumulasi Deviasi (%)', 'key' => 'deviation', 'field' => 'cumulative_deviation_override', 'color' => 'text-[#43546A]', 'minimum' => -100, 'maximum' => 100, 'override' => true],
+            ['label' => 'Rencana (%)', 'key' => 'plannedWeekly', 'field' => 'planned_percentage', 'color' => 'text-[#2864D9]', 'minimum' => 0, 'maximum' => 100, 'editable' => true],
+            ['label' => 'Akumulasi Rencana (%)', 'key' => 'planned', 'field' => null, 'color' => 'text-[#2864D9]', 'minimum' => 0, 'maximum' => 100, 'editable' => false],
+            ['label' => 'Realisasi (%)', 'key' => 'actualWeekly', 'field' => 'weekly_realization', 'color' => 'text-[#16836D]', 'minimum' => 0, 'maximum' => 100, 'editable' => true],
+            ['label' => 'Akumulasi Realisasi (%)', 'key' => 'actual', 'field' => null, 'color' => 'text-[#16836D]', 'minimum' => 0, 'maximum' => 100, 'editable' => false],
+            ['label' => 'Deviasi Mingguan (%)', 'key' => 'weeklyDeviation', 'field' => null, 'color' => 'text-[#43546A]', 'minimum' => -100, 'maximum' => 100, 'editable' => false],
+            ['label' => 'Akumulasi Deviasi (%)', 'key' => 'deviation', 'field' => null, 'color' => 'text-[#43546A]', 'minimum' => -100, 'maximum' => 100, 'editable' => false],
         ];
     @endphp
 
@@ -39,11 +39,11 @@
             </div>
         @endif
 
-        <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <section class="flex flex-col gap-3 border-b border-[#D9CBC2] pb-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <p class="arc-eyebrow">Pengendalian proyek</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#142D50]">Progress Mingguan</h1>
-                <p class="mt-1 text-sm text-[#68758A]">Input mingguan, laporan, dan Kurva S menggunakan data progress proyek yang sama.</p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#112250]">Kurva S Proyek</h1>
+                <p class="mt-1 text-sm text-[#3C5070]">Rencana, realisasi, kumulatif, dan deviasi proyek dalam satu sumber data mingguan.</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 @can('create', \App\Models\ProgressProyek::class)
@@ -60,41 +60,36 @@
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <p class="arc-eyebrow">Analisis performa</p>
-                    <h2 class="mt-1 text-xl font-bold text-[#142D50]">Kurva S Progress</h2>
-                    <p class="mt-1 max-w-3xl text-sm text-[#68758A]">{{ $sCurve['baselineLabel'] }}</p>
+                    <h2 class="mt-1 text-xl font-bold text-[#112250]">Grafik Kurva S</h2>
+                    <p class="mt-1 max-w-3xl text-sm text-[#3C5070]">{{ $sCurve['baselineLabel'] }}</p>
                 </div>
                 <a href="{{ route('progress-proyek.export-pdf', $selectedProject) }}" class="arc-button arc-button--secondary">Unduh PDF Kurva S</a>
             </div>
 
-            <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                @foreach ([
-                    ['Minggu pelaksanaan', $sCurve['currentWeek'] > 0 ? $sCurve['currentWeek'].' / '.$sCurve['totalWeeks'] : 'Belum mulai'],
-                    ['Progress rencana', $sCurve['plannedProgress'] === null ? '—' : number_format($sCurve['plannedProgress'], 2).'%'],
-                    ['Progress aktual', number_format($sCurve['actualProgress'], 2).'%'],
-                    ['Deviasi', $sCurve['deviation'] === null ? '—' : (($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%')],
-                    ['Sisa pekerjaan', number_format(max(0, 100 - $sCurve['actualProgress']), 2).'%'],
-                    ['Status proyek', $selectedProject->status],
-                    ['Laporan masuk', $progressProyek->total()],
-                    ['Belum masuk', $sCurve['pendingReports'] === null ? '—' : $sCurve['pendingReports']],
-                ] as [$label, $value])
-                    <article class="rounded-xl border border-[#E2E7EF] bg-[#F8FAFC] p-4">
-                        <p class="text-xs font-medium text-[#68758A]">{{ $label }}</p>
-                        <p class="mt-2 truncate text-lg font-bold text-[#17243A]">{{ $value }}</p>
-                    </article>
-                @endforeach
-            </div>
-
-            <div class="relative mt-6 h-[320px] w-full sm:h-[380px]">
+            <div class="relative mt-5 h-[300px] w-full sm:h-[360px]">
                 @if (count($sCurve['labels']) > 0)
                     <canvas id="progress-s-curve" aria-label="Kurva S rencana dan realisasi" role="img"></canvas>
                 @else
                     <div class="flex h-full items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-6 text-center text-sm text-[#68758A]">Tanggal mulai proyek belum tersedia sehingga periode mingguan belum dapat dihitung.</div>
                 @endif
             </div>
-            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#68758A]">
+            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#3C5070]">
                 <span class="inline-flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#2864D9]"></span>Akumulasi rencana</span>
                 <span class="inline-flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#16836D]"></span>Akumulasi realisasi</span>
                 <span class="inline-flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full border-2 border-dashed border-[#D99018]"></span>Minggu berjalan</span>
+            </div>
+            <div class="mt-5 grid gap-3 border-t border-[#D9CBC2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ([
+                    ['Minggu berjalan', $sCurve['currentWeek'] > 0 ? $sCurve['currentWeek'].' / '.$sCurve['totalWeeks'] : 'Belum mulai', null],
+                    ['Rencana kumulatif', $sCurve['plannedProgress'] === null ? '—' : number_format($sCurve['plannedProgress'], 2).'%', 'plannedProgress'],
+                    ['Realisasi kumulatif', number_format($sCurve['actualProgress'], 2).'%', 'actualProgress'],
+                    ['Deviasi kumulatif', $sCurve['deviation'] === null ? '—' : (($sCurve['deviation'] >= 0 ? '+' : '').number_format($sCurve['deviation'], 2).'%'), 'deviation'],
+                ] as [$label, $value, $kpiKey])
+                    <div class="rounded-lg border border-[#D9CBC2] bg-[#F5F0E9] px-3 py-2.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#3C5070]">{{ $label }}</p>
+                        <p @if ($kpiKey) data-curve-kpi="{{ $kpiKey }}" @endif class="mt-1 text-base font-bold text-[#112250]">{{ $value }}</p>
+                    </div>
+                @endforeach
             </div>
             @if ($sCurve['projectionDate'])
                 <p class="mt-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">Proyeksi selesai berdasarkan laju realisasi aktual: <strong>{{ $sCurve['projectionDate']->format('d M Y') }}</strong>. Proyeksi ini bukan target kontraktual.</p>
@@ -106,7 +101,8 @@
                 <div>
                     <p class="arc-eyebrow">Sumber data mingguan</p>
                     <h2 class="mt-1 text-xl font-bold text-[#142D50]">Rencana &amp; Realisasi Per Minggu</h2>
-                    <p class="mt-1 text-sm text-[#68758A]">Isi rencana dan tambahan realisasi per minggu. Kumulatif dan deviasi dihitung dari nilai tersimpan; override manual ditandai terpisah.</p>
+                    <p class="mt-1 text-sm text-[#68758A]">Isi rencana dan realisasi per minggu. Akumulasi dan deviasi dihitung otomatis dari nilai mingguan yang tersimpan.</p>
+                    <span id="weekly-save-status" class="mt-2 inline-flex min-h-5 items-center text-xs text-[#3C5070]" role="status" aria-live="polite"></span>
                 </div>
                 @can('create', \App\Models\ProgressProyek::class)
                     @if ($sCurve['hasWorkItems'])
@@ -125,77 +121,62 @@
                 @endcan
             </div>
 
-            @if ($sCurve['hasWorkItems'])
-                <div class="overflow-x-auto p-5 sm:p-6">
-                    <table class="min-w-full text-left text-sm">
-                        <thead class="bg-[#F8FAFC] text-xs uppercase tracking-wide text-[#68758A]">
-                            <tr><th class="px-4 py-3">Minggu</th><th class="px-4 py-3">Periode</th><th class="px-4 py-3 text-right">Rencana Mingguan</th><th class="px-4 py-3 text-right">Realisasi Mingguan</th><th class="px-4 py-3 text-right">Rencana Kumulatif</th><th class="px-4 py-3 text-right">Realisasi Kumulatif</th><th class="px-4 py-3 text-right">Deviasi</th><th class="px-4 py-3">Waktu Input</th><th class="px-4 py-3">Penginput</th><th class="px-4 py-3">Keterangan</th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($sCurve['weeks'] as $week)
-                                <tr class="border-t border-[#E2E7EF]">
-                                    <td class="whitespace-nowrap px-4 py-3 font-semibold text-[#142D50]">{{ $week['label'] }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-[#68758A]">{{ $week['start']->format('d/m/Y') }}–{{ $week['end']->format('d/m/Y') }}</td>
-                                    <td class="px-4 py-3 text-right text-[#2864D9]">{{ number_format($week['planned'], 2) }}%</td>
-                                    <td class="px-4 py-3 text-right text-[#16836D]">{{ number_format($week['actual'], 2) }}%</td>
-                                    <td class="px-4 py-3 text-right text-[#2864D9]">{{ number_format($week['plannedCumulative'], 2) }}%</td>
-                                    <td class="px-4 py-3 text-right text-[#16836D]">{{ number_format($week['actualCumulative'], 2) }}%</td>
-                                    <td class="px-4 py-3 text-right {{ $week['deviation'] < 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ number_format($week['deviation'], 2) }}%</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-xs text-[#68758A]">{{ $week['enteredAt']?->format('d/m/Y H:i') ?? '—' }}</td>
-                                    <td class="px-4 py-3">{{ $week['enteredBy'] ?? '—' }}</td>
-                                    <td class="px-4 py-3">{{ $week['hasEntries'] ? 'Tercatat' : 'Belum ada input' }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="10" class="px-4 py-8 text-center text-sm text-[#68758A]">Tanggal proyek belum tersedia untuk membentuk periode mingguan.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            @elseif ($sCurve['weeklyFieldsAvailable'])
-                <div class="arc-table-scroll max-w-full overflow-x-auto" tabindex="0" aria-label="Tabel mingguan. Geser horizontal untuk melihat seluruh periode.">
+            @if ($sCurve['weeklyFieldsAvailable'])
+                <div class="arc-table-scroll max-h-[34rem] max-w-full overflow-auto" tabindex="0" aria-label="Tabel mingguan. Geser horizontal untuk melihat seluruh periode.">
                     <table id="weekly-progress-table" class="arc-table min-w-[1100px] border-separate border-spacing-0">
                         <thead>
                             <tr>
-                                <th class="sticky left-0 !top-auto z-[2] min-w-56 bg-[#F8FAFC]">Indikator</th>
+                                <th class="sticky left-0 top-0 z-[3] min-w-56 bg-[#F5F0E9]">Indikator</th>
                                 @foreach ($sCurve['weeklyRows'] as $week)
-                                    <th class="!top-auto min-w-36 text-center">M-{{ $week['number'] }}</th>
+                                    <th class="sticky top-0 z-[2] min-w-36 bg-[#F5F0E9] text-center">M-{{ $week['number'] }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($weeklyMetrics as $metric)
                                 <tr>
-                                    <th scope="row" class="sticky left-0 z-[1] whitespace-nowrap bg-white text-left font-semibold normal-case tracking-normal text-[#43546A]">{{ $metric['label'] }}</th>
+                                    <th scope="row" class="sticky left-0 z-[1] whitespace-nowrap bg-[#FFFCF8] text-left font-semibold normal-case tracking-normal text-[#3C5070]">{{ $metric['label'] }}</th>
                                     @foreach ($sCurve['weeklyRows'] as $week)
                                         @php
                                             $report = $week['report'];
                                             $canEditWeek = $report ? auth()->user()->can('update', $report) : auth()->user()->can('create', \App\Models\ProgressProyek::class);
                                             $formAction = $report ? route('progress-proyek.weekly.update', $report) : route('progress-proyek.weekly.store');
-                                            $overrideValue = $report?->{$metric['field']};
                                             $displayValue = (float) $week[$metric['key']];
-                                            $valueClass = $metric['override'] && $overrideValue !== null ? 'font-bold text-[#142D50]' : 'font-semibold '.$metric['color'];
+                                            $inputValue = number_format($displayValue, 2, '.', '');
                                         @endphp
-                                        <td class="min-w-36 text-center">
-                                            <div class="flex flex-col items-center gap-1">
-                                                <span data-curve-value="{{ $metric['key'] }}" data-week-number="{{ $week['number'] }}" class="text-sm {{ $valueClass }}">{{ number_format($displayValue, 2) }}%</span>
-                                                @if ($canEditWeek && ! $sCurve['hasWorkItems'] && (! $metric['override'] || $weeklyOverridesAvailable))
-                                                    <form method="POST" action="{{ $formAction }}" class="flex items-center gap-1">
-                                                        @csrf
-                                                        @if ($report)
-                                                            @method('PATCH')
-                                                        @else
-                                                            <input type="hidden" name="proyek_id" value="{{ $selectedProject->id }}">
-                                                        @endif
-                                                        <input type="hidden" name="week_number" value="{{ $week['number'] }}">
-                                                        <input type="number" name="{{ $metric['field'] }}" value="{{ $metric['override'] ? ($overrideValue === null ? '' : number_format((float) $overrideValue, 2, '.', '')) : number_format($displayValue, 2, '.', '') }}" min="{{ $metric['minimum'] }}" max="{{ $metric['maximum'] }}" step="0.01" placeholder="{{ $metric['override'] ? 'Otomatis' : '0,00' }}" aria-label="{{ $metric['label'] }} minggu {{ $week['number'] }}" data-progress-field="{{ $metric['field'] }}" data-week-number="{{ $week['number'] }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-center text-xs focus:border-[#2864D9] focus:ring-[#2864D9]/20">
-                                                        <button type="submit" title="Simpan {{ $metric['label'] }} minggu {{ $week['number'] }}" aria-label="Simpan {{ $metric['label'] }} minggu {{ $week['number'] }}" class="rounded-md p-1 text-[#2864D9] transition hover:bg-[#EAF1FF]">
-                                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-                                                        </button>
-                                                    </form>
-                                                @elseif ($metric['override'] && ! $weeklyOverridesAvailable)
-                                                    <span class="text-[10px] text-[#94A3B8]">Override belum tersedia</span>
-                                                @endif
-                                            </div>
+                                        <td class="min-w-[8.5rem] px-3 py-2.5 text-center align-middle">
+                                            @if ($metric['editable'])
+                                                <form method="POST" action="{{ $formAction }}" class="weekly-matrix-form flex items-center justify-center gap-1.5" data-week-number="{{ $week['number'] }}" @if (! $canEditWeek) data-readonly="true" @endif>
+                                                    @csrf
+                                                    @if ($report)
+                                                        @method('PATCH')
+                                                    @else
+                                                        <input type="hidden" name="proyek_id" value="{{ $selectedProject->id }}">
+                                                    @endif
+                                                    <input type="hidden" name="week_number" value="{{ $week['number'] }}">
+                                                    <input
+                                                        type="number"
+                                                        name="{{ $metric['field'] }}"
+                                                        value="{{ $inputValue }}"
+                                                        min="{{ $metric['minimum'] }}"
+                                                        max="{{ $metric['maximum'] }}"
+                                                        step="0.01"
+                                                        aria-label="{{ $metric['label'] }} minggu {{ $week['number'] }}"
+                                                        data-progress-field="{{ $metric['field'] }}"
+                                                        data-curve-value="{{ $metric['key'] }}"
+                                                        data-week-number="{{ $week['number'] }}"
+                                                        class="h-9 w-24 rounded-lg border border-[#D9CBC2] px-2.5 py-1 text-right text-xs font-semibold tabular-nums transition focus:border-[#112250] focus:ring-2 focus:ring-[#E0C58F]/60 {{ $metric['color'] }} {{ $canEditWeek ? 'bg-[#FFFCF8]' : 'cursor-not-allowed bg-[#F5F0E9]/80' }}"
+                                                        @readonly(! $canEditWeek)
+                                                    >
+                                                    <span class="text-xs font-medium text-[#68758A]">%</span>
+                                                </form>
+                                            @else
+                                                <span
+                                                    data-curve-value="{{ $metric['key'] }}"
+                                                    data-week-number="{{ $week['number'] }}"
+                                                    class="inline-flex h-9 w-24 items-center justify-end rounded-lg bg-[#F5F0E9]/70 px-2.5 text-right text-xs font-semibold tabular-nums {{ $metric['color'] }}"
+                                                >{{ $inputValue }}%</span>
+                                            @endif
                                         </td>
                                     @endforeach
                                 </tr>
@@ -254,7 +235,7 @@
                                 <td class="whitespace-nowrap">Minggu {{ $weekNumber ?? '—' }}<span class="mt-1 block text-[10px] text-[#94A3B8]">{{ $statusLabel }}</span></td>
                                 <td class="whitespace-nowrap">{{ $progress->weekly_start?->format('d M Y') }} — {{ $progress->weekly_end?->format('d M Y') }}</td>
                                 <td>
-                                    @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
+                                    @if (auth()->user()->can('update', $progress))
                                         <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="flex items-center gap-1">
                                             @csrf @method('PATCH')
                                             <input type="number" name="planned_percentage" value="{{ $progress->weekly_planned === null ? '' : number_format($progress->weekly_planned, 2, '.', '') }}" min="0" max="100" step="0.01" aria-label="Rencana minggu {{ $weekNumber }}" data-progress-field="planned_percentage" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
@@ -265,7 +246,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
+                                    @if (auth()->user()->can('update', $progress))
                                         <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="flex items-center gap-1">
                                             @csrf @method('PATCH')
                                             <input type="number" name="weekly_realization" value="{{ number_format($progress->weekly_actual, 2, '.', '') }}" min="0" max="100" step="0.01" aria-label="Realisasi minggu {{ $weekNumber }}" data-progress-field="weekly_realization" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
@@ -277,27 +258,9 @@
                                 </td>
                                 <td>
                                     <span data-curve-value="actual" data-week-number="{{ $weekNumber }}" class="font-semibold">{{ number_format($progress->weekly_cumulative, 2) }}%</span>
-                                    @if ($weeklyOverridesAvailable)
-                                        @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
-                                            <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="mt-1 flex items-center gap-1">
-                                                @csrf @method('PATCH')
-                                                <input type="number" name="actual_cumulative_override" value="{{ $progress->actual_cumulative_override === null ? '' : number_format((float) $progress->actual_cumulative_override, 2, '.', '') }}" min="0" max="100" step="0.01" placeholder="Otomatis" aria-label="Override kumulatif minggu {{ $weekNumber }}" data-progress-field="actual_cumulative_override" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
-                                                <button type="submit" title="Simpan override kumulatif" aria-label="Simpan override kumulatif minggu {{ $weekNumber }}" class="rounded p-1 text-[#2864D9] hover:bg-[#EAF1FF]">✓</button>
-                                            </form>
-                                        @endif
-                                    @endif
                                 </td>
                                 <td>
                                     <span data-curve-value="deviation" data-week-number="{{ $weekNumber }}" class="font-semibold {{ $progress->weekly_deviation < 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ number_format($progress->weekly_deviation, 2) }}%</span>
-                                    @if ($weeklyOverridesAvailable)
-                                        @if (auth()->user()->can('update', $progress) && ! $sCurve['hasWorkItems'])
-                                            <form method="POST" action="{{ route('progress-proyek.weekly.update', $progress) }}" class="mt-1 flex items-center gap-1">
-                                                @csrf @method('PATCH')
-                                                <input type="number" name="cumulative_deviation_override" value="{{ $progress->cumulative_deviation_override === null ? '' : number_format((float) $progress->cumulative_deviation_override, 2, '.', '') }}" min="-100" max="100" step="0.01" placeholder="Otomatis" aria-label="Override deviasi minggu {{ $weekNumber }}" data-progress-field="cumulative_deviation_override" data-week-number="{{ $weekNumber }}" class="w-24 rounded-lg border-[#D7E0EA] px-2 py-1 text-xs">
-                                                <button type="submit" title="Simpan override deviasi" aria-label="Simpan override deviasi minggu {{ $weekNumber }}" class="rounded p-1 text-[#2864D9] hover:bg-[#EAF1FF]">✓</button>
-                                            </form>
-                                        @endif
-                                    @endif
                                 </td>
                                 <td class="whitespace-nowrap">{{ $progress->user?->name ?? '—' }}</td>
                                 <td class="whitespace-nowrap">
@@ -344,27 +307,23 @@
                 }
 
                 const labels = @js($sCurve['labels']);
-                const plannedWeekly = @js($sCurve['plannedWeekly']);
-                const actualWeekly = @js($sCurve['actualWeekly']);
-                const plannedOverrides = @js($sCurve['plannedOverrides']);
-                const actualOverrides = @js($sCurve['actualOverrides']);
-                const weeklyDeviationOverrides = @js($sCurve['weeklyDeviationOverrides']);
-                const cumulativeDeviationOverrides = @js($sCurve['cumulativeDeviationOverrides']);
+                let plannedWeekly = @js($sCurve['plannedWeekly']);
+                let actualWeekly = @js($sCurve['actualWeekly']);
                 const currentWeek = @js($sCurve['currentWeek']);
                 const clampPercent = value => Math.min(100, Math.max(0, Number(value) || 0));
                 const clampDeviation = value => Math.min(100, Math.max(-100, Number(value) || 0));
 
-                const buildCumulative = (weeklyValues, overrides) => {
+                const buildCumulative = weeklyValues => {
                     let total = 0;
 
-                    return weeklyValues.map((value, index) => {
-                        total = overrides[index] === null ? clampPercent(total + Number(value || 0)) : clampPercent(overrides[index]);
+                    return weeklyValues.map(value => {
+                        total = clampPercent(total + Number(value || 0));
                         return total;
                     });
                 };
 
-                const plannedCumulative = buildCumulative(plannedWeekly, plannedOverrides);
-                const actualCumulative = buildCumulative(actualWeekly, actualOverrides);
+                const plannedCumulative = buildCumulative(plannedWeekly);
+                const actualCumulative = buildCumulative(actualWeekly);
                 const chart = new window.Chart(canvas, {
                     type: 'line',
                     data: {
@@ -379,15 +338,15 @@
                         maintainAspectRatio: false,
                         interaction: { mode: 'index', intersect: false },
                         plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, color: '#43546A', padding: 18 } },
+                            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, color: '#3C5070', padding: 18 } },
                             tooltip: {
                                 callbacks: {
                                     title: items => labels[items[0]?.dataIndex] || '',
                                     label: context => {
                                         const index = context.dataIndex;
-                                        const plan = plannedCumulative[index] ?? 0;
-                                        const actual = actualCumulative[index] ?? 0;
-                                        const deviation = cumulativeDeviationOverrides[index] ?? clampDeviation(actual - plan);
+                                        const plan = chart.data.datasets[0].data[index] ?? 0;
+                                        const actual = chart.data.datasets[1].data[index] ?? 0;
+                                        const deviation = clampDeviation(actual - plan);
                                         return [
                                             `Rencana: ${Number(plan).toFixed(2)}%`,
                                             `Realisasi: ${Number(actual).toFixed(2)}%`,
@@ -424,23 +383,33 @@
                 });
 
                 const updateCalculatedValues = () => {
-                    const planned = buildCumulative(plannedWeekly, plannedOverrides);
-                    const actual = buildCumulative(actualWeekly, actualOverrides);
-                    const weeklyDeviation = plannedWeekly.map((value, index) => weeklyDeviationOverrides[index] === null
-                        ? clampDeviation(Number(actualWeekly[index] || 0) - Number(value || 0))
-                        : clampDeviation(weeklyDeviationOverrides[index]));
-                    const cumulativeDeviation = planned.map((value, index) => cumulativeDeviationOverrides[index] === null
-                        ? clampDeviation(actual[index] - value)
-                        : clampDeviation(cumulativeDeviationOverrides[index]));
+                    const planned = buildCumulative(plannedWeekly);
+                    const actual = buildCumulative(actualWeekly);
+                    const weeklyDeviation = plannedWeekly.map((value, index) => clampDeviation(Number(actualWeekly[index] || 0) - Number(value || 0)));
+                    const cumulativeDeviation = planned.map((value, index) => clampDeviation(actual[index] - value));
 
                     document.querySelectorAll('[data-curve-value]').forEach(output => {
                         const index = Number(output.dataset.weekNumber) - 1;
+                        if (index < 0 || index >= labels.length) {
+                            return;
+                        }
                         const values = {
-                            plannedWeekly: plannedWeekly[index], planned: planned[index], actualWeekly: actualWeekly[index],
-                            actual: actual[index], weeklyDeviation, deviation: cumulativeDeviation,
+                            plannedWeekly: plannedWeekly[index],
+                            planned: planned[index],
+                            actualWeekly: actualWeekly[index],
+                            actual: actual[index],
+                            weeklyDeviation: weeklyDeviation[index],
+                            deviation: cumulativeDeviation[index],
                         };
                         const value = values[output.dataset.curveValue];
-                        if (Number.isFinite(Number(value))) {
+                        if (! Number.isFinite(Number(value))) {
+                            return;
+                        }
+                        if (output.tagName === 'INPUT') {
+                            if (output !== document.activeElement) {
+                                output.value = Number(value).toFixed(2);
+                            }
+                        } else {
                             output.textContent = `${Number(value).toFixed(2)}%`;
                         }
                     });
@@ -450,6 +419,100 @@
                     chart.update('none');
                 };
 
+                const saveStatus = document.getElementById('weekly-save-status');
+                const setSaveStatus = (message, tone = 'text-[#3C5070]') => {
+                    if (!saveStatus) return;
+                    saveStatus.textContent = message;
+                    saveStatus.className = 'mt-2 inline-flex min-h-5 items-center text-xs ' + tone;
+                };
+
+                const applyServerCurve = curve => {
+                    plannedWeekly = curve.plannedWeekly;
+                    actualWeekly = curve.actualWeekly;
+
+                    curve.weeklyRows.forEach(row => {
+                        if (row.updateUrl) {
+                            document.querySelectorAll(`.weekly-matrix-form[data-week-number="${row.number}"]`).forEach(form => {
+                                form.action = row.updateUrl;
+                                if (!form.querySelector('input[name="_method"]')) {
+                                    const methodInput = document.createElement('input');
+                                    methodInput.type = 'hidden';
+                                    methodInput.name = '_method';
+                                    methodInput.value = 'PATCH';
+                                    form.appendChild(methodInput);
+                                }
+                                form.querySelector('input[name="proyek_id"]')?.remove();
+                            });
+                        }
+                    });
+
+                    document.querySelectorAll('[data-progress-field]').forEach(input => {
+                        const row = curve.weeklyRows.find(week => Number(week.number) === Number(input.dataset.weekNumber));
+                        if (!row) return;
+                        const values = {
+                            planned_percentage: row.plannedWeekly,
+                            weekly_realization: row.actualWeekly,
+                        };
+                        const value = values[input.name];
+                        if (value !== undefined && value !== null && input !== document.activeElement) {
+                            input.value = Number(value).toFixed(2);
+                        }
+                    });
+
+                    const plannedKpi = document.querySelector('[data-curve-kpi="plannedProgress"]');
+                    if (plannedKpi) {
+                        plannedKpi.textContent = curve.plannedProgress === null || curve.plannedProgress === undefined ? '—' : `${Number(curve.plannedProgress).toFixed(2)}%`;
+                    }
+                    const actualKpi = document.querySelector('[data-curve-kpi="actualProgress"]');
+                    if (actualKpi) {
+                        actualKpi.textContent = `${Number(curve.actualProgress || 0).toFixed(2)}%`;
+                    }
+                    const deviationKpi = document.querySelector('[data-curve-kpi="deviation"]');
+                    if (deviationKpi) {
+                        if (curve.deviation === null || curve.deviation === undefined) {
+                            deviationKpi.textContent = '—';
+                        } else {
+                            const dev = Number(curve.deviation);
+                            deviationKpi.textContent = `${dev >= 0 ? '+' : ''}${dev.toFixed(2)}%`;
+                        }
+                    }
+
+                    updateCalculatedValues();
+                };
+
+                const saveWeeklyForm = async form => {
+                    if (!form || form.dataset.readonly === 'true') return;
+                    const submitButton = form.querySelector('button[type="submit"]');
+                    if (submitButton) submitButton.disabled = true;
+                    setSaveStatus('Menyimpan…');
+
+                    try {
+                        const formData = new FormData(form);
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        });
+                        const payload = await response.json();
+                        if (! response.ok) {
+                            const validationMessage = payload.errors
+                                ? Object.values(payload.errors).flat()[0]
+                                : null;
+                            throw new Error(validationMessage || payload.message || 'Input gagal disimpan.');
+                        }
+
+                        applyServerCurve(payload.curve);
+                        setSaveStatus('✓ ' + (payload.message || 'Tersimpan'), 'font-medium text-emerald-700');
+                    } catch (error) {
+                        setSaveStatus(error.message || 'Input gagal disimpan.', 'font-medium text-red-700');
+                    } finally {
+                        if (submitButton) submitButton.disabled = false;
+                    }
+                };
+
                 document.querySelectorAll('[data-progress-field]').forEach(input => {
                     input.addEventListener('input', () => {
                         const index = Number(input.dataset.weekNumber) - 1;
@@ -457,24 +520,41 @@
                             return;
                         }
 
-                        const isOverride = input.name.includes('_override');
-                        const value = input.value === '' ? null : Number(input.value);
-                        const resolvedValue = value ?? 0;
-                        switch (input.name) {
-                            case 'planned_percentage': plannedWeekly[index] = clampPercent(resolvedValue); break;
-                            case 'weekly_realization': actualWeekly[index] = clampPercent(resolvedValue); break;
-                            case 'planned_cumulative_override': plannedOverrides[index] = value === null ? null : clampPercent(value); break;
-                            case 'actual_cumulative_override': actualOverrides[index] = value === null ? null : clampPercent(value); break;
-                            case 'weekly_deviation_override': weeklyDeviationOverrides[index] = value === null ? null : clampDeviation(value); break;
-                            case 'cumulative_deviation_override': cumulativeDeviationOverrides[index] = value === null ? null : clampDeviation(value); break;
+                        const value = input.value === '' ? 0 : Number(input.value);
+                        if (input.name === 'planned_percentage') {
+                            plannedWeekly[index] = clampPercent(value);
+                        } else if (input.name === 'weekly_realization') {
+                            actualWeekly[index] = clampPercent(value);
                         }
 
-                        if (!isOverride && (input.name === 'planned_percentage' || input.name === 'weekly_realization')) {
-                            document.querySelectorAll(`[data-progress-field="${input.name}"][data-week-number="${input.dataset.weekNumber}"]`).forEach(peer => {
-                                if (peer !== input) peer.value = input.value;
-                            });
-                        }
+                        document.querySelectorAll(`[data-progress-field="${input.name}"][data-week-number="${input.dataset.weekNumber}"]`).forEach(peer => {
+                            if (peer !== input) peer.value = input.value;
+                        });
                         updateCalculatedValues();
+                    });
+
+                    if (input.form?.classList.contains('weekly-matrix-form')) {
+                        input.addEventListener('change', () => {
+                            if (!input.readOnly) {
+                                void saveWeeklyForm(input.form);
+                            }
+                        });
+                        input.addEventListener('keydown', event => {
+                            if (event.key === 'Enter') {
+                                event.preventDefault();
+                                if (!input.readOnly) {
+                                    void saveWeeklyForm(input.form);
+                                }
+                            }
+                        });
+                    }
+                });
+
+                document.querySelectorAll('.weekly-matrix-form').forEach(form => {
+                    if (form.dataset.readonly === 'true') return;
+                    form.addEventListener('submit', event => {
+                        event.preventDefault();
+                        void saveWeeklyForm(form);
                     });
                 });
             });

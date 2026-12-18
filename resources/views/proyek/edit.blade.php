@@ -45,11 +45,6 @@
                         </select>
                         <x-input-error :messages="$errors->get('status')" class="mt-2" />
                     </div>
-                    <div class="md:col-span-2">
-                        <x-input-label for="nama_proyek" value="Nama Proyek" />
-                        <x-text-input id="nama_proyek" name="nama_proyek" type="text" required maxlength="150" class="mt-1 block min-h-11 w-full rounded-xl border-[#D7DFE8] focus:border-[#14B8A6] focus:ring-[#14B8A6]" value="{{ old('nama_proyek', $proyek->nama_proyek) }}" />
-                        <x-input-error :messages="$errors->get('nama_proyek')" class="mt-2" />
-                    </div>
                     <div>
                         <x-input-label for="klien_id" value="Klien" />
                         <select id="klien_id" name="klien_id" required class="mt-1 block min-h-11 w-full rounded-xl border-[#D7DFE8] text-sm focus:border-[#14B8A6] focus:ring-[#14B8A6]">
@@ -67,6 +62,11 @@
                             @endforeach
                         </select>
                         <x-input-error :messages="$errors->get('jenis_pekerjaan_id')" class="mt-2" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <x-input-label for="nama_proyek" value="Nama Proyek" />
+                        <x-text-input id="nama_proyek" name="nama_proyek" type="text" required maxlength="150" class="mt-1 block min-h-14 w-full rounded-xl border-[#D7DFE8] py-3 text-base focus:border-[#14B8A6] focus:ring-[#14B8A6]" value="{{ old('nama_proyek', $proyek->nama_proyek) }}" />
+                        <x-input-error :messages="$errors->get('nama_proyek')" class="mt-2" />
                     </div>
                 </div>
             </section>
@@ -86,13 +86,8 @@
                         <x-text-input id="tanggal_selesai" name="tanggal_selesai" type="date" class="mt-1 block min-h-11 w-full rounded-xl border-[#D7DFE8] focus:border-[#14B8A6] focus:ring-[#14B8A6]" value="{{ old('tanggal_selesai', $proyek->tanggal_selesai?->format('Y-m-d')) }}" />
                         <x-input-error :messages="$errors->get('tanggal_selesai')" class="mt-2" />
                     </div>
-                    <div>
-                        <x-input-label for="anggaran" value="Anggaran Proyek (Rp)" />
-                        <x-text-input id="anggaran" name="anggaran" type="number" min="0" step="0.01" inputmode="decimal" class="mt-1 block min-h-11 w-full rounded-xl border-[#D7DFE8] focus:border-[#14B8A6] focus:ring-[#14B8A6]" value="{{ old('anggaran', $proyek->anggaran) }}" />
-                        <x-input-error :messages="$errors->get('anggaran')" class="mt-2" />
-                    </div>
                     <div><x-input-label for="nilai_kontrak" value="Nilai Kontrak (Rp)" /><x-text-input id="nilai_kontrak" name="nilai_kontrak" type="number" min="0" step="0.01" class="mt-1 block w-full" value="{{ old('nilai_kontrak', $proyek->nilai_kontrak) }}" /></div>
-                    <div class="md:col-span-2"><x-input-label for="drive_url" value="Link Google Drive Dokumentasi (opsional)" /><x-text-input id="drive_url" name="drive_url" type="url" class="mt-1 block w-full" value="{{ old('drive_url', $proyek->drive_url) }}" /></div>
+                    <div><x-input-label for="drive_url" value="Link Google Drive Kontrak (opsional)" /><x-text-input id="drive_url" name="drive_url" type="url" class="mt-1 block w-full" value="{{ old('drive_url', $proyek->drive_url) }}" /></div>
                     <div>
                         <x-input-label for="cover_image" value="Foto Sampul Proyek" />
                         @if ($proyek->cover_image_path)

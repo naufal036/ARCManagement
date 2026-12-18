@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\VersiDokumen;
 use App\Services\DokumenFileService;
 use App\Services\DokumenVersionUploadService;
+use App\Support\ProjectAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class DokumenProyekController extends Controller
@@ -124,6 +126,7 @@ class DokumenProyekController extends Controller
     {
         $validated = $request->validate([
             'proyek_id' => ['required', 'exists:proyek,id'],
+            'nomor_dokumen' => ['nullable', 'string', 'max:100', 'unique:dokumen_proyek,nomor_dokumen'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
             'drive_url' => ['nullable', 'url', 'max:2048'],
@@ -140,10 +143,14 @@ class DokumenProyekController extends Controller
 
             $documentData = collect($validated)->only([
                 'proyek_id',
+                'nomor_dokumen',
                 'nama_dokumen',
                 'deskripsi',
                 'drive_url',
             ])->all();
+            if (empty($documentData['nomor_dokumen'])) {
+                $documentData['nomor_dokumen'] = 'DOC-'.now()->format('YmdHis').'-'.strtoupper(Str::random(4));
+            }
             $document = DokumenProyek::create($documentData);
 
             ActivityLog::record(
@@ -185,6 +192,8 @@ class DokumenProyekController extends Controller
                 ->where('activity', 'document_review_pass')
                 ->where('properties->verification_cycle', $dokumenProyek->verification_cycle)
                 ->exists(),
+            'workflowRecipients' => User::query()->with('role')->whereHas('role', fn ($query) => $query->whereIn('nama_role', ['Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik']))->where('status', 'active')->orderBy('name')->get(),
+            'workflowSubmissions' => Schema::hasTable('document_workflow_submissions') ? $dokumenProyek->workflowSubmissions()->with(['submitter', 'recipient', 'version'])->get() : collect(),
         ]);
     }
 
@@ -208,7 +217,8 @@ class DokumenProyekController extends Controller
 
         $validated = $request->validate([
             'proyek_id' => ['required', 'exists:proyek,id'],
-            'kategori_dokumen_id' => ['required', 'exists:kategori_dokumen,id'],
+            'nomor_dokumen' => ['nullable', 'string', 'max:100', 'unique:dokumen_proyek,nomor_dokumen,'.$dokumenProyek->getKey()],
+            'kategori_dokumen_id' => ['nullable', 'exists:kategori_dokumen,id'],
             'progress_proyek_id' => ['nullable', 'exists:progress_proyek,id'],
             'nama_dokumen' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
@@ -243,12 +253,19 @@ class DokumenProyekController extends Controller
 
             $before = $document->only(['nomor_dokumen', 'nama_dokumen', 'deskripsi', 'proyek_id', 'kategori_dokumen_id', 'progress_proyek_id', 'status_verifikasi']);
             $updates = collect($validated)->only([
+                'nomor_dokumen',
                 'proyek_id',
                 'kategori_dokumen_id',
                 'progress_proyek_id',
                 'nama_dokumen',
                 'deskripsi',
             ])->all();
+            if (empty($updates['nomor_dokumen'])) {
+                unset($updates['nomor_dokumen']);
+            }
+            if (empty($updates['kategori_dokumen_id'])) {
+                unset($updates['kategori_dokumen_id']);
+            }
             $document->fill($updates);
             $document->status_verifikasi = DokumenVerificationStatus::PendingReview;
             $document->verification_cycle++;
@@ -310,13 +327,7 @@ class DokumenProyekController extends Controller
     {
         $query = Proyek::query()->with('klien');
 
-        if (! $this->canManageAll($user)) {
-            $query->whereIn('id', ProjectAssignment::query()
-                ->where('user_id', $user->getKey())
-                ->select('project_id'));
-        }
-
-        return $query;
+        return ProjectAccess::scopeProjects($query, $user);
     }
 
     private function visibleDocuments(User $user): Builder
@@ -335,9 +346,10 @@ class DokumenProyekController extends Controller
 
     private function applyVisibility(Builder $query, User $user): Builder
     {
-        if (! $this->canManageAll($user)) {
+        if (! ProjectAccess::hasOperationalAccess($user)) {
             $query->whereIn('proyek_id', ProjectAssignment::query()
                 ->where('user_id', $user->getKey())
+                ->where('status', 'active')
                 ->select('project_id'));
         }
 
@@ -349,11 +361,6 @@ class DokumenProyekController extends Controller
         return KategoriDokumen::query()->active()
             ->whereHas('dokumenProyek', fn (Builder $documentQuery) => $documentQuery->where('proyek_id', $projectId))
             ->count();
-    }
-
-    private function canManageAll(User $user): bool
-    {
-        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Manager'], true);
     }
 
     private function ensureProgressBelongsToProject(?int $progressId, int $projectId): void

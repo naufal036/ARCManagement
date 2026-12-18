@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Proyek;
 use App\Models\WeeklyDocumentation;
 use App\Models\WeeklyDocumentationPhoto;
+use App\Models\WeeklyDocumentationRoom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class WeeklyDocumentationPhotoController extends Controller
@@ -20,7 +22,8 @@ class WeeklyDocumentationPhotoController extends Controller
         $this->ensureSchemaIsReady();
         $data = $request->validate([
             'weekly_documentation_id' => ['required', 'exists:weekly_documentations,id'],
-            'images' => ['nullable', 'array', 'min:1', 'max:10'],
+            'weekly_documentation_room_id' => ['nullable', 'integer', 'exists:weekly_documentation_rooms,id'],
+            'images' => ['nullable', 'array', 'min:1', 'max:4'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['required', 'string', 'max:255'],
@@ -33,6 +36,31 @@ class WeeklyDocumentationPhotoController extends Controller
 
         $weekly = WeeklyDocumentation::findOrFail($data['weekly_documentation_id']);
         $this->authorizeWeekly($weekly);
+
+        $roomId = $data['weekly_documentation_room_id'] ?? null;
+        if (Schema::hasTable('weekly_documentation_rooms')) {
+            if ($roomId !== null) {
+                $room = WeeklyDocumentationRoom::query()
+                    ->where('weekly_documentation_id', $weekly->getKey())
+                    ->findOrFail($roomId);
+            } else {
+                $room = WeeklyDocumentationRoom::firstOrCreate(
+                    ['weekly_documentation_id' => $weekly->getKey(), 'name' => 'Dokumentasi Umum'],
+                    ['created_by' => Auth::id()],
+                );
+            }
+            $roomId = $room->getKey();
+            $existingUploaded = WeeklyDocumentationPhoto::query()
+                ->where('weekly_documentation_room_id', $roomId)
+                ->whereNotNull('path')
+                ->count();
+            if ($existingUploaded + count($files) > 4) {
+                throw ValidationException::withMessages([
+                    'images' => 'Maksimal 4 foto dokumentasi untuk setiap ruangan pada minggu ini.',
+                ]);
+            }
+        }
+
         $paths = [];
         try {
             foreach ($files as $file) {
@@ -42,6 +70,7 @@ class WeeklyDocumentationPhotoController extends Controller
             }
 
             $photoData = array_map(fn (string $path): array => [
+                ...(Schema::hasColumn('weekly_documentation_photos', 'weekly_documentation_room_id') ? ['weekly_documentation_room_id' => $roomId] : []),
                 'description' => $data['description'],
                 'path' => $path,
                 'is_mandatory' => false,
@@ -53,6 +82,10 @@ class WeeklyDocumentationPhotoController extends Controller
                 Storage::disk('private')->delete($path);
             }
             throw $exception;
+        }
+
+        if (! empty($data['weekly_documentation_room_id'])) {
+            return redirect()->route('weekly-documentation.rooms.show', [$weekly, $data['weekly_documentation_room_id']])->with('success', 'Foto dokumentasi berhasil diunggah.');
         }
 
         return redirect()->route('weekly-documentation.show', $weekly)->with('success', 'Foto tambahan berhasil diunggah.');
@@ -67,7 +100,7 @@ class WeeklyDocumentationPhotoController extends Controller
             'photos' => ['required', 'array'],
             'photos.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'photos.*.description' => ['nullable', 'string', 'max:255'],
-            'details' => ['nullable', 'array', 'max:10'],
+            'details' => ['nullable', 'array', 'max:4'],
             'details.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'details.*.description' => ['nullable', 'string', 'max:255'],
         ]);
@@ -77,15 +110,20 @@ class WeeklyDocumentationPhotoController extends Controller
         try {
             DB::transaction(function () use ($request, $weekly, &$newPaths, &$oldPaths): void {
                 foreach ($weekly->photos as $photo) {
-                    $photo->description = $request->input("photos.{$photo->id}.description");
-                    if ($request->hasFile("photos.{$photo->id}.image")) {
-                        $newPath = $request->file("photos.{$photo->id}.image")->store('weekly-documentation', 'private');
-                        abort_if($newPath === false, 500, 'Foto gagal disimpan.');
-                        $newPaths[] = $newPath;
-                        $oldPaths[] = $photo->path;
-                        $photo->path = $newPath;
+                    if ($request->has("photos.{$photo->id}")) {
+                        $photo->description = $request->input("photos.{$photo->id}.description");
+                        if ($request->hasFile("photos.{$photo->id}.image")) {
+                            $newPath = $request->file("photos.{$photo->id}.image")->store('weekly-documentation', 'private');
+                            abort_if($newPath === false, 500, 'Foto gagal disimpan.');
+                            $newPaths[] = $newPath;
+                            $oldPaths[] = $photo->path;
+                            $photo->path = $newPath;
+                            if ($this->hasUploaderColumn()) {
+                                $photo->uploaded_by = Auth::id();
+                            }
+                        }
+                        $photo->save();
                     }
-                    $photo->save();
                 }
 
                 foreach ($request->input('details', []) as $key => $detail) {
@@ -183,8 +221,30 @@ class WeeklyDocumentationPhotoController extends Controller
         $photo = $this->findPhoto($photo);
         $this->authorizeWeekly($photo->weeklyDocumentation);
         $weekly = $photo->weeklyDocumentation;
+        $roomId = $photo->weekly_documentation_room_id;
         $path = $photo->path;
-        $photo->delete();
+
+        if ($photo->is_mandatory) {
+            DB::transaction(function () use ($photo): void {
+                $photo->path = null;
+                $photo->description = null;
+                if ($this->hasUploaderColumn()) {
+                    $photo->uploaded_by = null;
+                }
+                $photo->save();
+            });
+            if ($path) {
+                Storage::disk('private')->delete($path);
+            }
+
+            if ($roomId) {
+                return redirect()->route('weekly-documentation.rooms.show', [$weekly, $roomId])->with('success', 'Foto slot berhasil dihapus.');
+            }
+
+            return redirect()->route('weekly-documentation.show', $weekly)->with('success', 'Foto slot berhasil dihapus.');
+        }
+
+        DB::transaction(fn () => $photo->delete());
         if ($path) {
             Storage::disk('private')->delete($path);
         }

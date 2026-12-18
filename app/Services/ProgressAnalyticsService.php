@@ -66,10 +66,10 @@ class ProgressAnalyticsService
             $report = $reportsByWeek->get($number);
             $weeklyPlan = $report?->planned_percentage !== null ? (float) $report->planned_percentage : 0.0;
             $weeklyActual = $report?->weekly_realization !== null ? (float) $report->weekly_realization : $this->legacyWeeklyActual($report, $actualTotal);
-            $plannedTotal = $this->bounded($report?->planned_cumulative_override ?? ($plannedTotal + $weeklyPlan));
-            $actualTotal = $this->bounded($report?->actual_cumulative_override ?? ($actualTotal + $weeklyActual));
-            $weeklyDeviation = $this->boundedDeviation($report?->weekly_deviation_override ?? ($weeklyActual - $weeklyPlan));
-            $cumulativeDeviation = $this->boundedDeviation($report?->cumulative_deviation_override ?? ($actualTotal - $plannedTotal));
+            $plannedTotal = $this->bounded($plannedTotal + $weeklyPlan);
+            $actualTotal = $this->bounded($actualTotal + $weeklyActual);
+            $weeklyDeviation = $this->boundedDeviation($weeklyActual - $weeklyPlan);
+            $cumulativeDeviation = $this->boundedDeviation($actualTotal - $plannedTotal);
 
             $labels[] = 'Minggu '.$number;
             $planned[] = $plannedTotal;
@@ -135,19 +135,50 @@ class ProgressAnalyticsService
             ->get();
         $reportsByWeek = $reports->keyBy(fn (ProgressProyek $report): int => (int) $report->week_number);
         $weeks = [];
+        $planned = [];
+        $actual = [];
+        $plannedWeeklyList = [];
+        $actualWeeklyList = [];
+        $plannedOverrides = [];
+        $actualOverrides = [];
+        $weeklyDeviationOverrides = [];
+        $cumulativeDeviationOverrides = [];
+        $deviationList = [];
+        $plannedTotal = 0.0;
+        $actualTotal = 0.0;
 
         foreach ($curve['weeks'] as $week) {
             $report = $reportsByWeek->get($week['number']);
+            $plannedWeekly = $report?->planned_percentage !== null ? (float) $report->planned_percentage : (float) $week['planned'];
+            $actualWeekly = $report?->weekly_realization !== null ? (float) $report->weekly_realization : (float) $week['actual'];
+            $plannedTotal = $this->bounded($plannedTotal + $plannedWeekly);
+            $actualTotal = $this->bounded($actualTotal + $actualWeekly);
+            $weeklyDeviation = $this->boundedDeviation($actualWeekly - $plannedWeekly);
+            $cumulativeDeviation = $this->boundedDeviation($actualTotal - $plannedTotal);
+
+            $planned[] = $plannedTotal;
+            $actual[] = $actualTotal;
+            $plannedWeeklyList[] = $this->number($plannedWeekly);
+            $actualWeeklyList[] = $this->number($actualWeekly);
+            $plannedOverrides[] = $report?->planned_cumulative_override === null ? null : (float) $report->planned_cumulative_override;
+            $actualOverrides[] = $report?->actual_cumulative_override === null ? null : (float) $report->actual_cumulative_override;
+            $weeklyDeviationOverrides[] = $report?->weekly_deviation_override === null ? null : (float) $report->weekly_deviation_override;
+            $cumulativeDeviationOverrides[] = $report?->cumulative_deviation_override === null ? null : (float) $report->cumulative_deviation_override;
+            $deviationList[] = $cumulativeDeviation;
+
             $weeks[] = [
                 'number' => $week['number'],
+                'label' => $week['label'] ?? ('M'.$week['number']),
                 'start' => $week['start'],
                 'end' => $week['end'],
-                'plannedWeekly' => $week['planned'],
-                'planned' => $week['plannedCumulative'],
-                'actualWeekly' => $week['actual'],
-                'actual' => $week['actualCumulative'],
-                'deviation' => $week['deviation'],
-                'weeklyDeviation' => $week['actual'] - $week['planned'],
+                'plannedWeekly' => $this->number($plannedWeekly),
+                'planned' => $plannedTotal,
+                'plannedCumulative' => $plannedTotal,
+                'actualWeekly' => $this->number($actualWeekly),
+                'actual' => $actualTotal,
+                'actualCumulative' => $actualTotal,
+                'deviation' => $cumulativeDeviation,
+                'weeklyDeviation' => $weeklyDeviation,
                 'report' => $report,
                 'hasEntries' => $week['hasEntries'],
                 'enteredAt' => $week['enteredAt'],
@@ -157,8 +188,6 @@ class ProgressAnalyticsService
 
         $currentWeek = $curve['currentWeek'];
         $currentIndex = $currentWeek - 1;
-        $planned = $curve['plannedCumulative'];
-        $actual = $curve['actualCumulative'];
         $observedActuals = collect($actual)->filter(fn (float $value): bool => $value > 0)->values();
         $latestReport = $reports->sortBy('tanggal_laporan')->last();
         $largestDeviation = collect($weeks)->sortByDesc(fn (array $week): float => abs($week['deviation']))->first();
@@ -170,18 +199,18 @@ class ProgressAnalyticsService
             'labels' => $curve['labels'],
             'planned' => $planned,
             'actual' => $actual,
-            'plannedWeekly' => $curve['plannedWeekly'],
+            'plannedWeekly' => $plannedWeeklyList,
             'plannedCumulative' => $planned,
-            'actualWeekly' => $curve['actualWeekly'],
+            'actualWeekly' => $actualWeeklyList,
             'actualCumulative' => $actual,
-            'plannedOverrides' => array_fill(0, $curve['totalWeeks'], null),
-            'actualOverrides' => array_fill(0, $curve['totalWeeks'], null),
-            'weeklyDeviationOverrides' => array_fill(0, $curve['totalWeeks'], null),
-            'cumulativeDeviationOverrides' => array_fill(0, $curve['totalWeeks'], null),
+            'plannedOverrides' => $plannedOverrides,
+            'actualOverrides' => $actualOverrides,
+            'weeklyDeviationOverrides' => $weeklyDeviationOverrides,
+            'cumulativeDeviationOverrides' => $cumulativeDeviationOverrides,
             'currentWeek' => $currentWeek,
-            'plannedProgress' => $currentWeek > 0 ? $planned[$currentIndex] : null,
-            'actualProgress' => $currentWeek > 0 ? $actual[$currentIndex] : 0.0,
-            'deviation' => $currentWeek > 0 ? $curve['deviation'][$currentIndex] : null,
+            'plannedProgress' => $currentWeek > 0 ? ($planned[$currentIndex] ?? null) : null,
+            'actualProgress' => $currentWeek > 0 ? ($actual[$currentIndex] ?? 0.0) : 0.0,
+            'deviation' => $currentWeek > 0 ? ($deviationList[$currentIndex] ?? null) : null,
             'pendingReports' => $pendingReports,
             'totalWeeks' => $curve['totalWeeks'],
             'baselineLabel' => 'Rencana dan realisasi dihitung berbobot dari biaya setiap uraian pekerjaan. Kumulatif dan deviasi dihitung ulang dari input mingguan tersimpan.',

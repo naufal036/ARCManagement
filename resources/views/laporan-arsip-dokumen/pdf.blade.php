@@ -26,7 +26,7 @@
         <tbody>
             <tr><td><strong>Total dokumen</strong><br>{{ $summary['total'] }}</td>
                 @foreach (\App\Enums\DokumenVerificationStatus::cases() as $status)
-                    <td><strong>{{ $status->label() }}</strong><br>{{ $summary['statuses'][$status->value] }}</td>
+                    <td><strong>{{ $status->label() }}</strong><br>{{ $summary['statuses'][$status->value] ?? 0 }}</td>
                 @endforeach
             </tr>
         </tbody>

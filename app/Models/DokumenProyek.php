@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 class DokumenProyek extends Model
 {
@@ -47,9 +46,6 @@ class DokumenProyek extends Model
             }
         });
 
-        static::creating(function (self $document): void {
-            $document->nomor_dokumen ??= 'DOC-'.Str::ulid();
-        });
     }
 
     protected function casts(): array
@@ -115,5 +111,10 @@ class DokumenProyek extends Model
             ->where('subject_type', class_basename(self::class))
             ->latest('created_at')
             ->latest('id');
+    }
+
+    public function workflowSubmissions(): HasMany
+    {
+        return $this->hasMany(DocumentWorkflowSubmission::class, 'dokumen_proyek_id')->latest('created_at');
     }
 }

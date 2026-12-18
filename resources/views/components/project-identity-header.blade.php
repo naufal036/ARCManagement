@@ -5,14 +5,17 @@
 ])
 
 @php
+    $isFieldSupervisor = auth()->user()?->role?->name === 'Pengawas Lapangan';
     $tabs = [
         ['key' => 'overview', 'label' => 'Ringkasan', 'route' => 'proyek.show', 'parameters' => $proyek],
-        ['key' => 'rab', 'label' => 'RAB', 'route' => 'project-rab.show', 'parameters' => $proyek],
+        ...($isFieldSupervisor ? [] : [['key' => 'rab', 'label' => 'RAB', 'route' => 'project-rab.show', 'parameters' => $proyek]]),
         ['key' => 'schedule', 'label' => 'Jadwal Kegiatan', 'route' => 'project-schedule.show', 'parameters' => $proyek],
-        ['key' => 'documents', 'label' => 'Dokumen', 'route' => 'dokumen-proyek.index', 'parameters' => ['proyek_id' => $proyek->id]],
+        ...($isFieldSupervisor ? [] : [['key' => 'documents', 'label' => 'Dokumen', 'route' => 'dokumen-proyek.index', 'parameters' => ['proyek_id' => $proyek->id]]]),
         ['key' => 'progress', 'label' => 'Progress', 'route' => 'progress-proyek.index', 'parameters' => ['project_id' => $proyek->id]],
         ['key' => 'team', 'label' => 'Tim', 'route' => 'project-assignment.index', 'parameters' => ['project_id' => $proyek->id]],
-        ['key' => 'contracts', 'label' => 'Kontrak', 'route' => 'contract.index', 'parameters' => ['project_id' => $proyek->id]],
+        ...($isFieldSupervisor ? [] : [['key' => 'contracts', 'label' => 'Kontrak', 'route' => 'contract.index', 'parameters' => ['project_id' => $proyek->id]]]),
+        ['key' => 'reports', 'label' => 'Laporan Pengawasan', 'route' => 'laporan-pengawasan.index', 'parameters' => ['project_id' => $proyek->id]],
+        ['key' => 'photos', 'label' => 'Foto Dokumentasi', 'route' => 'weekly-documentation.index', 'parameters' => ['project_id' => $proyek->id]],
     ];
 
     $canViewProjectTab = static function (string $key) use ($proyek): bool {
@@ -23,11 +26,6 @@
             default => auth()->user()?->can('view', $proyek) ?? false,
         };
     };
-
-    if (! $projectTypeAvailable || $proyek->project_type === 'Pengawasan') {
-        $tabs[] = ['key' => 'reports', 'label' => 'Laporan Pengawasan', 'route' => 'laporan-pengawasan.index', 'parameters' => ['project_id' => $proyek->id]];
-        $tabs[] = ['key' => 'photos', 'label' => 'Foto Dokumentasi', 'route' => 'weekly-documentation.index', 'parameters' => ['project_id' => $proyek->id]];
-    }
 
     $statusClass = match (strtolower((string) $proyek->status)) {
         'selesai', 'completed' => 'arc-status--success',

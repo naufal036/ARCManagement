@@ -60,8 +60,8 @@ it('creates planning documents that are immediately available with a private fil
         ->post(route('dokumen-proyek.versi.store', $document), ['files' => []])
         ->assertSessionHasErrors('files');
 
-    $outsider = planningDocumentUser('Staf Teknis');
-    $this->actingAs($outsider)->get(route('versi-dokumen.download', $version))->assertForbidden();
+    $unassignedStaff = planningDocumentUser('Staf Teknis');
+    $this->actingAs($unassignedStaff)->get(route('versi-dokumen.download', $version))->assertOk();
 });
 
 it('does not create document metadata when the uploaded file type is invalid', function (): void {
@@ -140,7 +140,7 @@ it('stores optional master templates privately and enforces project access for d
     Storage::disk('local')->assertMissing($templatePath);
 });
 
-it('does not expose documents across projects to unassigned staff', function (): void {
+it('allows operational staff to access documents without assignment', function (): void {
     Storage::fake('local');
     $assigned = planningDocumentUser('Staf Teknis');
     $unassigned = planningDocumentUser('Staf Teknis');
@@ -160,6 +160,6 @@ it('does not expose documents across projects to unassigned staff', function ():
     ]);
 
     $this->actingAs($assigned)->get(route('dokumen-proyek.show', $document))->assertOk();
-    $this->actingAs($unassigned)->get(route('dokumen-proyek.show', $document))->assertForbidden();
-    $this->actingAs($unassigned)->get(route('dokumen-proyek.index', ['proyek_id' => $project->getKey()]))->assertForbidden();
+    $this->actingAs($unassigned)->get(route('dokumen-proyek.show', $document))->assertOk();
+    $this->actingAs($unassigned)->get(route('dokumen-proyek.index', ['proyek_id' => $project->getKey()]))->assertOk();
 });

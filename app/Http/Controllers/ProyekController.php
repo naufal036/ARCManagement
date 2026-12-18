@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DokumenProyek;
 use App\Models\JenisPekerjaan;
-use App\Models\KategoriDokumen;
 use App\Models\Klien;
 use App\Models\Proyek;
 use Carbon\Carbon;
@@ -126,21 +124,9 @@ class ProyekController extends Controller
                 'progressProyek' => fn ($query) => $query->latest('tanggal_laporan'),
                 'contracts' => fn ($query) => $query->latest('contract_date'),
                 'projectAssignments.user',
+                'projectAssignments.externalMember',
             ]),
             'projectTypeAvailable' => Schema::hasColumn('proyek', 'project_type'),
-            'folderCategories' => collect(['BIMTEK', 'BKU', 'CCO', 'FOTO', 'GAMBAR', 'PROGRES', 'RAB', 'SURVEY', 'TERMIN'])
-                ->map(function (string $name) use ($proyek): array {
-                    $category = KategoriDokumen::query()->where('nama_kategori', $name)->first();
-                    $fileCount = $proyek->dokumenProyek->filter(
-                        fn (DokumenProyek $document): bool => strcasecmp($document->kategoriDokumen?->nama_kategori ?? '', $name) === 0
-                    )->count();
-
-                    return [
-                        'name' => $name,
-                        'count' => $fileCount,
-                        'category_id' => $category?->getKey(),
-                    ];
-                }),
         ]);
     }
 

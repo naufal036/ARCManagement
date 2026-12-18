@@ -20,15 +20,29 @@ class ProjectAssignmentRequest extends FormRequest
         ) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $assignment = $this->route('projectAssignment') ?? $this->route('project_assignment');
+        $memberType = $this->input('member_type', $assignment?->external_member_id ? 'external' : 'internal');
+
+        $this->merge([
+            'member_type' => $memberType,
+            'user_id' => $memberType === 'external' ? null : $this->input('user_id'),
+        ]);
+    }
+
     public function rules(): array
     {
         $assignment = $this->route('projectAssignment') ?? $this->route('project_assignment');
         $hasStatus = Schema::hasColumn('project_assignments', 'status');
+        $memberType = $this->input('member_type', 'internal');
         $isActive = ! $hasStatus || $this->input('status', $assignment instanceof ProjectAssignment ? $assignment->status : 'active') === 'active';
         $userRules = ['exists:users,id'];
+        $externalMemberRules = ['exists:external_team_members,id'];
 
         if ($isActive) {
-            $uniqueRule = Rule::unique('project_assignments', 'user_id')
+            $memberColumn = $memberType === 'external' ? 'external_member_id' : 'user_id';
+            $uniqueRule = Rule::unique('project_assignments', $memberColumn)
                 ->where(fn (Builder $query) => $query->where('project_id', $this->input('project_id')));
 
             if ($hasStatus) {
@@ -39,12 +53,23 @@ class ProjectAssignmentRequest extends FormRequest
                 $uniqueRule->ignore($assignment->getKey());
             }
 
-            $userRules[] = $uniqueRule;
+            if ($memberType === 'external') {
+                $externalMemberRules[] = $uniqueRule;
+            } else {
+                $userRules[] = $uniqueRule;
+            }
         }
 
         $rules = [
             'project_id' => ['required', 'integer', 'exists:proyek,id'],
-            'user_id' => array_merge(['required', 'integer'], $userRules),
+            'member_type' => ['required', Rule::in(['internal', 'external'])],
+            'user_id' => ['nullable', 'integer', 'required_if:member_type,internal', ...$userRules],
+            'external_member_id' => ['nullable', 'integer', ...$externalMemberRules],
+            'external_name' => ['nullable', 'string', 'max:255', 'required_if:member_type,external'],
+            'external_phone' => ['nullable', 'string', 'max:30'],
+            'external_email' => ['nullable', 'email', 'max:255'],
+            'external_expertise' => ['nullable', 'string', 'max:255'],
+            'external_notes' => ['nullable', 'string', 'max:5000'],
             'role_in_project' => ['required', 'string', 'max:255'],
             'assigned_date' => ['required', 'date'],
         ];

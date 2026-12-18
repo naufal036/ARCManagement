@@ -26,8 +26,12 @@ class ProjectTaskRequest extends FormRequest
             'task_name' => ['required', 'string', 'max:255'],
             'task_description' => ['nullable', 'string'],
             'due_date' => ['required', 'date'],
-            'status' => ['required', Rule::in(['pending', 'in_progress', 'completed', 'cancelled'])],
         ];
+
+        $task = $this->route('projectTask') ?? $this->route('project_task');
+        $rules['status'] = $task instanceof ProjectTask
+            ? ['sometimes', Rule::in(['pending', 'in_progress', 'completed', 'cancelled'])]
+            : ['sometimes', Rule::in(['pending', 'in_progress', 'completed', 'cancelled'])];
 
         if (Schema::hasColumn('project_tasks', 'start_date')) {
             $rules['start_date'] = ['required', 'date'];
@@ -54,7 +58,6 @@ class ProjectTaskRequest extends FormRequest
             'due_date.after_or_equal' => 'Deadline tidak boleh sebelum tanggal mulai.',
             'priority.required' => 'Prioritas wajib dipilih.',
             'priority.in' => 'Prioritas tugas tidak valid.',
-            'status.required' => 'Status tugas wajib dipilih.',
             'status.in' => 'Status tugas tidak valid.',
         ];
     }

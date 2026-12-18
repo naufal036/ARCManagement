@@ -23,20 +23,33 @@
                 <h2 class="text-lg font-bold text-[#142D50]">Ringkasan per proyek</h2>
             </div>
             <div class="max-w-full overflow-x-auto">
-                <table class="arc-table min-w-[900px]">
-                    <thead><tr><th>Proyek</th><th>Klien</th><th>Anggaran</th><th>Nilai kontrak</th><th>Progres terakhir</th><th>Status</th></tr></thead>
+                <table class="arc-table min-w-[760px]">
+                    <thead>
+                        <tr>
+                            <th>Nama Proyek</th>
+                            <th>Klien</th>
+                            <th>Nilai Kontrak</th>
+                            <th>Progress Terakhir</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         @forelse ($projects as $project)
+                            @php
+                                $contractValue = $project->contracts_count > 0
+                                    ? ($project->contracts_sum_contract_value !== null ? (float) $project->contracts_sum_contract_value : null)
+                                    : ($project->nilai_kontrak !== null ? (float) $project->nilai_kontrak : null);
+                                $latestProgress = $project->progressProyek->first();
+                            @endphp
                             <tr>
-                                <td><a href="{{ route('proyek.show', $project) }}" class="font-semibold text-[#2864D9] hover:underline">{{ $project->nama_proyek }}</a><span class="mt-1 block text-xs text-[#68758A]">{{ $project->kode_proyek }}</span></td>
-                                <td>{{ $project->klien?->nama_klien ?? '—' }}</td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) ($project->anggaran ?? 0), 0, ',', '.') }}</td>
-                                <td class="whitespace-nowrap">Rp {{ number_format((float) ($project->contracts_sum_contract_value ?? 0), 0, ',', '.') }}</td>
-                                <td>{{ $project->progress_proyek_max_persentase_progress === null ? '—' : number_format((float) $project->progress_proyek_max_persentase_progress, 2).'%' }}</td>
-                                <td>{{ $project->status ?? '—' }}</td>
+                                <td><a href="{{ route('proyek.show', $project) }}" class="font-semibold text-[#2864D9] hover:underline">{{ $project->nama_proyek }}</a></td>
+                                <td>{{ $project->klien?->nama_klien ?? 'Belum tersedia' }}</td>
+                                <td class="whitespace-nowrap">{{ $contractValue === null ? 'Belum tersedia' : 'Rp '.number_format($contractValue, 0, ',', '.') }}</td>
+                                <td>{{ $latestProgress === null ? 'Belum tersedia' : number_format((float) $latestProgress->persentase_progress, 2).'%' }}</td>
+                                <td>{{ $project->status ?: 'Belum tersedia' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="py-10 text-center text-sm text-[#68758A]">Belum ada proyek yang dapat direkap.</td></tr>
+                            <tr><td colspan="5" class="py-10 text-center text-sm text-[#68758A]">Belum ada proyek yang dapat direkap.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

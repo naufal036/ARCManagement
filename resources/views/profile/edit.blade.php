@@ -245,6 +245,25 @@
                 </form>
             @endif
         </div>
+
+        <div class="rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-[0_8px_24px_rgba(15,27,45,0.05)] sm:p-8">
+            <h3 class="text-lg font-bold text-[#0A2342]">{{ __('Pengaturan Bahasa') }}</h3>
+            <p class="mt-1 text-xs text-[#64748B]">Pilih bahasa tampilan aplikasi untuk akun ini.</p>
+            <form method="POST" action="{{ route('profile.locale.update') }}" class="mt-4 flex flex-wrap items-end gap-3">
+                @csrf
+                @method('PATCH')
+                <div>
+                    <label for="locale" class="mb-1.5 block text-sm font-semibold text-[#43546A]">Bahasa</label>
+                    <select id="locale" name="locale" class="rounded-xl border-[#D7E0EA] text-sm text-[#0A2342] shadow-sm focus:border-[#2563EB] focus:ring-[#2563EB]">
+                        <option value="id" @selected(($user->locale ?? 'id') === 'id')>Bahasa Indonesia</option>
+                        <option value="en" @selected(($user->locale ?? 'id') === 'en')>English</option>
+                    </select>
+                </div>
+                <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#0A2342] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123B63]">
+                    Simpan Bahasa
+                </button>
+            </form>
+        </div>
     </div>
 
     <script>

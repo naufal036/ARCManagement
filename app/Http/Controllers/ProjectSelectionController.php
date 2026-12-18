@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProjectAssignment;
 use App\Models\Proyek;
+use App\Support\ProjectAccess;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -54,8 +54,6 @@ class ProjectSelectionController extends Controller
 
     private function accessibleProjects(): Builder
     {
-        $role = auth()->user()?->role?->name;
-
-        return Proyek::query()->when(! in_array($role, ['Admin', 'Direktur', 'Manager', 'Staff Teknik', 'Staff Administrasi', 'Staf Teknis'], true), fn (Builder $query): Builder => $query->whereIn('id', ProjectAssignment::query()->where('user_id', auth()->id())->select('project_id')));
+        return ProjectAccess::scopeProjects(Proyek::query(), auth()->user());
     }
 }

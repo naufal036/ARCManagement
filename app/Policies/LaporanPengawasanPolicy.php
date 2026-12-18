@@ -3,54 +3,49 @@
 namespace App\Policies;
 
 use App\Models\LaporanPengawasan;
-use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\User;
+use App\Support\ProjectAccess;
 
 class LaporanPengawasanPolicy
 {
     public function before(User $user): ?bool
     {
-        return $user->role?->name === 'Admin' ? true : null;
+        return ProjectAccess::roleKey($user) === 'admin' ? true : null;
     }
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true);
+        return in_array(ProjectAccess::roleKey($user), ['direktur', 'staff_administrasi', 'staff_teknis', 'manager', 'pengawas_lapangan'], true);
     }
 
     public function view(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
-            && (in_array($user->role?->name, ['Direktur', 'Manager'], true) || $this->hasProjectAccess($user, $laporanPengawasan->proyek));
+        return in_array(ProjectAccess::roleKey($user), ['direktur', 'staff_administrasi', 'staff_teknis', 'manager', 'pengawas_lapangan'], true)
+            && $this->hasProjectAccess($user, $laporanPengawasan->proyek);
     }
 
     public function create(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
+        return in_array(ProjectAccess::roleKey($user), ['staff_administrasi', 'staff_teknis', 'manager', 'pengawas_lapangan'], true)
             && $this->hasProjectAccess($user, $proyek);
     }
 
     public function update(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
+        return in_array(ProjectAccess::roleKey($user), ['staff_administrasi', 'staff_teknis', 'manager', 'pengawas_lapangan'], true)
             && $this->hasProjectAccess($user, $laporanPengawasan->proyek);
     }
 
     public function delete(User $user, LaporanPengawasan $laporanPengawasan): bool
     {
-        return in_array($user->role?->name, ['Staff Administrasi', 'Staf Teknis', 'Manager', 'Pengawas Lapangan'], true)
+        return in_array(ProjectAccess::roleKey($user), ['staff_administrasi', 'staff_teknis', 'manager', 'pengawas_lapangan'], true)
             && $this->hasProjectAccess($user, $laporanPengawasan->proyek);
     }
 
     private function hasProjectAccess(User $user, ?Proyek $proyek): bool
     {
-        if ($user->role?->name === 'Manager') {
-            return $proyek !== null;
-        }
-
-        return $proyek !== null
-            && ProjectAssignment::query()->where('project_id', $proyek->id)->where('user_id', $user->id)->exists();
+        return $proyek !== null && ProjectAccess::hasProjectAccess($user, $proyek->getKey());
     }
 
     public function restore(User $user, LaporanPengawasan $laporanPengawasan): bool
