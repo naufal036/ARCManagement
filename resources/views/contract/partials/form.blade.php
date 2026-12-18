@@ -36,7 +36,7 @@
     @error('status') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>
 <div>
-    <label for="file_kontrak" class="mb-1 block font-medium text-gray-700">File kontrak (PDF, maks. 5 MB)</label>
+    <label for="file_kontrak" class="mb-1 block font-medium text-gray-700">File kontrak (PDF)</label>
     <input id="file_kontrak" name="file_kontrak" type="file" accept="application/pdf" class="w-full rounded border-gray-300 shadow-sm">
     @if ($contract?->file_name)
         <p class="mt-1 text-sm text-gray-600">File saat ini: {{ $contract->file_name }}</p>

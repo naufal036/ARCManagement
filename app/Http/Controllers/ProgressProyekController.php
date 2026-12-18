@@ -10,6 +10,7 @@ use App\Services\ProgressAnalyticsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -85,7 +86,7 @@ class ProgressProyekController extends Controller
         ]);
     }
 
-    public function weeklyStore(Request $request): RedirectResponse
+    public function weeklyStore(Request $request): RedirectResponse|JsonResponse
     {
         Gate::authorize('create', ProgressProyek::class);
         abort_unless($this->analytics->weeklyFieldsAvailable(), 503, 'Input mingguan belum tersedia karena migration weekly progress belum diterapkan.');
@@ -103,11 +104,6 @@ class ProgressProyekController extends Controller
         ]);
         $this->authorizeProject((int) $validated['proyek_id']);
         $project = Proyek::findOrFail($validated['proyek_id']);
-        if ($this->analytics->hasWorkItems($project)) {
-            throw ValidationException::withMessages([
-                'week_number' => 'Input mingguan untuk proyek ini dikelola per uraian pekerjaan pada halaman Kurva S.',
-            ]);
-        }
         $weekNumber = (int) $validated['week_number'];
         $period = $this->analytics->periodForWeek($project, $weekNumber);
         $weeklyFields = ['planned_percentage', 'weekly_realization', 'planned_cumulative_override', 'actual_cumulative_override', 'weekly_deviation_override', 'cumulative_deviation_override'];
@@ -161,19 +157,19 @@ class ProgressProyekController extends Controller
             $this->recalculateWeeklyCumulative($lockedProject);
         });
 
-        return back()->with('success', 'Data minggu M-'.$weekNumber.' berhasil disimpan.');
+        $message = 'Data minggu M-'.$weekNumber.' berhasil disimpan.';
+        if ($request->expectsJson()) {
+            return response()->json($this->weeklyPayload($project, $message));
+        }
+
+        return back()->with('success', $message);
     }
 
-    public function weeklyUpdate(Request $request, ProgressProyek $progressProyek): RedirectResponse
+    public function weeklyUpdate(Request $request, ProgressProyek $progressProyek): RedirectResponse|JsonResponse
     {
         Gate::authorize('update', $progressProyek);
         abort_unless($this->analytics->weeklyFieldsAvailable(), 503, 'Input mingguan belum tersedia karena migration weekly progress belum diterapkan.');
         $this->authorizeProgress($progressProyek);
-        if ($this->analytics->hasWorkItems($progressProyek->proyek)) {
-            throw ValidationException::withMessages([
-                'week_number' => 'Input mingguan untuk proyek ini dikelola per uraian pekerjaan pada halaman Kurva S.',
-            ]);
-        }
 
         $validated = $request->validate([
             'planned_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
@@ -197,7 +193,12 @@ class ProgressProyekController extends Controller
             $this->recalculateWeeklyCumulative($lockedProject);
         });
 
-        return back()->with('success', 'Input progres minggu berhasil diperbarui.');
+        $message = 'Input progres minggu berhasil diperbarui.';
+        if ($request->expectsJson()) {
+            return response()->json($this->weeklyPayload($progressProyek->proyek()->firstOrFail(), $message));
+        }
+
+        return back()->with('success', $message);
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -389,6 +390,9 @@ class ProgressProyekController extends Controller
             $progressProyek->fill($workflowData);
             $progressProyek->user_id = Auth::id();
             $progressProyek->save();
+            if (! $hasWorkItems && $this->analytics->weeklyFieldsAvailable()) {
+                $this->recalculateWeeklyCumulative($lockedProject);
+            }
         });
 
         $redirect = redirect()
@@ -719,5 +723,47 @@ class ProgressProyekController extends Controller
             fn (mixed $value, string $field): bool => Schema::hasColumn('progress_proyek', $field),
             ARRAY_FILTER_USE_BOTH,
         );
+    }
+
+    /** @return array<string, mixed> */
+    private function weeklyPayload(Proyek $project, string $message): array
+    {
+        $curve = $this->analytics->forProject($project->fresh());
+
+        return [
+            'message' => $message,
+            'curve' => [
+                'labels' => $curve['labels'],
+                'hasWorkItems' => $curve['hasWorkItems'],
+                'plannedProgress' => $curve['plannedProgress'],
+                'actualProgress' => $curve['actualProgress'],
+                'deviation' => $curve['deviation'],
+                'plannedWeekly' => $curve['plannedWeekly'],
+                'actualWeekly' => $curve['actualWeekly'],
+                'plannedCumulative' => $curve['plannedCumulative'],
+                'actualCumulative' => $curve['actualCumulative'],
+                'plannedOverrides' => $curve['plannedOverrides'],
+                'actualOverrides' => $curve['actualOverrides'],
+                'weeklyDeviationOverrides' => $curve['weeklyDeviationOverrides'],
+                'cumulativeDeviationOverrides' => $curve['cumulativeDeviationOverrides'],
+                'weeklyRows' => collect($curve['weeklyRows'])->map(fn (array $week): array => [
+                    'number' => $week['number'],
+                    'plannedWeekly' => $week['plannedWeekly'],
+                    'planned' => $week['planned'],
+                    'actualWeekly' => $week['actualWeekly'],
+                    'actual' => $week['actual'],
+                    'weeklyDeviation' => $week['weeklyDeviation'],
+                    'deviation' => $week['deviation'],
+                    'plannedPercentageRaw' => $week['report']?->planned_percentage,
+                    'weeklyRealizationRaw' => $week['report']?->weekly_realization,
+                    'plannedCumulativeOverride' => $week['report']?->planned_cumulative_override,
+                    'actualCumulativeOverride' => $week['report']?->actual_cumulative_override,
+                    'weeklyDeviationOverride' => $week['report']?->weekly_deviation_override,
+                    'cumulativeDeviationOverride' => $week['report']?->cumulative_deviation_override,
+                    'reportId' => $week['report']?->getKey(),
+                    'updateUrl' => $week['report'] ? route('progress-proyek.weekly.update', $week['report']) : null,
+                ])->values()->all(),
+            ],
+        ];
     }
 }

@@ -4,10 +4,12 @@ namespace App\Policies;
 
 use App\Enums\DokumenVerificationStatus;
 use App\Models\ActivityLog;
+use App\Models\DocumentWorkflowSubmission;
 use App\Models\DokumenProyek;
-use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\User;
+use App\Support\ProjectAccess;
+use Illuminate\Support\Facades\Schema;
 
 class DokumenProyekPolicy
 {
@@ -64,7 +66,8 @@ class DokumenProyekPolicy
 
     public function review(User $user, DokumenProyek $dokumenProyek): bool
     {
-        $isReviewer = $user->role?->name === 'Direktur'
+        $isReviewer = (Schema::hasTable('document_workflow_submissions') && DocumentWorkflowSubmission::query()->where('dokumen_proyek_id', $dokumenProyek->getKey())->where('recipient_id', $user->getKey())->where('status', 'pending')->exists())
+            || $user->role?->name === 'Direktur'
             || ($user->role?->name === 'Pengawas Lapangan' && $this->hasProjectAccess($user, $dokumenProyek->proyek_id));
 
         return $isReviewer
@@ -90,13 +93,6 @@ class DokumenProyekPolicy
 
     private function hasProjectAccess(User $user, int $projectId): bool
     {
-        if (in_array($user->role?->name, ['Staff Administrasi', 'Manager'], true)) {
-            return true;
-        }
-
-        return ProjectAssignment::query()
-            ->where('project_id', $projectId)
-            ->where('user_id', $user->getKey())
-            ->exists();
+        return ProjectAccess::hasProjectAccess($user, $projectId);
     }
 }

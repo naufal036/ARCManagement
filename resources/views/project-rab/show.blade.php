@@ -34,13 +34,13 @@
         @endunless
 
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Anggaran Proyek</p><p class="mt-2 text-xl font-bold text-[#142D50]">Rp {{ number_format((float) ($proyek->anggaran ?? 0), 2, ',', '.') }}</p></article>
+            <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Nilai Kontrak</p><p class="mt-2 text-xl font-bold text-[#142D50]">Rp {{ number_format((float) ($proyek->nilai_kontrak ?? 0), 2, ',', '.') }}</p></article>
             <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Nilai Kontrak</p><p class="mt-2 text-xl font-bold text-[#142D50]">Rp {{ number_format((float) ($proyek->nilai_kontrak ?? 0), 2, ',', '.') }}</p></article>
             <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Sub Total RAB</p><p id="rab-grand-total" class="mt-2 text-xl font-bold text-[#142D50]">Rp {{ number_format((float) ($rab?->items->sum('nominal_biaya') ?? 0), 2, ',', '.') }}</p></article>
             <article class="rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-sm">
                 <p class="text-sm text-slate-500">Status Pengajuan</p>
                 <p class="mt-2 font-bold text-[#142D50]">{{ $rab?->status_pengajuan === 'submitted' ? 'Diajukan' : 'Draf' }}</p>
-                <p class="mt-1 text-xs text-slate-500">Validasi: {{ match ($rab?->status_validasi) {'approved' => 'Disetujui', 'revision_required' => 'Perlu Revisi', 'rejected' => 'Ditolak', default => 'Menunggu / Belum Diajukan'} }}</p>
+                <p class="mt-1 text-xs text-slate-500">Validasi: {{ match ($rab?->status_validasi) {'approved' => 'Disetujui · edit operasional diizinkan', 'revision_required' => 'Perlu Revisi', 'rejected' => 'Ditolak', default => 'Menunggu / Belum Diajukan'} }}</p>
             </article>
         </section>
 
@@ -105,7 +105,7 @@
         @endif
 
         @if ($rab && $canManage && $schemaAvailable && $rab->items->isNotEmpty() && in_array($rab->status_validasi, ['revision_required', 'rejected', 'pending'], true))
-            <form method="POST" action="{{ route('project-rab.submit', $proyek) }}" class="flex justify-end">@csrf<button class="rounded-xl bg-[#2864D9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Ajukan RAB untuk Validasi</button></form>
+            <form method="POST" action="{{ route('project-rab.submit', $proyek) }}" class="flex flex-wrap items-end justify-end gap-3">@csrf<label class="text-left text-sm font-medium text-slate-600">Penerima validasi<select name="recipient_id" required class="mt-1 rounded-xl border-slate-300"><option value="">Pilih penerima</option>@foreach($validationRecipients as $recipient)<option value="{{ $recipient->id }}">{{ $recipient->name }} · {{ $recipient->role?->name }}</option>@endforeach</select></label><button class="rounded-xl bg-[#2864D9] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Ajukan RAB untuk Validasi</button></form>
         @endif
 
         @if ($rab && $canValidate && $schemaAvailable && $rab->status_pengajuan === 'submitted' && $rab->status_validasi === 'pending')

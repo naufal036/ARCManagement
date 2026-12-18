@@ -15,11 +15,25 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with('role')->get();
+        $archiveAvailable = User::databaseHasColumn('archived_at');
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:active,inactive,archived'],
+            'search' => ['nullable', 'string', 'max:150'],
+        ]);
+        $users = User::with('role')
+            ->when($archiveAvailable && ($filters['status'] ?? 'active') === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
+            ->when($archiveAvailable && ($filters['status'] ?? 'active') !== 'archived', fn ($query) => $query->whereNull('archived_at')->where('status', $filters['status'] ?? 'active'))
+            ->when(! $archiveAvailable && ($filters['status'] ?? 'active') !== 'archived', fn ($query) => $query->where('status', $filters['status'] ?? 'active'))
+            ->when($filters['search'] ?? null, function ($query, string $search): void {
+                $query->where(fn ($nested) => $nested->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%'));
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('users.index', compact('users'));
+        return view('users.index', compact('users', 'filters', 'archiveAvailable'));
     }
 
     public function create()
@@ -217,5 +231,26 @@ class UserController extends Controller
         }
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    public function archive(User $user): RedirectResponse
+    {
+        abort_unless(User::databaseHasColumn('archived_at'), 503, 'Migration arsip pengguna belum diterapkan pada database.');
+        abort_if(Auth::id() === $user->id, 403, 'Anda tidak dapat mengarsipkan akun sendiri.');
+        $user->forceFill(['archived_at' => now(), 'status' => 'inactive'])->save();
+
+        ActivityLog::record('Arsip Pengguna', 'Mengarsipkan akun pengguna: '.$user->name.'.', $user);
+
+        return redirect()->route('users.index')->with('success', 'Pengguna berhasil diarsipkan.');
+    }
+
+    public function restore(User $user): RedirectResponse
+    {
+        abort_unless(User::databaseHasColumn('archived_at'), 503, 'Migration arsip pengguna belum diterapkan pada database.');
+        $user->forceFill(['archived_at' => null, 'status' => 'active'])->save();
+
+        ActivityLog::record('Pulihkan Pengguna', 'Memulihkan akun pengguna: '.$user->name.'.', $user);
+
+        return redirect()->route('users.index', ['status' => 'archived'])->with('success', 'Pengguna berhasil dipulihkan.');
     }
 }

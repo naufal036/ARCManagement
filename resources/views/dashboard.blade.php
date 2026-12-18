@@ -14,13 +14,16 @@
 
     <div class="space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            @foreach ([
+            @foreach (($isFieldSupervisor ? [
+                ['label' => 'Total Proyek', 'value' => $totalProyek, 'route' => 'proyek.index', 'tone' => 'navy', 'icon' => 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+                ['label' => 'Laporan Progress', 'value' => $totalProgress, 'route' => 'progress-proyek.index', 'tone' => 'amber', 'icon' => 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
+            ] : [
                 ['label' => 'Total Proyek', 'value' => $totalProyek, 'route' => 'proyek.index', 'tone' => 'navy', 'icon' => 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
                 ['label' => 'Total Klien', 'value' => $totalKlien, 'route' => 'klien.index', 'tone' => 'teal', 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
                 ['label' => 'Total Kontrak', 'value' => $totalKontrak, 'route' => 'contract.index', 'tone' => 'blue', 'icon' => 'M6 3h9l3 3v15H6z M15 3v4h4 M9 12h6 M9 16h6'],
                 ['label' => 'Total Dokumen', 'value' => $totalDokumen, 'route' => 'dokumen-proyek.index', 'tone' => 'teal', 'icon' => 'M6 3h8l4 4v14H6z M14 3v5h5 M9 13h6'],
                 ['label' => 'Laporan Progress', 'value' => $totalProgress, 'route' => 'progress-proyek.index', 'tone' => 'amber', 'icon' => 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
-            ] as $stat)
+            ]) as $stat)
                 <a href="{{ route($stat['route']) }}" class="group rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[0_8px_24px_rgba(15,27,45,0.05)] transition hover:-translate-y-0.5 hover:shadow-lg">
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -57,6 +60,7 @@
 
         @php $maxStatusTotal = max(1, (int) $jumlahProyekPerStatus->max('total')); @endphp
         <section class="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+            @if (! $isFieldSupervisor)
             <article class="arc-card overflow-hidden">
                 <div class="flex flex-col gap-1 border-b border-[#E2E7EF] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div>
@@ -81,6 +85,7 @@
                     @endforelse
                 </div>
             </article>
+            @endif
 
             <article class="arc-card overflow-hidden">
                 <div class="border-b border-[#E2E7EF] px-5 py-4 sm:px-6">

@@ -28,6 +28,8 @@ use App\Http\Controllers\UserReportController;
 use App\Http\Controllers\VersiDokumenController;
 use App\Http\Controllers\WeeklyDocumentationController;
 use App\Http\Controllers\WeeklyDocumentationPhotoController;
+use App\Http\Controllers\WeeklyDocumentationRoomController;
+use App\Http\Controllers\WorkflowInboxController;
 use App\Models\ProgressDokumentasi;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -54,6 +56,7 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
     Route::model('dokumentasi', ProgressDokumentasi::class);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/locale', [ProfileController::class, 'updateLocale'])->name('profile.locale.update');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.destroy');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
@@ -78,6 +81,8 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
 
     Route::middleware('role:Admin,Direktur')->group(function () {
         Route::resource('users', UserController::class);
+        Route::patch('/users/{user}/archive', [UserController::class, 'archive'])->name('users.archive');
+        Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore');
     });
 
     Route::get('/settings', [SystemConfigController::class, 'index'])
@@ -123,6 +128,7 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
         ->name('project-task.cancel');
 
     Route::get('/reports', [UserReportController::class, 'index'])->name('reports.index');
+    Route::get('/workflow-inbox', [WorkflowInboxController::class, 'index'])->name('workflow-inbox.index');
     Route::post('/reports', [UserReportController::class, 'store'])->name('reports.store');
     Route::put('/reports/{report}', [UserReportController::class, 'update'])->name('reports.update');
     Route::delete('/reports/{report}', [UserReportController::class, 'destroy'])->name('reports.destroy');
@@ -199,6 +205,14 @@ Route::middleware(['auth', 'navigation.access'])->group(function () {
         ->name('weekly-documentation.store');
     Route::get('/weekly-documentation/{weeklyDocumentation}', [WeeklyDocumentationController::class, 'show'])
         ->name('weekly-documentation.show');
+    Route::post('/weekly-documentation/{weeklyDocumentation}/rooms', [WeeklyDocumentationRoomController::class, 'store'])
+        ->name('weekly-documentation.rooms.store');
+    Route::get('/weekly-documentation/{weeklyDocumentation}/rooms/{room}', [WeeklyDocumentationRoomController::class, 'show'])
+        ->name('weekly-documentation.rooms.show');
+    Route::patch('/weekly-documentation/{weeklyDocumentation}/rooms/{room}', [WeeklyDocumentationRoomController::class, 'update'])
+        ->name('weekly-documentation.rooms.update');
+    Route::delete('/weekly-documentation/{weeklyDocumentation}/rooms/{room}', [WeeklyDocumentationRoomController::class, 'destroy'])
+        ->name('weekly-documentation.rooms.destroy');
     Route::post('/weekly-documentation/{weeklyDocumentation}/photos', [WeeklyDocumentationPhotoController::class, 'update'])
         ->name('weekly-documentation.photos.update');
     Route::post('/weekly-documentation/photos', [WeeklyDocumentationPhotoController::class, 'store'])

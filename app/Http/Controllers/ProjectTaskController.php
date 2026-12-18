@@ -85,7 +85,10 @@ class ProjectTaskController extends Controller
     public function store(ProjectTaskRequest $request)
     {
         Gate::authorize('create', ProjectTask::class);
-        $task = ProjectTask::create($request->validated());
+        $data = $request->validated();
+        abort_unless($this->visibleAssignments($request)->contains('id', (int) $data['project_assignment_id']), 403, 'Penugasan proyek tidak dapat digunakan untuk tugas ini.');
+        $data['status'] = $data['status'] ?? 'pending';
+        $task = ProjectTask::create($data);
 
         return redirect()->route('project-task.show', $task)->with('success', 'Tugas proyek berhasil ditambahkan.');
     }

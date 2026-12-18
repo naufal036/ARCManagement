@@ -105,6 +105,21 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
+    public function updateLocale(Request $request): RedirectResponse
+    {
+        $supportedLocales = config('localization.supported', ['id', 'en']);
+        $validated = $request->validate([
+            'locale' => ['required', Rule::in($supportedLocales)],
+        ]);
+
+        $user = $request->user();
+        if (User::databaseHasColumn('locale')) {
+            $user->forceFill(['locale' => $validated['locale']])->save();
+        }
+
+        return Redirect::route('profile.edit')->with('status', 'locale-updated');
+    }
+
     public function removeAvatar(Request $request): RedirectResponse
     {
         $user = $request->user();

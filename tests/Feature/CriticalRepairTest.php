@@ -148,6 +148,11 @@ it('isolates weekly documentation to assigned projects and cleans up additional 
         ->assertRedirect();
 
     $weekly = WeeklyDocumentation::query()->firstOrFail();
+
+    $this->actingAs($user)
+        ->post(route('weekly-documentation.rooms.store', $weekly), ['name' => 'Ruang Utama'])
+        ->assertRedirect();
+
     expect($weekly->photos()->where('is_mandatory', true)->count())->toBe(4);
 
     $this->actingAs($user)

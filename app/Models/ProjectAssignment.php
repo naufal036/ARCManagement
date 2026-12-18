@@ -16,6 +16,7 @@ class ProjectAssignment extends Model
     protected $fillable = [
         'project_id',
         'user_id',
+        'external_member_id',
         'role_in_project',
         'assigned_date',
         'status',
@@ -40,6 +41,21 @@ class ProjectAssignment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function externalMember(): BelongsTo
+    {
+        return $this->belongsTo(ExternalTeamMember::class, 'external_member_id');
+    }
+
+    public function memberName(): string
+    {
+        return $this->user?->name ?? $this->externalMember?->name ?? '-';
+    }
+
+    public function memberType(): string
+    {
+        return $this->user_id !== null ? 'Internal' : 'Eksternal';
     }
 
     public function projectTasks(): HasMany

@@ -13,17 +13,29 @@ class ProjectRecapController extends Controller
         Gate::authorize('viewAny', Proyek::class);
 
         $projects = Proyek::query()
-            ->with(['klien', 'jenisPekerjaan'])
+            ->with([
+                'klien',
+                'jenisPekerjaan',
+                'progressProyek' => fn ($query) => $query->orderByDesc('tanggal_laporan')->orderByDesc('id'),
+            ])
+            ->withCount('contracts')
             ->withSum('contracts', 'contract_value')
-            ->withMax('progressProyek', 'persentase_progress')
             ->orderBy('nama_proyek')
             ->get();
+
+        $contractTotal = $projects->sum(function (Proyek $project): float {
+            if ($project->contracts_count > 0) {
+                return (float) ($project->contracts_sum_contract_value ?? 0);
+            }
+
+            return (float) ($project->nilai_kontrak ?? 0);
+        });
 
         return view('project-recap.index', [
             'projects' => $projects,
             'projectCount' => $projects->count(),
             'budgetTotal' => $projects->sum(fn (Proyek $project): float => (float) ($project->anggaran ?? 0)),
-            'contractTotal' => $projects->sum(fn (Proyek $project): float => (float) ($project->contracts_sum_contract_value ?? 0)),
+            'contractTotal' => $contractTotal,
         ]);
     }
 }

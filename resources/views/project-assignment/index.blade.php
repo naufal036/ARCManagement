@@ -99,7 +99,7 @@
                         @forelse ($assignments as $assignment)
                             <tr class="transition hover:bg-[#F8FAFC]">
                                 <td class="px-5 py-4 font-semibold text-[#0A2342]">{{ $assignment->proyek?->nama_proyek ?? '-' }}</td>
-                                <td class="px-5 py-4 text-[#43546A]">{{ $assignment->user?->name ?? '-' }}</td>
+                                <td class="px-5 py-4 text-[#43546A]"><span class="font-semibold">{{ $assignment->memberName() }}</span><span class="mt-1 block text-xs text-slate-500">{{ $assignment->memberType() }}</span></td>
                                 <td class="px-5 py-4 text-[#43546A]">{{ $assignment->role_in_project }}</td>
                                 <td class="px-5 py-4 text-[#43546A]">{{ $assignment->assigned_date?->format('d M Y') ?? '-' }}</td>
                                 <td class="px-5 py-4">

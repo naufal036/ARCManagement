@@ -86,7 +86,6 @@
                         <tr>
                             <th class="px-5 py-3">Kategori Dokumen</th>
                             <th class="px-4 py-3 text-center">Total</th>
-                            <th class="px-4 py-3 text-center">Draf</th>
                             <th class="px-4 py-3 text-center">Menunggu Review</th>
                             <th class="px-4 py-3 text-center">Disetujui</th>
                             <th class="px-5 py-3 text-center">Revisi / Ditolak</th>
@@ -99,14 +98,13 @@
                                     {{ $row->kode_kategori ? $row->kode_kategori.' · ' : '' }}{{ $row->nama_kategori }}
                                 </td>
                                 <td class="px-4 py-3 text-center font-bold text-[#0A2342]">{{ (int) $row->total_dokumen }}</td>
-                                <td class="px-4 py-3 text-center text-[#64748B]">{{ (int) $row->jumlah_draft }}</td>
                                 <td class="px-4 py-3 text-center font-semibold text-amber-700">{{ (int) $row->jumlah_pending }}</td>
                                 <td class="px-4 py-3 text-center font-semibold text-emerald-700">{{ (int) $row->jumlah_approved }}</td>
                                 <td class="px-5 py-3 text-center font-semibold text-rose-700">{{ (int) $row->jumlah_revisi_ditolak }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-6 text-center text-[#5B6B80]">Belum ada data kategori dokumen.</td>
+                                <td colspan="5" class="px-5 py-6 text-center text-[#5B6B80]">Belum ada data kategori dokumen.</td>
                             </tr>
                         @endforelse
                     </tbody>

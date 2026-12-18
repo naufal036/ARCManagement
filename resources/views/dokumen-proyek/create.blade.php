@@ -18,6 +18,11 @@
 
             <div class="grid gap-5 md:grid-cols-2">
                 <div>
+                    <label for="nomor_dokumen" class="block text-sm font-semibold text-[#142D50]">Nomor Dokumen <span class="text-red-600">*</span></label>
+                    <input id="nomor_dokumen" name="nomor_dokumen" value="{{ old('nomor_dokumen') }}" required maxlength="100" class="mt-1 min-h-11 w-full rounded-xl border-[#D7E0EA]">
+                    @error('nomor_dokumen')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
                     <label for="nama_dokumen" class="block text-sm font-semibold text-[#142D50]">Nama Dokumen <span class="text-red-600">*</span></label>
                     <input id="nama_dokumen" name="nama_dokumen" value="{{ old('nama_dokumen') }}" required maxlength="150" class="mt-1 min-h-11 w-full rounded-xl border-[#D7E0EA]">
                     @error('nama_dokumen')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror

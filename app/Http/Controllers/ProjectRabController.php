@@ -6,6 +6,8 @@ use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\Rab;
 use App\Models\RabItem;
+use App\Models\RabWorkflowHistory;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class ProjectRabController extends Controller
         Gate::authorize('view', $proyek);
         $proyek->load(['klien', 'jenisPekerjaan', 'contracts']);
         $schemaAvailable = Schema::hasTable('rabs') && Schema::hasTable('rab_items');
-        $rab = $schemaAvailable ? $proyek->rab()->with(['items', 'pengaju', 'validator', 'pengubah'])->first() : null;
+        $rab = $schemaAvailable ? $proyek->rab()->with(['items', 'pengaju', 'validator', 'pengubah', 'recipient', 'workflowHistory.actor', 'workflowHistory.recipient'])->first() : null;
         $role = request()->user()?->role?->name;
         $canManage = Gate::forUser(request()->user())->allows('manageRab', $proyek);
         $canValidate = Gate::forUser(request()->user())->allows('validateRab', $proyek);
@@ -38,6 +40,7 @@ class ProjectRabController extends Controller
             'projects' => $this->accessibleProjects($role),
             'menuKeys' => self::MENU_KEYS,
             'itemsByMenu' => $rab?->items->groupBy('menu_key') ?? collect(),
+            'validationRecipients' => User::query()->with('role')->whereHas('role', fn ($query) => $query->whereIn('nama_role', ['Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis']))->where('status', 'active')->orderBy('name')->get(),
         ]);
     }
 
@@ -74,11 +77,6 @@ class ProjectRabController extends Controller
             );
             $rab = Rab::query()->whereKey($rab->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($rab->status_pengajuan === 'submitted'
-                && ! in_array($rab->status_validasi, ['revision_required', 'rejected'], true)) {
-                abort(409, 'RAB yang sedang atau sudah divalidasi tidak dapat diubah sebelum diminta revisi.');
-            }
-
             $targetIds = collect($items)->pluck('id')->merge($deletedIds)->filter()->map(fn ($id): int => (int) $id)->unique();
             $ownedItems = RabItem::query()->where('rab_id', $rab->getKey())->whereIn('id', $targetIds)->get()->keyBy('id');
             if ($ownedItems->count() !== $targetIds->count()) {
@@ -106,16 +104,9 @@ class ProjectRabController extends Controller
                 $rab->items()->whereIn('id', $deletedIds)->delete();
             }
 
-            $rab->forceFill([
-                'updated_by' => $request->user()->getKey(),
-                'status_pengajuan' => 'draft',
-                'status_validasi' => 'pending',
-                'catatan_validasi' => null,
-                'submitted_by' => null,
-                'submitted_at' => null,
-                'validated_by' => null,
-                'validated_at' => null,
-            ])->save();
+            // Editing is an operational action for authorized roles. Keep the existing
+            // workflow state and history intact; validation/submission remains explicit.
+            $rab->forceFill(['updated_by' => $request->user()->getKey()])->save();
         });
 
         return back()->with('success', 'RAB proyek berhasil disimpan.');
@@ -126,7 +117,14 @@ class ProjectRabController extends Controller
         Gate::authorize('submitRab', $proyek);
         $this->ensureSchemaAvailable();
 
-        DB::transaction(function () use ($request, $proyek): void {
+        $validated = $request->validate([
+            'recipient_id' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+        if (! empty($validated['recipient_id'])) {
+            abort_unless(User::query()->whereKey($validated['recipient_id'])->whereHas('role', fn ($query) => $query->whereIn('nama_role', ['Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis']))->exists(), 422, 'Penerima tidak berwenang memvalidasi RAB.');
+        }
+
+        DB::transaction(function () use ($request, $proyek, $validated): void {
             $rab = Rab::query()->where('proyek_id', $proyek->getKey())->lockForUpdate()->firstOrFail();
             abort_unless($rab->items()->exists(), 422, 'Tambahkan minimal satu uraian pekerjaan sebelum mengajukan RAB.');
             abort_if($rab->status_pengajuan === 'submitted'
@@ -139,11 +137,15 @@ class ProjectRabController extends Controller
                 'status_validasi' => 'pending',
                 'catatan_validasi' => null,
                 'submitted_by' => $request->user()->getKey(),
+                'recipient_id' => $validated['recipient_id'] ?? null,
                 'submitted_at' => now(),
                 'validated_by' => null,
                 'validated_at' => null,
                 'updated_by' => $request->user()->getKey(),
             ])->save();
+            if (Schema::hasTable('rab_workflow_histories')) {
+                RabWorkflowHistory::create(['rab_id' => $rab->getKey(), 'actor_id' => $request->user()->getKey(), 'recipient_id' => $validated['recipient_id'] ?? null, 'status' => 'submitted']);
+            }
         });
 
         return back()->with('success', 'RAB berhasil diajukan untuk validasi.');
@@ -170,6 +172,9 @@ class ProjectRabController extends Controller
                 'validated_at' => now(),
                 'updated_by' => $request->user()->getKey(),
             ])->save();
+            if (Schema::hasTable('rab_workflow_histories')) {
+                RabWorkflowHistory::create(['rab_id' => $rab->getKey(), 'actor_id' => $request->user()->getKey(), 'recipient_id' => $rab->recipient_id, 'status' => $validated['status_validasi'], 'note' => $validated['catatan_validasi'] ?? null]);
+            }
         });
 
         return back()->with('success', 'Status validasi RAB berhasil diperbarui.');
@@ -180,7 +185,7 @@ class ProjectRabController extends Controller
         return Proyek::query()
             ->with(['klien', 'jenisPekerjaan'])
             ->when(
-                ! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager'], true),
+                ! in_array($role, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager'], true),
                 fn ($query) => $query->whereIn('id', ProjectAssignment::query()
                     ->where('user_id', request()->user()->getKey())
                     ->select('project_id'))

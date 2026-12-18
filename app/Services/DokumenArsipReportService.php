@@ -107,6 +107,9 @@ class DokumenArsipReportService
         $statuses = [];
 
         foreach (DokumenVerificationStatus::cases() as $status) {
+            if ($status === DokumenVerificationStatus::Draft) {
+                continue;
+            }
             $statuses[$status->value] = (clone $documents)
                 ->when(Schema::hasColumn('dokumen_proyek', 'status_verifikasi'), fn (Builder $query) => $query->where('status_verifikasi', $status->value))
                 ->count();

@@ -82,12 +82,11 @@ it('limits Pengawas Lapangan navigation and rejects direct URLs to forbidden mod
 
     $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
     expect(navigationSidebarMarkup($response))
-        ->toContain('Pengawasan', 'Foto Dokumentasi', 'Tim &amp; Penugasan Proyek', 'Profil Pribadi')
+        ->toContain('Jadwal Kegiatan', 'Pengawasan', 'Foto Dokumentasi', 'Tim &amp; Penugasan Proyek', 'Profil Pribadi')
         ->not->toContain('Perencanaan', 'Rekapitulasi', 'Klien', 'Jenis Pekerjaan', 'Kontrak', 'Laporan Arsip Dokumen', 'Pengaturan Sistem', 'Manajemen Pengguna');
 
     foreach ([
         route('project-selection.index', 'rab'),
-        route('project-selection.index', 'jadwal-kegiatan'),
         route('project-selection.index', 'dokumen'),
         route('klien.index'),
         route('jenis-pekerjaan.index'),
@@ -100,5 +99,6 @@ it('limits Pengawas Lapangan navigation and rejects direct URLs to forbidden mod
         $this->get($forbiddenUrl)->assertForbidden();
     }
 
+    $this->get(route('project-selection.index', 'jadwal-kegiatan'))->assertOk();
     $this->get(route('project-selection.index', 'laporan-pengawasan'))->assertOk();
 });

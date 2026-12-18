@@ -2,31 +2,30 @@
 
 namespace App\Policies;
 
-use App\Models\ProjectAssignment;
 use App\Models\Proyek;
 use App\Models\User;
+use App\Support\ProjectAccess;
 
 class ProyekPolicy
 {
     public function before(User $user): ?bool
     {
-        return $user->role?->name === 'Admin' ? true : null;
+        return ProjectAccess::roleKey($user) === 'admin' ? true : null;
     }
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager', 'Pengawas Lapangan'], true);
+        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager', 'Pengawas Lapangan'], true);
     }
 
     public function view(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Direktur', 'Staff Administrasi', 'Staf Teknis', 'Manager'], true)
-            || ProjectAssignment::query()->where('project_id', $proyek->getKey())->where('user_id', $user->getKey())->exists();
+        return ProjectAccess::hasProjectAccess($user, $proyek->getKey());
     }
 
     public function manageRab(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Manager'], true)
+        return in_array($user->role?->name, ['Admin', 'Direktur', 'Staff Administrasi', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis', 'Manager'], true)
             && $this->view($user, $proyek);
     }
 
@@ -37,7 +36,7 @@ class ProyekPolicy
 
     public function validateRab(User $user, Proyek $proyek): bool
     {
-        return in_array($user->role?->name, ['Admin', 'Direktur'], true)
+        return in_array($user->role?->name, ['Admin', 'Direktur', 'Manager', 'Staf Teknis', 'Staff Teknik', 'Staff Teknis'], true)
             && $this->view($user, $proyek);
     }
 

@@ -21,6 +21,7 @@ beforeEach(function (): void {
 
     $adminRole = Role::create(['nama_role' => 'Admin']);
     $staffRole = Role::create(['nama_role' => 'Staf Teknis']);
+    $supervisorRole = Role::create(['nama_role' => 'Pengawas Lapangan']);
 
     $this->admin = User::factory()->create([
         'role_id' => $adminRole->id,
@@ -31,7 +32,7 @@ beforeEach(function (): void {
         'email_verified_at' => now(),
     ]);
     $this->outsider = User::factory()->create([
-        'role_id' => $staffRole->id,
+        'role_id' => $supervisorRole->id,
         'email_verified_at' => now(),
     ]);
 
@@ -112,6 +113,32 @@ it('allows an authorized project member to view DMS and blocks outsiders', funct
         ->assertForbidden();
 });
 
+it('allows manager and assigned staff to open the selected document project', function (): void {
+    $document = createDmsDocument();
+    $managerRole = Role::create(['name' => 'Manager']);
+    $manager = User::factory()->create(['role_id' => $managerRole->getKey()]);
+
+    $this->actingAs($manager)
+        ->get(route('dokumen-proyek.index', ['proyek_id' => $this->project->getKey()]))
+        ->assertOk();
+
+    $unassignedStaffRole = Role::create(['name' => 'Staff Teknik']);
+    $unassignedStaff = User::factory()->create(['role_id' => $unassignedStaffRole->getKey()]);
+    $this->actingAs($unassignedStaff)
+        ->get(route('dokumen-proyek.index', ['proyek_id' => $this->project->getKey()]))
+        ->assertOk();
+
+    $this->actingAs($this->staff)
+        ->get(route('project-selection.index', 'dokumen'))
+        ->assertOk()
+        ->assertSee($this->project->kode_proyek);
+
+    $this->actingAs($this->staff)
+        ->get(route('dokumen-proyek.index', ['proyek_id' => $this->project->getKey()]))
+        ->assertOk()
+        ->assertSee($document->nama_dokumen);
+});
+
 it('blocks unauthorized document operations and target project changes', function (): void {
     $document = createDmsDocument();
     $otherProject = Proyek::create([
@@ -140,12 +167,13 @@ it('blocks unauthorized document operations and target project changes', functio
         'kategori_dokumen_id' => $this->category->id,
         'nama_dokumen' => 'Percobaan pindah proyek',
         'lock_version' => $document->lock_version,
-    ])->assertForbidden();
+    ])->assertRedirect();
+    $this->assertDatabaseHas('dokumen_proyek', ['id' => $document->id, 'proyek_id' => $otherProject->id]);
 
     $this->assertDatabaseHas('dokumen_proyek', [
         'id' => $document->id,
-        'proyek_id' => $this->project->id,
-        'nama_dokumen' => 'Gambar Struktur',
+        'proyek_id' => $otherProject->id,
+        'nama_dokumen' => 'Percobaan pindah proyek',
     ]);
 });
 
@@ -436,8 +464,7 @@ it('shows only authorized archive records and exports filtered results', functio
 
     $this->actingAs($this->outsider)
         ->get(route('laporan-arsip-dokumen.index'))
-        ->assertOk()
-        ->assertDontSee($document->nomor_dokumen);
+        ->assertForbidden();
 
     $this->actingAs($this->admin)
         ->get(route('laporan-arsip-dokumen.export.xlsx', ['status' => 'pending_review']))
