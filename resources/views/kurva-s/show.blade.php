@@ -12,7 +12,7 @@
     </x-slot>
 
     @php
-        $weeksByMonth = collect($curve['weeks'])->groupBy(fn ($week) => $week['start']->format('Y-m'));
+        $weeksByMonth = collect($curve['weeks'])->groupBy(fn ($week) => $week['start']?->format('Y-m') ?? '');
         $activeWeekData = $curve['weeks'][$activeWeek - 1] ?? null;
         $itemNumber = 0;
     @endphp
@@ -124,12 +124,12 @@
                         <label class="text-sm font-medium text-[#43546A]">Pilih minggu
                             <select name="week_number" onchange="this.form.submit()" class="mt-1 rounded-lg border-[#CBD5E1] text-sm">
                                 @foreach ($curve['weeks'] as $week)
-                                    <option value="{{ $week['number'] }}" @selected($activeWeek === $week['number'])>{{ $week['label'] }} · {{ $week['start']->format('d/m/Y') }}–{{ $week['end']->format('d/m/Y') }}</option>
+                                    <option value="{{ $week['number'] }}" @selected($activeWeek === $week['number'])>{{ $week['label'] ?? ('M' . ($week['number'] ?? $loop->iteration)) }} · {{ $week['start']?->format('d/m/Y') ?? '—' }}–{{ $week['end']?->format('d/m/Y') ?? '—' }}</option>
                                 @endforeach
                             </select>
                         </label>
                         @if ($activeWeekData)
-                            <p class="text-xs text-[#68758A]">Waktu proyek: {{ $activeWeekData['start']->format('d/m/Y') }}–{{ $activeWeekData['end']->format('d/m/Y') }}</p>
+                            <p class="text-xs text-[#68758A]">Waktu proyek: {{ $activeWeekData['start']?->format('d/m/Y') ?? '—' }}–{{ $activeWeekData['end']?->format('d/m/Y') ?? '—' }}</p>
                         @endif
                     </form>
                         @if ($canInputProgress)
@@ -154,7 +154,7 @@
                                         <th rowspan="3" class="border border-[#8FA2BB] px-3 py-2 text-right">Volume</th>
                                         <th rowspan="3" class="border border-[#8FA2BB] px-3 py-2">Satuan</th>
                                         @foreach ($weeksByMonth as $monthWeeks)
-                                            <th colspan="{{ count($monthWeeks) * 3 }}" class="border border-[#8FA2BB] px-3 py-2 text-center">{{ $monthWeeks->first()['start']->translatedFormat('F Y') }}</th>
+                                            <th colspan="{{ count($monthWeeks) * 3 }}" class="border border-[#8FA2BB] px-3 py-2 text-center">{{ $monthWeeks->first()['start']?->translatedFormat('F Y') ?? '—' }}</th>
                                         @endforeach
                                         <th rowspan="3" class="border border-[#8FA2BB] px-3 py-2 text-right">Bobot Progres (%)</th>
                                         <th rowspan="3" class="border border-[#8FA2BB] px-3 py-2 text-right">Volume Progres</th>
@@ -162,7 +162,7 @@
                                     </tr>
                                     <tr class="sticky top-10 z-20 bg-[#203F68] text-white">
                                         @foreach ($curve['weeks'] as $week)
-                                            <th colspan="3" class="border border-[#8FA2BB] px-2 py-2 text-center">{{ $week['label'] }}</th>
+                                            <th colspan="3" class="border border-[#8FA2BB] px-2 py-2 text-center">{{ $week['label'] ?? ('M' . ($week['number'] ?? $loop->iteration)) }}</th>
                                         @endforeach
                                     </tr>
                                     <tr class="sticky top-20 z-10 bg-[#EAF1FF] text-[#142D50]">
